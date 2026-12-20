@@ -1,8 +1,8 @@
 # Spec: the Accountable MVP
 
-Status: reviewed. All 10 concerns are accepted as written for the MVP.
+Status: reviewed. All 10 concerns are accepted as written for the MVP. The look of the app is mockup 2 (Bold), picked from three. Section 2.6 describes it.
 
-Sources: `docs/intent.md` (what we build and why), `docs/TECH_STACK.md` (the stack) and the `brand` skill (fonts, colors, tone). This spec turns them into requirements and a design. Where the intent leaves something open, the spec makes a call and says so.
+Sources: `docs/intent.md` (what we build and why), `docs/TECH_STACK.md` (the stack), the `brand` skill (fonts, colors, tone) and `docs/mockups/2-bold.html`, the visual reference for the dashboard and the pipeline. Open it in a browser. A screenshot of each screen sits beside it, and the pipeline's drag and drop works in it. This spec turns them into requirements and a design. Where the intent leaves something open, the spec makes a call and says so.
 
 ## Concerns
 
@@ -21,7 +21,7 @@ Ordered by how much they could change the build. Each one says what this spec do
    - An activity's "when" can't be in the future. Future work is what the follow-up date is for.
 
 4. **Two brand color pairings fail contrast, and three colors are too pale for charts on white.** Measured against the 4.5:1 needed for small text: white on Cerulean is 3.96:1 and white on Raspberry is 3.62:1. Sea Green, Marigold and Coral on white are 1.89, 1.62 and 2.35:1, which is under the 3:1 a chart mark needs. The brand already says to darken Sea Green and Marigold for small text. The spec goes further:
-   - Any fill that carries white text uses a darkened version: Cerulean `#107EA3` and Raspberry `#CC456A` (4.6:1 and 4.5:1). The only one in the MVP is the Danger button.
+   - Any fill that carries white text uses a darkened version: Cerulean `#107EA3` and Raspberry `#CC456A` (4.6:1 and 4.5:1). The MVP uses them for the Danger button and for the Proposal and Lost column headers on the pipeline. The Negotiation header is Midnight with white text. The Marigold, Coral and Sea Green headers carry Midnight text.
    - Chips use a pale tint with Midnight text and a colored dot, so no small text sits on a bright color.
    - Marigold and Coral are never used as text.
    - Chart labels sit outside the marks, in Midnight, so color never carries meaning alone.
@@ -41,9 +41,11 @@ Ordered by how much they could change the build. Each one says what this spec do
     - The dashboard starts on 6 months.
     - The follow-ups panel shows overdue items plus those due in the next 14 days.
     - A new deal appears at the top of its column.
-    - Won and Lost columns show their total value but no expected revenue. Open columns show both.
+    - Won and Lost columns show their total value but no expected revenue, and read `Won to date` or `Lost to date` under it. Open columns show total value and expected revenue.
     - Deal values are whole US dollars, with no cents.
-    - There is no logo file in the repo. `assets/accountable.jpg` is an illustration, not a logo, so the name is set as a text wordmark.
+    - There is no logo file in the repo. `assets/accountable.jpg` is an illustration, not a logo, so the sidebar shows a placeholder: an italic A in Instrument Serif on a Midnight tile. The page titles carry the name (`Dashboard · Accountable`). Swap the tile when a logo exists.
+    - The sidebar is a slim icon rail, so Organizations is written `Orgs` under its icon. The page itself says Organizations, and the link's accessible name is the full word.
+    - The pipeline's top bar and the dashboard's tiles use solid Sea Green, Marigold and Coral, the brand's three side-by-side colors, with Midnight text.
     - Contact status and deal stage chips share colors, as in item 5.
 
 ## 1. Requirements
@@ -143,11 +145,11 @@ Columns:
 ### 1.6 Pipeline
 
 - **PIP-1** One column per stage, in the order New, Qualified, Proposal, Negotiation, Won, Lost. Cards in a column keep their saved order.
-- **PIP-2** A card shows the deal name, organization and main contact, value, probability, and close date with a Late chip when it applies. Clicking it opens the deal.
-- **PIP-3** Dragging a card to another column changes the deal's stage under RUL-6. Dropping it at any position in a column puts it there, and it stays after a refresh.
+- **PIP-2** A card shows the deal name, organization and main contact, value, probability (as a number with a small ring beside it), and close date with a Late chip when it applies. Clicking it opens the deal.
+- **PIP-3** Dragging a card to another column changes the deal's stage under RUL-6. Dropping it at any position in a column puts it there, and it stays after a refresh. While a card is dragged, a gap shows where it will land and the column under it turns Sea Green tint. Escape cancels the drag.
 - **PIP-4** Cards can also be moved with the keyboard (space to pick up, arrow keys to move, space to drop).
-- **PIP-5** Each column header shows the stage, the number of deals and their total value. Open columns also show expected revenue. The top of the board shows total value and expected revenue of all open deals. All figures change as soon as a card is dropped.
-- **PIP-6** Each column has an Add deal button that opens the deal form with that stage already chosen.
+- **PIP-5** Each column header shows the stage, the number of deals and their total value. Open columns also show expected revenue. The top of the page shows two figures, the open value and the expected revenue of all open deals. All figures change as soon as a card is dropped.
+- **PIP-6** Each column has a plus button in its header, and the top of the page has an Add deal button. The column button opens the deal form with that stage already chosen. The top button opens it at New.
 - **PIP-7** If saving a move fails, the card goes back and a message says the move did not go through.
 - **PIP-8** After a move that sets a close date or makes a customer, a toast says so, such as `Moved to Won. Close date set to 15 Jun 2026. Sam Lee is now a customer.`
 
@@ -157,21 +159,21 @@ Columns:
 - **DSH-2** Four figures at the top:
   - open pipeline value and number of open deals;
   - expected revenue;
-  - revenue won in the selected months, with the number of deals;
-  - items needing attention: overdue follow-ups and late deals.
-- **DSH-3** Line chart: revenue won by month. Bar chart: deals won by month. Both follow the selector and show months with nothing as zero.
-- **DSH-4** Open pipeline by stage: for each open stage, a bar for total value with the expected revenue shown as the filled part.
-- **DSH-5** Sales funnel: value reaching each of New, Qualified, Proposal, Negotiation and Won (concern 2), with the number of deals, and a line for Lost.
-- **DSH-6** Follow-ups: overdue ones first (oldest first), then those due in the next 14 days (soonest first). Each shows what it is about, its due date and a Done checkbox. Overdue ones are marked with the word Overdue.
-- **DSH-7** Recent activity: the latest 10 entries of any kind, newest first. Each links to its contact or deal.
+  - revenue won in the selected months, with the number of deals and a small line of the monthly revenue;
+  - items needing attention: overdue follow-ups and late deals, each as a count.
+- **DSH-3** Line chart: revenue won by month, with the total for the selected months written in the panel's header. Bar chart: deals won by month. Both follow the selector and show months with nothing as zero.
+- **DSH-4** Open pipeline by stage: one bar split into the four open stages, each as wide as its share of the open value, with the stage name and percentage beneath it. The solid part of each segment is the expected revenue. Under the bar, a small table lists each stage with its deals, value and expected revenue.
+- **DSH-5** Sales funnel: one horizontal bar for each of New, Qualified, Proposal, Negotiation and Won (concern 2), as long as the value that reached it. Each row shows the stage, the value, the number of deals and, from Qualified on, the percentage of the stage before's value that carried on (this stage's value divided by the previous stage's, rounded to a whole percent). A line under it gives the Lost total.
+- **DSH-6** Follow-ups: overdue ones first (oldest first), then those due in the next 14 days (soonest first). Each shows what it is about, who and which organization it concerns, its due date and a Done checkbox. Overdue ones carry a chip that reads `9 days overdue`. The others show their due day, such as `Tomorrow` or `Tue 22 Dec`.
+- **DSH-7** Recent activity: the latest 10 entries of any kind, newest first, drawn as a timeline with an icon for each kind. Each links to its contact or deal.
 - **DSH-8** The figures always match the data. Any change anywhere in the app shows on the dashboard the next time it is open, with no manual refresh.
 
 ### 1.8 Sample data
 
-- **SEED-1** About 24 organizations in at least 10 industries, 48 contacts and 40 deals, with fictional names and no single product theme.
+- **SEED-1** About 24 organizations in at least 10 industries, 48 contacts and 48 deals, with fictional names and no single product theme.
 - **SEED-2** Contacts at every status: about 14 leads, 14 qualified and 20 customers. Every main contact of a Won deal is a customer.
-- **SEED-3** Deals at every stage: about 6 New, 6 Qualified, 5 Proposal, 5 Negotiation, 12 Won and 6 Lost.
-  - Each of the last 12 months has at least one Won deal, with revenue that varies and trends up, so the charts look real.
+- **SEED-3** Deals at every stage: about 6 New, 6 Qualified, 5 Proposal, 5 Negotiation, 20 Won and 6 Lost.
+  - Each of the last 12 months has at least one Won deal, and some months have two or three, with revenue that varies and trends up, so both month charts look real. With 12 Won deals the bar chart would be flat.
   - At least 4 open deals are late and the rest have close dates in the coming months.
 - **SEED-4** About 120 activities over the last 6 months, plus a full stage-move history for each deal that matches its current stage.
 - **SEED-5** At least 8 follow-ups due in the next 14 days, 5 overdue, and some done.
@@ -279,12 +281,12 @@ JSON under `/api`. Lists return everything, with no paging, and include the name
   - TanStack Query for data. After any change it refreshes all queries, which is simple and right at this size. The pipeline also updates its cache at once on a drop, and rolls back on failure. `/api/meta` is fetched again when the browser tab regains focus, so late and overdue stay right when the app is left open overnight.
   - TanStack Table for the tables. It has no styling of its own, so the tables follow the brand fully. Version 9 is a new major, so follow its current docs and not v8 examples.
   - `@hello-pangea/dnd` for the pipeline. It supports dropping at any position in a column and moving with the keyboard out of the box, which `@dnd-kit` would need custom code for.
-  - Recharts for the line chart, bar charts and funnel.
+  - Recharts for the line chart and the bar chart. The pipeline-by-stage bar and the funnel are plain HTML and CSS bars, which is simpler and matches the design exactly. The small line in the Won tile is a tiny inline SVG.
   - React Hook Form with Zod for forms. The server stays the authority.
   - Radix UI for dialogs, tooltips, toasts and menus. Lucide for icons.
   - Tailwind CSS, with the brand set up once as theme values (2.6).
   - Fontsource packages for Instrument Sans, Instrument Serif and JetBrains Mono.
-- **Shared pieces:** `DataTable`, `Panel`, `Chip` (stage, status, late), `Money`, `PageHeader`, `FormDialog`, `ConfirmDelete`, `Timeline`, `EmptyState`, `Toast`.
+- **Shared pieces:** `DataTable`, `Panel`, `FigureTile`, `SegmentedControl`, `Chip` (stage, status, late), `Money`, `PageHeader`, `FormDialog`, `ConfirmDelete`, `Timeline`, `EmptyState`, `Toast`.
 - **Formatting** lives in `lib/format.ts`, with tests:
   - `Money` uses `Intl.NumberFormat` in en-US with the currency shown as its code, so `USD 48,000`.
   - Dates read `15 Jun 2026`, never `06/15/26`.
@@ -322,7 +324,7 @@ Follows the `brand` skill, which takes priority over any other design guidance. 
 | Cerulean button fill, white text | `#107EA3` | 4.6:1 |
 | Raspberry button fill, white text | `#CC456A` | 4.5:1 |
 | Chip tints | Sea Green `#D7F8F0`, Marigold `#FFF5E1`, Coral `#FEEDE7`, Cerulean `#D9ECF3`, Raspberry `#FCE2E8`, Midnight `#E1E7EA` | Midnight text on each is above 9:1 |
-| Pipeline column | `#E2E9EB` | Cards are white on it |
+| Count pill on a column header | White at 20% on Midnight. Midnight at 30% on `#107EA3` and `#CC456A`. White at 40% on the other three | White count text is 6.7:1 on the first, 6.1:1 or better on the second. Midnight text is 7:1 or better on the third |
 
 **Stage and status colors**
 
@@ -335,22 +337,39 @@ Follows the `brand` skill, which takes priority over any other design guidance. 
 | Won | Sea Green | | |
 | Lost | Raspberry | | |
 
-**Type.** Instrument Sans for headings and body. JetBrains Mono for money, counts, percentages and ids, with tabular figures. Dates are in Instrument Sans. Instrument Serif appears once per page, in the line under the page title (the date on the dashboard, a short description elsewhere) and in empty-state headings.
+**Pipeline column headers.** A header is a fill that carries text, so it uses these:
+
+| Stage | Header fill | Text | Contrast |
+|---|---|---|---|
+| New | Marigold `#FFC145` | Midnight | 7.5:1 |
+| Qualified | Coral `#F78C6B` | Midnight | 5.1:1 |
+| Proposal | `#107EA3` | White | 4.6:1 |
+| Negotiation | Midnight `#073B4C` | White | 12.1:1 |
+| Won | Sea Green `#06D6A0` | Midnight | 6.4:1 |
+| Lost | `#CC456A` | White | 4.5:1 |
+
+Everywhere else, such as chart marks, chips and the funnel, Proposal and Lost use plain Cerulean and Raspberry.
+
+**Type.** Instrument Sans for headings and body. JetBrains Mono for money, counts, percentages and ids, with tabular figures. Dates are in Instrument Sans. Instrument Serif appears once per page, in the line under the page title (the date on the dashboard, a short description elsewhere), in empty-state headings and in the sidebar's A.
 
 | Use | Size and line | Weight |
 |---|---|---|
-| Page title | 28 / 36 | 600 |
-| Panel title | 16 / 24 | 600 |
+| Page title | 34 / 40, letter spacing -0.02em | 700 |
+| Line under the page title, Instrument Serif | 21 / 28 | 400 |
+| Panel title | 17 / 24 | 600 |
 | Body, table text | 14 / 20 | 400 |
-| Field labels, buttons | 14 / 20 | 500 |
+| Field labels | 14 / 20 | 500 |
+| Buttons | 14 / 20 | 600 |
 | Table headings, captions | 12 / 16 | 600 / 400 |
-| Dashboard figure | 28 / 32, JetBrains Mono | 500 |
+| Dashboard figure, JetBrains Mono, with `USD` beside it at 15 / 20 | 36 / 40 | 600 |
+| Total in the revenue panel's header, JetBrains Mono | 30 / 36 | 600 |
+| Pipeline column total, JetBrains Mono | 20 / 26 | 600 |
 
 **Surfaces and shape.**
-- Panels are white with 16 px rounded corners, no outline and no border on any single edge. A soft shadow (`0 1px 2px` and `0 4px 16px` of Midnight at 6 and 5 percent) separates them from the page, which is only 1.1:1 lighter.
-- Buttons and inputs have 10 px corners. Chips are fully round. Cards are 12 px.
-- Spacing runs on a 4 px grid: 4, 8, 12, 16, 24, 32.
-- Fills are flat. There are no gradients.
+- Panels are white with 20 px rounded corners and 24 px of padding, no outline and no border on any single edge. A soft shadow (`0 1px 2px` and `0 4px 16px` of Midnight at 6 and 5 percent) separates them from the page, which is only 1.1:1 lighter.
+- Figure tiles and pipeline columns also have 20 px corners. Cards and small stat boxes are 14 px, buttons are 12 px and inputs are 10 px. Chips are fully round.
+- Spacing runs on a 4 px grid. Gaps between panels and tiles are 20 px.
+- Fills are flat. There are no gradients. The area under the revenue line is one flat tint.
 - There is no line across the top of any page.
 - Inputs have an outline on all four sides in the input outline color, because the field has to be visible.
 
@@ -359,9 +378,10 @@ Follows the `brand` skill, which takes priority over any other design guidance. 
 - Secondary: Marigold fill, Midnight text. Used for Log activity.
 - Quiet: Page grey fill, Midnight text. Used for Edit and Cancel.
 - Danger: Raspberry fill `#CC456A`, white text. Used on delete confirmations.
-- Height is 36 px. Icon buttons are 32 px with a tooltip and an accessible name. The focus ring is 2 px Cerulean with a 2 px offset.
+- Height is 40 px with 12 px corners. Icon buttons are 32 px with a tooltip and an accessible name. The focus ring is 2 px Cerulean with a 2 px offset.
+- The month selector is a segmented control: a Midnight bar with 14 px corners, options in Sea Mist, and the chosen option white with Midnight text.
 
-**Layout.** A white rounded sidebar floats on the page background, 232 px wide, with the Accountable wordmark in Instrument Sans semibold and the five sections: Dashboard, Organizations, Contacts, Deals, Pipeline. The current section has a Sea Green tint behind it and a bold label. Content sits to its right with 32 px padding and a maximum width of 1360 px.
+**Layout.** A white rounded rail floats on the page background at the left. It is 88 px wide with 20 px corners, 16 px in from the edges, and stays in view when the page scrolls. At the top is the Midnight tile with the italic A. Under it are the five sections, each an icon over a 12 px label: Dashboard, Orgs, Contacts, Deals, Pipeline. The current section has a solid Sea Green fill and a bold label. Content sits to the right with 32 px padding. On the dashboard it is centred with a maximum width of 1440 px. On the pipeline it uses the full width.
 
 **Dashboard**
 
@@ -370,43 +390,52 @@ Dashboard                                          [ 3 months | 6 months | 12 mo
 Monday 15 June 2026   (Instrument Serif)
 
 [ Open pipeline    ] [ Expected revenue ] [ Won, last 6 months ] [ Needs attention    ]
-  USD 640,000          USD 221,400          USD 412,500            5 overdue follow-ups
-  22 open deals        by chance of close   9 deals                3 late deals
+  Sea Green tile       Marigold tile        Coral tile             White tile
+  USD 640,000          USD 221,400          USD 412,500            5  overdue follow-ups
+  22 open deals        Value times chance   9 deals                3  late deals
+                       of close             (small line)
 
-[ Revenue won by month (line)                  ] [ Deals won by month (bars)  ]
-[ Open pipeline by stage                       ] [ Sales funnel               ]
-[ Follow-ups                                   ] [ Recent activity            ]
+[ Revenue won by month (line), USD 412,500 in 6 months   ] [ Deals won by month (bars) ]
+[ Open pipeline by stage ] [ Sales funnel                                              ]
+[ Follow-ups                          ] [ Recent activity                              ]
 ```
 
-A 12-column grid with 24 px gaps. Rows are 7 + 5, 6 + 6 and 6 + 6 columns.
+A 12-column grid with 20 px gaps. The four tiles are equal. The three rows below are 8 + 4, 5 + 7 and 6 + 6 columns. Each tile has its title and a round icon at the top, the figure at the bottom, and a one-line caption. The first three tiles are solid Sea Green, Marigold and Coral with Midnight text. The fourth is white, with a Raspberry dot beside each count.
 
 **Charts**
-- Revenue line: Cerulean, 3 px, round points. The value is shown on hover and focus, and printed above each point when six months or fewer are shown.
-- Deals bar: Sea Green bars with rounded tops, count printed above each bar in JetBrains Mono.
-- Pipeline by stage: one horizontal bar per open stage in the stage's color. The expected part is solid and the rest is a 30 percent tint. Values sit to the right, outside the bar.
-- Funnel: five stacked shapes in the stage colors, sized by value, with a label outside each, such as `Proposal  USD 310,000  14 deals`. A line under it reads `Lost: USD 96,000 across 6 deals`.
+- Revenue line: Cerulean, 4 px, round points with a white ring, and a flat Cerulean tint under the line. The value is shown on hover and focus, and printed beside each point when six months or fewer are shown. With 12 months only the highest month and the latest are printed. Labels are placed above, below or to the side of a point so they never sit on the line.
+- Deals bar: Sea Green bars up to 40 px wide with rounded tops, count printed above each bar in JetBrains Mono. With 12 months the month labels shrink to one letter, and the tooltip gives the full month.
+- Pipeline by stage: one bar, 88 px high, split into rounded segments with 4 px between them. Each segment is the stage's tint, filled from the left with the stage's color as far as its expected share. Stage name and percentage sit under each segment, in Midnight. Below the bar is a four-column table (Stage, Deals, Value, Expected), 54 px rows, with a color square beside each stage name.
+- Funnel: five stacked rows. Each has the stage name with a color square at the left, the value, deal count and carried-on percentage at the right, and under them a 22 px bar in the stage's color whose width is the value's share of the first stage's. The text is outside the bar, in Midnight. A line under it reads `Lost: USD 96,000 across 6 deals`, on a Raspberry tint.
 - Gridlines are Sea Mist and horizontal only. Axis text is muted, 12 px. Money axes show compact numbers with `USD` in the title. Month labels are short (`Jun`) with the year added at January and in tooltips.
 - A chart with no data shows a one-line message in its panel.
+- Follow-ups and recent activity are lists inside their panels, with 7 px between rows, and scroll after about 600 px. A follow-up is a Page-grey row with a round Done checkbox at the left and the due chip at the right. Recent activity is a timeline: a round icon for each entry, joined by a thin Sea Mist line. Notes, calls and emails use a Midnight tint, stage moves a Cerulean tint and `became_customer` a Sea Green fill.
 
 **Pipeline**
 
 ```
-Pipeline                           Open: 22 deals   USD 640,000   Expected USD 221,400
-[ Marigold dot New  6       ] [ Qualified 6 ] [ Proposal 5 ] [ Negotiation 5 ] [ Won 12 ] [ Lost 6 ]
-  USD 52,000 / Exp USD 2,600
-  [ + Add deal ]
+Pipeline                          [ Open value USD 640,000 ] [ Expected USD 221,400 ] [ + Add deal ]
+22 open deals, USD 640,000 in play   (Instrument Serif)
+
+[ New       6  + ] [ Qualified 6  + ] [ Proposal 5  + ] [ Negotiation 5  + ] [ Won 20  + ] [ Lost 6  + ]
+[ USD 52,000     ] [ ...                                                                            ]
+[ Expected USD 2,600 ]
   [ card ]  [ card ] ...
 ```
 
-- Columns are 264 px wide and the board scrolls sideways when it needs to. Each column scrolls up and down on its own, with its header fixed.
-- A card is white with 12 px corners, shows the name in semibold, then `Organization · Contact` in muted text, then value in mono beside a probability chip, then the close date. A late card carries a Late chip, plus the date in alert text.
-- While dragging, the card lifts with a stronger shadow and the column it is over turns Sea Green tint.
+- The board fills the height of the window. The six columns are white with 20 px corners and share the width, each at least 232 px wide. All six fit on a 1920 px screen. On a narrower screen the board scrolls sideways, and at 1280 px about four and a half show. Each column scrolls up and down on its own, with its header fixed.
+- A column header is filled with the stage's color (the table above). It holds the stage name in 17 px semibold, a count pill, the plus button, the total in mono 20 px, and under it `Expected USD 7,045`, or `Won to date` or `Lost to date`.
+- A card is Page grey with 14 px corners. It shows the name in semibold (two lines at most), then `Organization · Contact` in muted text on one line, then value in mono beside the probability, then the close date with a small calendar icon. The probability is a number with a ring beside it, filled in Midnight as far as the percentage. A late card has its date in alert text, semibold, and a Late chip. On hover a card turns white and lifts a little.
+- The two figures at the top are small tiles: Open value on Sea Green and Expected revenue on Marigold, then the primary Add deal button.
+- While dragging, the card follows the pointer, tilted 2 degrees and lifted with a stronger shadow. The place it will land shows as a Sea Green gap, and the column under it turns Sea Green tint. After a drop the card flashes Sea Green tint for a moment. A toast confirms moves that set a close date or make a customer (PIP-8).
 
 **Tables and pages**
+
+The mockup covers the dashboard and the pipeline only. The tables, record pages, forms and dialogs follow the same colors, corners and type, with these details.
 - A table sits in one white panel. Header row is sticky. Rows are 52 px high, with a Sea Mist 1 px divider between rows and a Page-grey hover.
 - Names are links in Midnight, bold, with an underline on hover. Money and counts are right-aligned in mono.
 - Dialogs are 520 px wide, with a Midnight backdrop at 40 percent. Cancel is on the left of the footer buttons and Save is on the right.
-- Toasts are Midnight with Sea Mist text, bottom right, gone after 4 seconds. Errors stay until closed.
+- Toasts are Midnight with Sea Mist text and 12 px corners, bottom right, gone after 4 seconds. Errors stay until closed.
 - Loading shows soft grey blocks where content will be. The page title shows `Name · Accountable`.
 
 ### 2.7 Wording
@@ -427,6 +456,9 @@ Plain business English, in sentence case, short, with no exclamation marks and n
 | Search found nothing | Nothing matches "harbor". Clear search |
 | Empty timeline | Nothing logged yet. Log a note, call or email. |
 | Empty follow-ups | No follow-ups due. |
+| Dashboard tile captions | 22 open deals. Value times chance of close. 9 deals. |
+| Overdue and due follow-ups | 9 days overdue. Tomorrow. Tue 22 Dec. |
+| Pipeline page | 22 open deals, USD 640,000 in play. Expected USD 7,045. Won to date. Lost to date. |
 | Stage move | Moved from Proposal to Negotiation |
 | Customer entry | Became a customer when Fleet tracking was won |
 | Validation | Enter a name. Choose an organization. Enter a valid email address. Enter a value of 0 or more. Choose a time that isn't in the future. |

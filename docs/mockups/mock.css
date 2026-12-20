@@ -1,0 +1,85 @@
+/* Shared base for the three mockups: brand fonts, brand colors and a reset.
+   Colors and contrast notes are from docs/spec.md, section 2.6. */
+
+@font-face { font-family: "Instrument Sans"; font-weight: 400; font-style: normal; font-display: block; src: url(fonts/instrument-sans-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Instrument Sans"; font-weight: 500; font-style: normal; font-display: block; src: url(fonts/instrument-sans-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: "Instrument Sans"; font-weight: 600; font-style: normal; font-display: block; src: url(fonts/instrument-sans-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Instrument Sans"; font-weight: 700; font-style: normal; font-display: block; src: url(fonts/instrument-sans-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "Instrument Serif"; font-weight: 400; font-style: normal; font-display: block; src: url(fonts/instrument-serif-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Instrument Serif"; font-weight: 400; font-style: italic; font-display: block; src: url(fonts/instrument-serif-latin-400-italic.woff2) format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 400; font-style: normal; font-display: block; src: url(fonts/jetbrains-mono-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 500; font-style: normal; font-display: block; src: url(fonts/jetbrains-mono-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 600; font-style: normal; font-display: block; src: url(fonts/jetbrains-mono-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 700; font-style: normal; font-display: block; src: url(fonts/jetbrains-mono-latin-700-normal.woff2) format("woff2"); }
+
+:root {
+  /* Brand */
+  --midnight: #073B4C;
+  --sea-green: #06D6A0;
+  --marigold: #FFC145;
+  --coral: #F78C6B;
+  --cerulean: #118AB2;
+  --raspberry: #EF476F;
+  --sea-mist: #CDD8DB;
+  --page: #F0F4F5;
+  --panel: #FFFFFF;
+
+  /* Made for the spec, each checked for contrast */
+  --muted: #456C79;            /* 5.7:1 on white */
+  --input-outline: #6A8994;    /* 3.7:1 on white */
+  --link: #0E7698;
+  --positive: #07796E;
+  --alert: #B54466;
+  --cerulean-fill: #107EA3;    /* white text 4.6:1 */
+  --raspberry-fill: #CC456A;   /* white text 4.5:1 */
+  --t-green: #D7F8F0;
+  --t-marigold: #FFF5E1;
+  --t-coral: #FEEDE7;
+  --t-cerulean: #D9ECF3;
+  --t-raspberry: #FCE2E8;
+  --t-midnight: #E1E7EA;
+  --column: #E2E9EB;
+
+  --shadow: 0 1px 2px rgba(7, 59, 76, .06), 0 4px 16px rgba(7, 59, 76, .05);
+  --shadow-lift: 0 2px 4px rgba(7, 59, 76, .08), 0 10px 28px rgba(7, 59, 76, .12);
+
+  --sans: "Instrument Sans", system-ui, sans-serif;
+  --serif: "Instrument Serif", Georgia, serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body { font: 400 14px/20px var(--sans); color: var(--midnight); background: var(--page); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; }
+svg { display: block; }
+ul { list-style: none; padding: 0; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+:focus-visible { outline: 2px solid var(--cerulean); outline-offset: 2px; border-radius: 6px; }
+
+.view { display: none; }
+.view.on { display: block; }
+
+.tip { position: fixed; left: 0; top: 0; z-index: 50; pointer-events: none; opacity: 0; background: var(--midnight); color: var(--sea-mist); font: 500 12px/16px var(--sans); padding: 8px 10px; border-radius: 8px; white-space: nowrap; box-shadow: var(--shadow-lift); transition: opacity .12s; }
+.tip b { color: #fff; font-weight: 600; }
+.tip .mono { color: #fff; }
+
+/* Drag and drop on the pipeline */
+.card { user-select: none; -webkit-user-select: none; }
+.card.ghost { position: fixed; z-index: 70; margin: 0; pointer-events: none; background: #fff; transform: rotate(2deg); box-shadow: var(--shadow-lift); cursor: grabbing; }
+.drop-slot { border-radius: 12px; background: rgba(6, 214, 160, .32); }
+.col.over { background: var(--t-green); }
+body.dragging, body.dragging * { cursor: grabbing !important; user-select: none; }
+@keyframes landed { from { background-color: #D7F8F0; } }
+.card.landed { animation: landed 1.6s ease-out; }
+
+/* Toasts: Midnight with Sea Mist text, bottom right (spec 2.6) */
+.toasts { position: fixed; right: 24px; bottom: 24px; z-index: 80; display: grid; gap: 8px; justify-items: end; }
+.toast { max-width: 440px; padding: 12px 16px; border-radius: 12px; background: var(--midnight); color: var(--sea-mist); font: 500 13px/18px var(--sans); box-shadow: var(--shadow-lift); animation: toast-in .18s ease-out; transition: opacity .25s; }
+.toast.out { opacity: 0; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
