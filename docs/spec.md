@@ -210,12 +210,21 @@ SQLite  data/accountable.db
 Folders:
 
 ```
-backend/app/        main.py, db.py (tables), schemas.py, rules.py, dashboard.py, seed.py, routers/
+backend/app/        main.py, config.py, db.py, tables.py, errors.py, meta.py, seed/,
+                    and one folder for each business area: organizations/, contacts/,
+                    deals/, activities/, dashboard/ (each with router.py, schemas.py, service.py)
 backend/tests/      pytest
-frontend/src/       api/, components/, pages/, lib/, styles/
+frontend/src/       api/, components/, lib/, styles/,
+                    and features/ with one folder for each business area
 e2e/                Playwright Test, helpers, fixtures
 data/               the database and its backup (ignored by git)
 ```
+
+- Each business area is one folder on each side. Adding an area later, such as invoices, means adding a folder to the backend and one to the frontend, plus a router line, a route and a rail item.
+- Backend services are plain functions that take a database connection. There are no base classes, repository classes or event systems. Dependencies run one way: organizations and the dashboard, then deals, then contacts, then activities.
+- Code that needs no database, such as the stage list and `is_late`, sits in its own file so it is tested on its own.
+- On the frontend, `components/` and `lib/` hold what has no business knowledge and never import from `features/`.
+- `docs/plan.md` section 1.6 (calls 16 and 17) has the detail.
 
 ### 2.2 Data model
 
@@ -267,7 +276,7 @@ JSON under `/api`. Lists return everything, with no paging, and include the name
 
 ### 2.4 How the rules are done
 
-- **One function changes a stage.** `rules.change_stage()` does RUL-6 and is used by `move`, by `PATCH` and by `POST` when a deal is created at Won or Lost. Nothing else writes to the `stage` column.
+- **One function changes a stage.** `change_stage()` in `deals/service.py` does RUL-6 and is used by `move`, by `PATCH` and by `POST` when a deal is created at Won or Lost. Nothing else writes to the `stage` column.
 - **Delete impact** counts come from the same code that does the delete, so the dialog's numbers match what is removed. Deleting an organization removes activities, then deals, then contacts, then the organization.
 - **Furthest stage reached** for the funnel: for each deal, the highest rank among its current stage and every `from_stage` and `to_stage` in its stage moves, leaving out Lost. A deal with none counts at New. Then the funnel sums value for deals at or past each stage.
 - **Month buckets** come from `close_date` for Won deals. Every month in the window appears, with zero when empty.
@@ -286,7 +295,7 @@ JSON under `/api`. Lists return everything, with no paging, and include the name
   - Radix UI for dialogs, tooltips, toasts and menus. Lucide for icons.
   - Tailwind CSS, with the brand set up once as theme values (2.6).
   - Fontsource packages for Instrument Sans, Instrument Serif and JetBrains Mono.
-- **Shared pieces:** `DataTable`, `Panel`, `FigureTile`, `SegmentedControl`, `Chip` (stage, status, late), `Money`, `PageHeader`, `FormDialog`, `ConfirmDelete`, `Timeline`, `EmptyState`, `Toast`.
+- **Shared pieces** (in `components/`, with no business knowledge): `DataTable`, `Panel`, `FigureTile`, `SegmentedControl`, `Chip`, `Money`, `PageHeader`, `FormDialog`, `ConfirmDelete`, `EmptyState`, `Toast`. The pieces that know about a business area live in its folder in `features/`: `StageChip` and `LateChip` in deals, `StatusChip` in contacts, and `Timeline` in activities. Each area's folder also holds its data hooks, its form schema, its pages and its form.
 - **Formatting** lives in `lib/format.ts`, with tests:
   - `Money` uses `Intl.NumberFormat` in en-US with the currency shown as its code, so `USD 48,000`.
   - Dates read `15 Jun 2026`, never `06/15/26`.
@@ -499,7 +508,7 @@ The dashboard's visuals are the last thing to compromise, so they get built befo
 
 1. Scaffold: the root scripts, `data/`, the schema, the seed, `/api/meta`, the app shell and the brand theme.
 2. Organizations, start to finish. This builds the shared table, dialog, delete and toast pieces.
-3. Contacts, then Deals, with `rules.change_stage()` and the select fields.
+3. Contacts, then Deals, with `change_stage()` and the select fields.
 4. Activities, timelines and the system entries.
 5. Dashboard, with all charts and figures.
 6. Pipeline, with drag-and-drop.
