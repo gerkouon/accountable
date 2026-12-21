@@ -38,13 +38,14 @@ export function PipelineStack({ rows }: { rows: PipelineRow[] }) {
         ))}
       </div>
 
+      {/* Columns as in the mockup: a 12 px gap before each of the three numbers. */}
       <table className="mt-[18px] w-full border-collapse text-[13px]">
         <thead>
           <tr className="h-6 text-[12px] font-semibold text-muted">
             <th scope="col" className="text-left font-semibold">Stage</th>
-            <th scope="col" className="w-11 text-right font-semibold">Deals</th>
-            <th scope="col" className="w-[120px] text-right font-semibold">Value</th>
-            <th scope="col" className="w-[120px] text-right font-semibold">Expected</th>
+            <th scope="col" className="w-14 pl-3 text-right font-semibold">Deals</th>
+            <th scope="col" className="w-[132px] pl-3 text-right font-semibold">Value</th>
+            <th scope="col" className="w-[132px] pl-3 text-right font-semibold">Expected</th>
           </tr>
         </thead>
         <tbody>
@@ -56,9 +57,9 @@ export function PipelineStack({ rows }: { rows: PipelineRow[] }) {
                   {row.name}
                 </span>
               </th>
-              <td className="mono text-right">{row.deals}</td>
-              <td className="mono text-right">{formatMoney(row.value)}</td>
-              <td className="mono text-right">{formatMoney(row.expected)}</td>
+              <td className="mono pl-3 text-right">{row.deals}</td>
+              <td className="mono pl-3 text-right">{formatMoney(row.value)}</td>
+              <td className="mono pl-3 text-right">{formatMoney(row.expected)}</td>
             </tr>
           ))}
         </tbody>

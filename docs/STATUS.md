@@ -104,16 +104,28 @@ The build follows `docs/plan.md`, one phase at a time. This file says where it s
 No new feature. This phase was a pass over the whole app, and it added tests.
 
 - **New end-to-end specs.** `states.spec.ts` (13 tests): empty tables, a search with no results, a missing record or page, a server error, a stopped server, and a slow answer. `keyboard-a11y.spec.ts` (24): an accessibility scan of each of the 8 screens, a Tab walk of each one that checks every stop shows a focus ring, the dialogs (focus stays inside, Escape returns focus to the button that opened it), every form field has a label, and reduced motion. `screens.spec.ts` (2): opens the 8 screens at 1280 by 720 and 1440 by 900 and saves a full-page picture of each to `test-results/screens/`, which Git ignores.
-- **Totals after a full `npm test`:** pytest 217, Vitest 178 (18 files), Playwright 137. All passed.
+- **Totals after a full `npm test`:** pytest 217, Vitest 181 (18 files), Playwright 139. All passed.
 - **Fixed because a test or a look at the screen found it:**
   - The empty follow-ups text said `No follow-ups are due.` The spec says `No follow-ups due.` (2.7).
   - A bad address such as `/contacts/abc` sent a request that came back 422 and put an error in the console. The three record queries now wait for a whole-number id, so the page shows its not-found message and nothing is sent.
+  - A click on a status filter followed at once by typing in the search box could lose the filter (found by a failing `TBL-7` end-to-end test in one full run). React Router gives `setSearchParams(fn)` the address as of the last redraw, so both changes started from the same old address and the second undid the first. `useTableView` in `lib/table.ts` now starts each change from the address as last written. Three Vitest tests in `lib/table.test.ts` cover it, and two of them failed before the fix.
+  - Two pytest tests in `test_activities.py` failed in one full run, with a time one second off. They read the server's clock before and after logging an entry and expected the same second, which fails when a second ticks over between the two reads. They now check that the saved time falls between a time read before and one read after, or compare with the time read once at the start.
   - `Clear search` on a table with a search and a filter both on cleared only the filter. It now clears the search first, and the filter on a second click.
   - A dialog did not give focus back to the button that opened it, because the page opens dialogs from its own state. `components/useReturnFocus.ts` does it, for the form dialog and the delete dialog.
   - The scan flagged the rail link `Orgs` (WCAG 2.5.3: the spoken name must contain the visible text). Its name is now `Orgs, Organizations`. Spec 2.6 asks for the full word, and this still has it.
   - Reduced motion first set `animation` and `transition` to `none`. That froze a drag, because the drag library waits for a `transitionend` that never came. The rule now makes them last 0.01 ms.
   - On a 1280 wide screen, `Main contact` and person names wrapped to two lines in the tables, and `overdue follow-ups` split at its hyphen on the dashboard tile. The words are kept whole now.
 - **Checked by hand,** in Chrome at 1280 by 720 and 1440 by 900 with the console open, against the brand and `docs/mockups/`: all 8 screens, the dialogs, the stopped-server message, and a drag on the pipeline. The console was clean throughout.
+- **Compared with mockup 2, with Playwright in Chrome.** The mockup file and the running app, at the same window sizes, as pictures and as measured boxes (the pipeline at 1920 by 1080, 1440 by 900 and 1280 by 720, the dashboard at 1905 and 1440 wide). Column positions, header and card heights and the rail match. These differed, and are fixed:
+  - Lucide 1.x draws six icons differently from the earlier set the mockup used. `components/icons.ts` draws them as the mockup does: Organizations, Deals, a call, a close date, coins and the customer badge. The rail's Deals and Pipeline icons were different icons altogether (a handshake and a kanban board). They are now the briefcase and `Columns3`.
+  - The alert icon on the Needs attention tile was Raspberry. The mockup draws it in Midnight.
+  - The months selector was 40 px high with 13 px text. The mockup's is 42 px with 14 px text. `SegmentedControl` has a `large` size for it. The status filter on Contacts keeps the 40 px size, so it lines up with the search box.
+  - The revenue line began 56 px in from the axis and ended 44 px short of it. Each point now sits in the middle of its month, over the month's name and the bar chart's bar.
+  - The numbers in the open pipeline table sat 12 px closer together than in the mockup, which has a 12 px gap before each column.
+  - A Late chip was 24 px high, not the 20 px of the card's date line, so a late card was 4 px taller than the rest. `Chip` has a `compact` size. Test: `PIP-2` (Late chip height).
+  - Below 1920 px the pipeline's columns grew past 232 px to fit their longest card text (273 px at 1280), so four filled the window and nothing showed of the fifth. The mockup and spec 2.6 have 232 px columns with the next one showing at the edge. The width is stated now. Test: `PIP-1` at 1280 (column width).
+  - Both tests were run with the fault put back and failed (24 px, and 273 px), then with the fix and passed.
+- **Left as it is.** The sample data is not the mockup's data. Its follow-up and activity text is full sentences, so rows wrap to two lines and those two lists scroll (spec 2.6, scroll after about 600 px). The mockup has short titles. Dates and figures differ because the data does.
 - **Fresh start.** With `data/` moved away, `npm run dev` made the database and loaded the sample data (24 organizations, 48 contacts, 48 deals). An organization added through the form was still there after stopping and starting the app. `npm run seed -- --yes` with the app running put the sample data back and kept a copy of the old data in `data/accountable.backup.db`. Without `--yes` and without a keyboard it stops and changes nothing, which is intended.
 - **Ctrl+C.** A real Ctrl+C sent to the console running `npm run dev` stopped both programs, and ports 8000 and 5173 were free straight after.
 - **Traceability.** There are 64 spec IDs. Every one is in a test name except RUN-6, which is this file.
@@ -129,14 +141,14 @@ You need Node 24 or newer (everything here was run on Node 26) and [uv](https://
 npm install        # once
 npm run dev        # the app: API on 127.0.0.1:8000, web on localhost:5173. Ctrl+C stops both.
 npm run seed       # replace all data with the sample data (asks first; add -- --yes to skip the question)
-npm test           # pytest, then Vitest, then Playwright. Fails if any test fails.
+npm test           # pytest, then Vitest, then Playwright. Runs all three, and exits with an error if any test fails.
 ```
 
 - The first `uv run` downloads Python 3.12 if it is missing, so it needs internet once. After that the app needs none.
 - **First start:** with no `data/accountable.db`, the app creates it and loads the sample data. A database that exists but is empty stays empty.
 - **Every change** is saved at once to `data/accountable.db`, so it survives a reload and a restart. To start again, delete the `data/` folder, or run `npm run seed`.
 - **`npm run seed`** works with the app running or stopped. It copies the current data to `data/accountable.backup.db` first (a new copy replaces the old one).
-- **`npm test`** uses its own app on ports 8100 and 5273 and its own database at `e2e/.tmp/e2e.db`, never `data/accountable.db`. It can run while `npm run dev` is open. Run one part with `npm run test:backend`, `npm run test:frontend` or `npm run test:e2e`.
+- **`npm test`** is `scripts/test-all.mjs`. It runs the three suites one after the other, even when an earlier one fails, prints a summary of which passed, and exits with 1 if any failed. A plain `a && b && c` would stop at the first failure and hide the rest. It uses its own app on ports 8100 and 5273 and its own database at `e2e/.tmp/e2e.db`, never `data/accountable.db`. It can run while `npm run dev` is open. Run one part with `npm run test:backend`, `npm run test:frontend` or `npm run test:e2e`.
 
 Environment variables, none needed for normal use:
 
@@ -172,6 +184,7 @@ Anything the plan did not settle, and the reason.
 - **The dashboard's selector** is held in the page, not the address, so it starts at 6 months each time the dashboard opens (DSH-1).
 - **Moves wait for each other.** The server's `move` renumbers whole columns, so two at once could leave a column out of order. The browser sends them one at a time, and the card shows the move at once.
 - **The header figures on the pipeline** (`Open value`, `Expected revenue`) are labelled groups, so a screen reader and the tests find them by name.
+- **`npm test` does not stop at the first failing suite.** A failure in pytest still lets Vitest and Playwright run, so one run shows everything that is broken. It was checked by adding a failing pytest test on purpose: the other two suites ran and the exit code was 1. The test was removed again.
 - **The rail link `Orgs`** has the accessible name `Orgs, Organizations`. Spec 2.6 asks for the full word, and WCAG 2.5.3 asks that the name contains the visible text, so it has both.
 - **Reduced motion** shortens animations and transitions to 0.01 ms. It does not turn them off, because the drag library waits for a transition to end.
 - **A stopped server** is tested by answering `/api` calls with a 502, which is what the dev proxy sends when the API is not running. The screen says `Can't reach the Accountable server. Check that it is running, then reload.` and offers Try again. It was also looked at with the real API stopped.

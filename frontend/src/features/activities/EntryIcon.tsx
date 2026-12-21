@@ -1,5 +1,6 @@
-import { ArrowRightLeft, Mail, Phone, StickyNote, UserCheck } from 'lucide-react'
+import { ArrowRightLeft, Mail, StickyNote } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { CustomerIcon, PhoneIcon } from '../../components/icons'
 import { cn } from '../../lib/cn'
 import type { EntryKind } from './api'
 
@@ -10,10 +11,10 @@ const size = 16
 /** The round icon of each kind of entry. Notes, calls and emails are a Midnight tint, stage moves Cerulean, customers Sea Green (spec 2.6). */
 const LOOKS: Record<EntryKind, Look> = {
   note: { icon: <StickyNote size={size} aria-hidden="true" />, name: 'Note', className: 'bg-tint-midnight text-ink' },
-  call: { icon: <Phone size={size} aria-hidden="true" />, name: 'Call', className: 'bg-tint-midnight text-ink' },
+  call: { icon: <PhoneIcon size={size} aria-hidden="true" />, name: 'Call', className: 'bg-tint-midnight text-ink' },
   email: { icon: <Mail size={size} aria-hidden="true" />, name: 'Email', className: 'bg-tint-midnight text-ink' },
   stage_move: { icon: <ArrowRightLeft size={size} aria-hidden="true" />, name: 'Stage change', className: 'bg-tint-cerulean text-ink' },
-  became_customer: { icon: <UserCheck size={size} aria-hidden="true" />, name: 'New customer', className: 'bg-primary text-ink' },
+  became_customer: { icon: <CustomerIcon size={size} aria-hidden="true" />, name: 'New customer', className: 'bg-primary text-ink' },
 }
 
 export const kindName = (kind: EntryKind) => LOOKS[kind].name

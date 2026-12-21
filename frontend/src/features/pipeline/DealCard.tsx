@@ -1,6 +1,6 @@
-import { CalendarDays } from 'lucide-react'
 import type { KeyboardEvent } from 'react'
 import { Draggable } from '@hello-pangea/dnd'
+import { CalendarIcon } from '../../components/icons'
 import { Money } from '../../components/Money'
 import { ProbabilityRing } from '../../components/ProbabilityRing'
 import { cn } from '../../lib/cn'
@@ -61,11 +61,11 @@ export function DealCard({ deal, index, today, landed, onOpen }: Props) {
               <ProbabilityRing value={deal.probability} />
             </div>
             <div className={cn('mt-2 flex items-center gap-1.5 text-[12px] leading-5', late ? 'font-semibold text-alert' : 'text-muted')}>
-              <CalendarDays size={13} aria-hidden="true" className="flex-none" />
+              <CalendarIcon size={13} aria-hidden="true" className="flex-none" />
               <span>{deal.close_date ? formatDate(deal.close_date) : 'No close date'}</span>
               {late ? (
                 <span className="ml-auto">
-                  <LateChip className="h-5 px-2" />
+                  <LateChip compact />
                 </span>
               ) : null}
             </div>

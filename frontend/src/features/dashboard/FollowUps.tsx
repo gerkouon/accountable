@@ -1,14 +1,15 @@
-import { Mail, Phone, StickyNote } from 'lucide-react'
+import { Mail, StickyNote } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { ApiError } from '../../api/client'
+import { PhoneIcon } from '../../components/icons'
 import { toast } from '../../lib/toast'
 import { DoneCheckbox } from '../activities/DoneCheckbox'
 import { DueChip } from '../activities/DueChip'
 import { useSetFollowUpDone } from '../activities/api'
 import { aboutPath, type FollowUp } from './api'
 
-const KIND_ICON = { note: StickyNote, call: Phone, email: Mail } as const
+const KIND_ICON = { note: StickyNote, call: PhoneIcon, email: Mail } as const
 
 /**
  * DSH-6 and DSH-8: overdue follow-ups first, then the next 14 days, each with its Done checkbox. Ticking one shows it done at once, and it

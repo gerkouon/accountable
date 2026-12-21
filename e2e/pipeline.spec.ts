@@ -131,6 +131,13 @@ test('PIP-2 and RUL-8 the Late chip is on every late open card and on no other',
   await expect(page.locator('section[data-stage="won"], section[data-stage="lost"]').getByText('Late', { exact: true })).toHaveCount(0)
 })
 
+test('PIP-2 the Late chip is 20 px high, the height of the date line, so a late card is no taller than the others', async ({ page }) => {
+  await board(page)
+  const heights = await page.locator('[data-deal]').getByText('Late', { exact: true }).evaluateAll((chips) => chips.map((chip) => chip.getBoundingClientRect().height))
+  expect(heights.length, 'The sample data has late cards to measure').toBeGreaterThan(0)
+  for (const height of heights) expect(height).toBe(20)
+})
+
 test('PIP-3, PIP-5 and PIP-8 dragging to Won changes the figures at once, then says what the server did, and it stays after a reload', async ({ page, request }) => {
   const { deal, contact } = await dealWithoutCustomer(request, 'negotiation')
   const before = await getJson<Deal[]>(request, '/deals')
@@ -421,6 +428,15 @@ test.describe('at 1280 by 720', () => {
     await expect.poll(() => won.locator('[data-rfd-droppable-id]').evaluate((node) => node.scrollTop)).toBeGreaterThan(300)
     expect(await won.locator('header').boundingBox()).toEqual(header)
     expect(await page.evaluate(() => scrollY)).toBe(0)
+  })
+
+  test('PIP-1 every column is 232 px wide whatever the cards say, so the fifth column shows at the edge', async ({ page }) => {
+    await board(page)
+    for (const { key } of STAGES) expect((await column(page, key).boundingBox())!.width, `the ${key} column`).toBeCloseTo(232, 0)
+    // Four columns fit. The fifth starts inside the window and runs past it, which tells the eye the board goes on.
+    const won = (await column(page, 'won').boundingBox())!
+    expect(won.x).toBeLessThan(1280)
+    expect(won.x + won.width).toBeGreaterThan(1280)
   })
 
   test('PIP-3 a card can be dragged across a window that scrolls sideways', async ({ page, request }) => {

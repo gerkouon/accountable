@@ -26,7 +26,8 @@ export function RevenueLine({ rows }: Props) {
       <ResponsiveContainer width="100%" height={300}>
         <ComposedChart data={rows} margin={{ top: 36, right: 20, bottom: 0, left: 0 }}>
           <CartesianGrid vertical={false} stroke={GRID} />
-          <XAxis dataKey="label" tickLine={false} axisLine={false} padding={{ left: 56, right: 44 }} tick={{ fontSize: 12, fill: AXIS }} tickMargin={10} />
+          {/* A band scale puts each point in the middle of its month, over the month's name and the bar chart beside it (mockup 2). */}
+          <XAxis dataKey="label" scale="band" tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: AXIS }} tickMargin={10} />
           <YAxis
             width={52}
             tickLine={false}

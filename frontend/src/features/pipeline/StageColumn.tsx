@@ -29,7 +29,9 @@ export function StageColumn({ stage, deals, today, landedId, gapIndex, onAdd, on
     <section
       aria-label={stage.name}
       data-stage={stage.key}
-      className="flex min-h-0 min-w-[232px] flex-[1_0_232px] flex-col overflow-hidden rounded-panel bg-panel shadow-panel"
+      // The width of 232 px is stated, not left to the cards: the board is as wide as its columns, so without it the longest card text
+      // would stretch every column. On a wide screen they still grow to share the width (spec: at least 232 px, about four and a half at 1280).
+      className="flex min-h-0 w-[232px] min-w-[232px] flex-[1_0_232px] flex-col overflow-hidden rounded-panel bg-panel shadow-panel"
     >
       <header className="px-4 pt-4 pb-3.5" style={{ background: stage.head, color: stage.headInk }}>
         <div className="flex items-center gap-2">

@@ -1,8 +1,9 @@
-import { Building2, Handshake, Kanban, LayoutDashboard, Users, type LucideIcon } from 'lucide-react'
+import { Columns3, LayoutDashboard, Users, type LucideIcon } from 'lucide-react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { MetaProvider, useMetaQuery } from '../api/meta'
 import { cn } from '../lib/cn'
 import { ErrorState } from './ErrorState'
+import { DealsIcon, OrganizationIcon } from './icons'
 import { LoadingBlock, Skeleton } from './Skeleton'
 
 type Section = { to: string; label: string; short?: string; Icon: LucideIcon; end?: boolean }
@@ -10,10 +11,10 @@ type Section = { to: string; label: string; short?: string; Icon: LucideIcon; en
 const SECTIONS: Section[] = [
   { to: '/', label: 'Dashboard', Icon: LayoutDashboard, end: true },
   // The rail is slim, so Organizations reads "Orgs" under its icon. The link's name is the full word.
-  { to: '/organizations', label: 'Organizations', short: 'Orgs', Icon: Building2 },
+  { to: '/organizations', label: 'Organizations', short: 'Orgs', Icon: OrganizationIcon },
   { to: '/contacts', label: 'Contacts', Icon: Users },
-  { to: '/deals', label: 'Deals', Icon: Handshake },
-  { to: '/pipeline', label: 'Pipeline', Icon: Kanban },
+  { to: '/deals', label: 'Deals', Icon: DealsIcon },
+  { to: '/pipeline', label: 'Pipeline', Icon: Columns3 },
 ]
 
 function Rail() {

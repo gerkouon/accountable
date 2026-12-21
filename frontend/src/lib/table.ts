@@ -3,8 +3,8 @@
  * Everything here is plain functions, so it is tested without a browser.
  */
 
-import { useCallback, useMemo } from 'react'
-import { useSearchParams } from 'react-router'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useSearchParams, type NavigateOptions } from 'react-router'
 
 // --- Search ------------------------------------------------------------------------------------
 
@@ -104,17 +104,24 @@ export function useTableView(defaults: TableDefaults) {
   const stable = useMemo<TableDefaults>(() => ({ sort: defaultSort, dir: defaultDir, status: defaultStatus }), [defaultSort, defaultDir, defaultStatus])
   const view = useMemo(() => readView(params, stable), [params, stable])
 
-  const setQuery = useCallback(
-    (q: string) => setParams((current) => writeView(current, { q }, stable), { replace: true }),
+  // `setParams(fn)` hands `fn` the address as of the last redraw, not as of the last write. A click on a
+  // filter and a keystroke before the redraw would both start from the same old address, and the second
+  // would undo the first. So each write starts from the address as last written.
+  const latest = useRef(params)
+  useEffect(() => {
+    latest.current = params
+  }, [params])
+  const write = useCallback(
+    (patch: Partial<TableView>, options?: NavigateOptions) => {
+      const next = writeView(latest.current, patch, stable)
+      latest.current = next
+      setParams(next, options)
+    },
     [setParams, stable],
   )
-  const setSort = useCallback(
-    (sort: string, dir: SortDir) => setParams((current) => writeView(current, { sort, dir }, stable)),
-    [setParams, stable],
-  )
-  const setStatus = useCallback(
-    (status: string) => setParams((current) => writeView(current, { status }, stable)),
-    [setParams, stable],
-  )
+
+  const setQuery = useCallback((q: string) => write({ q }, { replace: true }), [write])
+  const setSort = useCallback((sort: string, dir: SortDir) => write({ sort, dir }), [write])
+  const setStatus = useCallback((status: string) => write({ status }), [write])
   return { view, setQuery, setSort, setStatus }
 }

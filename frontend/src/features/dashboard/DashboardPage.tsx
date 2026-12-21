@@ -1,8 +1,9 @@
-import { Coins, Layers, Target, TriangleAlert } from 'lucide-react'
+import { Layers, Target, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { useMeta } from '../../api/meta'
 import { ErrorState } from '../../components/ErrorState'
 import { Figure, FigureTile } from '../../components/FigureTile'
+import { CoinsIcon } from '../../components/icons'
 import { PageHeader } from '../../components/PageHeader'
 import { Panel } from '../../components/Panel'
 import { SegmentedControl } from '../../components/SegmentedControl'
@@ -37,7 +38,13 @@ export function DashboardPage() {
         title="Dashboard"
         subtitle={formatLongDate(meta.today)}
         actions={
-          <SegmentedControl label="Months shown" value={String(months) as '3' | '6' | '12'} onChange={(value) => setMonths(Number(value) as Months)} segments={SEGMENTS} />
+          <SegmentedControl
+            size="large"
+            label="Months shown"
+            value={String(months) as '3' | '6' | '12'}
+            onChange={(value) => setMonths(Number(value) as Months)}
+            segments={SEGMENTS}
+          />
         }
       />
       {data ? <Figures data={data} today={meta.today} /> : error ? <ErrorState message={error.message} onRetry={() => void refetch()} /> : <Loading />}
@@ -76,13 +83,13 @@ function Figures({ data, today }: { data: Dashboard; today: string }) {
         <FigureTile
           tone="coral"
           title={`Won, last ${data.months} months`}
-          icon={<Coins size={20} />}
+          icon={<CoinsIcon size={20} />}
           caption={plural(tiles.won_count, 'deal')}
           corner={<Sparkline values={rows.map((row) => row.revenue)} />}
         >
           <Figure value={tiles.won_value} />
         </FigureTile>
-        <FigureTile tone="white" title="Needs attention" icon={<TriangleAlert size={20} className="text-alert" />}>
+        <FigureTile tone="white" title="Needs attention" icon={<TriangleAlert size={20} />}>
           <div className="grid grid-cols-2 gap-3">
             <Count value={tiles.overdue_follow_ups} one="overdue follow-up" many="overdue follow-ups" />
             <Count value={tiles.late_deals} one="late deal" many="late deals" />

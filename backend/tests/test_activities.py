@@ -17,6 +17,15 @@ def now_of(client: TestClient) -> str:
     return client.get("/api/meta").json()["now"]
 
 
+def seconds(stamp: str) -> datetime:
+    return datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+
+
+def assert_between(stamp: str, before: str, after: str) -> None:
+    """The server's clock keeps running, so a saved time is checked against one read before and one after."""
+    assert seconds(before) <= seconds(stamp) <= seconds(after), f"{stamp} is not between {before} and {after}"
+
+
 def log(client: TestClient, about: str, record_id: int, **fields):
     body = {"kind": "call", "description": "Talked through the quote", **fields}
     return client.post(f"/api/{about}/{record_id}/activities", json=body)
@@ -51,7 +60,9 @@ def test_12_an_activity_can_be_logged_on_a_deal_and_names_it(client: TestClient)
 
 def test_12_when_starts_as_now_and_a_time_in_the_past_is_kept(client: TestClient):
     _, contact = setup(client)
-    assert logged(client, "contacts", contact["id"])["occurred_at"] == now_of(client)
+    before = now_of(client)
+    saved = logged(client, "contacts", contact["id"])["occurred_at"]
+    assert_between(saved, before, now_of(client))
     past = logged(client, "contacts", contact["id"], occurred_at="2026-06-01T10:15:00Z")
     assert past["occurred_at"] == "2026-06-01T10:15:00Z"
     # A time with an offset is stored as UTC.
@@ -62,15 +73,17 @@ def test_12_when_starts_as_now_and_a_time_in_the_past_is_kept(client: TestClient
 def test_call4_a_time_in_the_future_is_refused_and_the_present_is_allowed(client: TestClient):
     org, contact = setup(client)
     deal = make_deal(client, org["id"], contact["id"])
-    now = datetime.fromisoformat(now_of(client).replace("Z", "+00:00"))
+    started = now_of(client)
+    now = seconds(started)
     expected = {"occurred_at": "Choose a time that isn't in the future."}
 
     def at(moment: datetime, zone_hours: int = 0) -> str:
         return moment.astimezone(timezone(timedelta(hours=zone_hours))).isoformat()
 
-    # Now itself is allowed, in any zone.
-    assert logged(client, "contacts", contact["id"], occurred_at=at(now))["occurred_at"] == now_of(client)
-    assert logged(client, "contacts", contact["id"], occurred_at=at(now, 5))["occurred_at"] == now_of(client)
+    # Now itself is allowed, in any zone, and is stored as that same moment in UTC. (The server's clock has
+    # moved on since `started`, so this does not ask it for the time again.)
+    assert logged(client, "contacts", contact["id"], occurred_at=at(now))["occurred_at"] == started
+    assert logged(client, "contacts", contact["id"], occurred_at=at(now, 5))["occurred_at"] == started
     # A minute later is refused, on a contact and on a deal, whatever zone it is written in.
     soon = now + timedelta(minutes=1)
     for zone in (0, 5, -7):

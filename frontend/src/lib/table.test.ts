@@ -1,5 +1,8 @@
+import { act, renderHook } from '@testing-library/react'
+import { createElement, type ReactNode } from 'react'
+import { MemoryRouter, useLocation } from 'react-router'
 import { describe, expect, it } from 'vitest'
-import { compareValues, matchesSearch, orderRank, readView, searchRows, sortKey, writeView } from './table'
+import { compareValues, matchesSearch, orderRank, readView, searchRows, sortKey, useTableView, writeView } from './table'
 
 describe('lib/table: search', () => {
   it('TBL-2 ignores case', () => {
@@ -106,5 +109,39 @@ describe('lib/table: state kept in the address', () => {
   it('TBL-4 leaves other parameters in the address alone', () => {
     const params = writeView(new URLSearchParams('other=1'), { q: 'a' }, defaults)
     expect(params.get('other')).toBe('1')
+  })
+})
+
+describe('lib/table: changes made in quick succession', () => {
+  const defaults = { sort: 'name', dir: 'asc', status: 'all' } as const
+  const wrapper = ({ children }: { children: ReactNode }) => createElement(MemoryRouter, { initialEntries: ['/contacts'] }, children)
+  const setup = () => renderHook(() => ({ table: useTableView(defaults), location: useLocation() }), { wrapper })
+  const addressView = (search: string) => readView(new URLSearchParams(search), defaults)
+
+  it('TBL-7 a filter and a search made before the page redraws both reach the address', () => {
+    const { result } = setup()
+    act(() => {
+      result.current.table.setStatus('customer')
+      result.current.table.setQuery('harbour')
+    })
+    expect(addressView(result.current.location.search)).toMatchObject({ status: 'customer', q: 'harbour' })
+    expect(result.current.table.view).toMatchObject({ status: 'customer', q: 'harbour' })
+  })
+
+  it('TBL-7 the same in the other order, and with a sort', () => {
+    const { result } = setup()
+    act(() => {
+      result.current.table.setQuery('harbour')
+      result.current.table.setSort('value', 'desc')
+      result.current.table.setStatus('lead')
+    })
+    expect(addressView(result.current.location.search)).toEqual({ q: 'harbour', sort: 'value', dir: 'desc', status: 'lead' })
+  })
+
+  it('TBL-7 a change after the page has redrawn still builds on what the address holds now', () => {
+    const { result } = setup()
+    act(() => result.current.table.setStatus('customer'))
+    act(() => result.current.table.setQuery('sam'))
+    expect(addressView(result.current.location.search)).toMatchObject({ status: 'customer', q: 'sam' })
   })
 })
