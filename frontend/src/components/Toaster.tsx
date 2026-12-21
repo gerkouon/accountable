@@ -17,7 +17,7 @@ export function Toaster() {
             if (!open) toast.dismiss(item.id)
           }}
           className={cn(
-            'flex max-w-[440px] items-start gap-3 rounded-xl bg-ink px-4 py-3 text-[13px] leading-[18px] font-medium text-ink-on-dark shadow-lift',
+            'flex max-w-[440px] items-start gap-3 rounded-xl bg-midnight px-4 py-3 text-[13px] leading-[18px] font-medium text-ink-on-dark shadow-lift',
             'animate-[toast-in_0.18s_ease-out]',
           )}
         >

@@ -21,7 +21,7 @@ const LOOKS: Record<EntryKind, Look> = {
   became_customer: {
     icon: <CustomerIcon size={size} aria-hidden="true" />,
     name: 'New customer',
-    className: 'bg-primary text-ink',
+    className: 'bg-primary text-midnight',
   },
 }
 

@@ -3,6 +3,7 @@ import type { APIRequestContext, Page } from '@playwright/test'
 import { expect, test } from './fixtures'
 import { getJson } from './helpers/api'
 import { card, column, dragCard, idsIn } from './helpers/drag'
+import { chooseDark, expectMode } from './helpers/theme'
 
 type Record = { id: number; name: string; stage?: string }
 
@@ -37,17 +38,26 @@ async function open(page: Page, screen: { path: string; ready: string }) {
 
 const SCREEN_NAMES = ['Dashboard', 'Organizations', 'Contacts', 'Deals', 'Pipeline', 'Organization page', 'Contact page', 'Deal page']
 
+/** Fails on any serious or critical problem that axe finds on the page as it is now. */
+async function scan(page: Page, name: string) {
+  const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+  const serious = result.violations.filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
+  const report = serious.map((violation) => `${violation.id} (${violation.impact}): ${violation.help}\n${violation.nodes.slice(0, 4).map((node) => `    ${node.target.join(' ')}  ${node.failureSummary?.split('\n')[1] ?? ''}`).join('\n')}`)
+  expect(report, 'Serious or critical accessibility problems').toEqual([])
+  // Everything that is less than serious is still listed in the run, so it can be read.
+  if (result.violations.length) console.log(`${name}: minor issues:`, result.violations.map((violation) => `${violation.id} (${violation.impact})`).join(', '))
+}
+
 for (const name of SCREEN_NAMES) {
-  test(`QUA-3 the accessibility scan finds no serious or critical problem on the ${name} screen`, async ({ page, request }) => {
-    const screen = (await screens(request)).find((item) => item.name === name)!
-    await open(page, screen)
-    const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
-    const serious = result.violations.filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
-    const report = serious.map((violation) => `${violation.id} (${violation.impact}): ${violation.help}\n${violation.nodes.slice(0, 4).map((node) => `    ${node.target.join(' ')}  ${node.failureSummary?.split('\n')[1] ?? ''}`).join('\n')}`)
-    expect(report, 'Serious or critical accessibility problems').toEqual([])
-    // Everything that is less than serious is still listed in the run, so it can be read.
-    if (result.violations.length) console.log(`${name}: minor issues:`, result.violations.map((violation) => `${violation.id} (${violation.impact})`).join(', '))
-  })
+  for (const mode of ['light', 'dark'] as const) {
+    test(`QUA-3 the accessibility scan finds no serious or critical problem on the ${name} screen in ${mode} mode`, async ({ page, request }) => {
+      if (mode === 'dark') await chooseDark(page)
+      const screen = (await screens(request)).find((item) => item.name === name)!
+      await open(page, screen)
+      await expectMode(page, mode)
+      await scan(page, `${name} (${mode})`)
+    })
+  }
 
   test(`QUA-2 the keyboard reaches every control on the ${name} screen, and each one shows a focus ring`, async ({ page, request }) => {
     const screen = (await screens(request)).find((item) => item.name === name)!
@@ -104,6 +114,52 @@ for (const name of SCREEN_NAMES) {
     expect(walk.reached).toBeGreaterThanOrEqual(total)
   })
 }
+
+test.describe('in dark mode, what the screens above do not show', () => {
+  // Nothing is caught half faded or half slid in.
+  test.use({ reducedMotion: 'reduce' })
+  test.beforeEach(async ({ page }) => chooseDark(page))
+
+  test('QUA-3 the accessibility scan passes with a form dialog open and its errors showing', async ({ page }) => {
+    await page.goto('/deals')
+    await page.getByRole('button', { name: 'Add deal' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Add deal' })
+    await dialog.getByRole('button', { name: 'Save' }).click()
+    await expect(dialog.getByRole('alert').first()).toBeVisible()
+    await scan(page, 'Form dialog')
+  })
+
+  test('QUA-3 the accessibility scan passes with a delete dialog open', async ({ page }) => {
+    await page.goto('/organizations')
+    await page.getByRole('button', { name: /^Delete / }).first().click()
+    await expect(page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true })).toBeEnabled()
+    await scan(page, 'Delete dialog')
+  })
+
+  test('QUA-3 the accessibility scan passes with a toast showing', async ({ page }) => {
+    await page.goto('/organizations')
+    await page.getByRole('button', { name: 'Add organization' }).first().click()
+    const dialog = page.getByRole('dialog', { name: 'Add organization' })
+    await dialog.getByLabel('Name').fill('Night Shift Ltd')
+    await dialog.getByRole('button', { name: 'Save' }).click()
+    await expect(dialog).toBeHidden()
+    await expect(page.getByRole('region', { name: /Notifications/ }).getByText('Organization added.')).toBeVisible()
+    await scan(page, 'Toast')
+  })
+
+  test('QUA-3 the accessibility scan passes on an empty state', async ({ page }) => {
+    await page.route('**/api/organizations', (route) => route.fulfill({ json: [] }))
+    await page.goto('/organizations')
+    await expect(page.getByText('No organizations yet', { exact: true })).toBeVisible()
+    await scan(page, 'Empty state')
+  })
+
+  test('QUA-3 the accessibility scan passes on the not-found page', async ({ page }) => {
+    await page.goto('/no-such-page')
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await scan(page, 'Not found')
+  })
+})
 
 /** Dialogs: the opener, then what the dialog is called. */
 const DIALOGS = [

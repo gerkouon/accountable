@@ -5,6 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" href="data:," />
     <title>Accountable</title>
+    <script>
+      // Applies the saved mode before the first paint, so a dark page never flashes light. Keep it like src/lib/theme.ts.
+      ;(() => {
+        let theme = 'light'
+        try {
+          if (localStorage.getItem('accountable.theme') === 'dark') theme = 'dark'
+        } catch {
+          // Storage is blocked, so the page opens light.
+        }
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -29,7 +29,7 @@ export function IconButton({ label, children, className, type = 'button', ...res
         <Tooltip.Content
           side="top"
           sideOffset={6}
-          className="z-50 rounded-lg bg-ink px-2.5 py-2 text-[12px] leading-4 font-medium text-ink-on-dark shadow-lift"
+          className="z-50 rounded-lg bg-midnight px-2.5 py-2 text-[12px] leading-4 font-medium text-ink-on-dark shadow-lift"
         >
           {label}
         </Tooltip.Content>

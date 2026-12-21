@@ -4,7 +4,7 @@ import { cn } from '../lib/cn'
 type Props = {
   /** The colored dot. */
   dot: string
-  /** The pale background. Text is always Midnight, so no small text sits on a bright color. */
+  /** The tinted background. Text is always ink, so no small text sits on a bright color. */
   tint: string
   children: ReactNode
   /** 20 px high instead of 24, for a tight spot such as a pipeline card (mockup 2). */
@@ -12,7 +12,7 @@ type Props = {
   className?: string
 }
 
-/** A fully round chip: pale tint, Midnight text and a colored dot (spec 2.6). */
+/** A fully round chip: a tint, ink text and a colored dot (spec 2.6). */
 export function Chip({ dot, tint, children, compact = false, className }: Props) {
   return (
     <span

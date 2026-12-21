@@ -43,7 +43,7 @@ export function SegmentedControl<T extends string>({
       // Pressing the chosen one again would clear it. A segmented control always has a choice.
       onValueChange={(next) => next && onChange(next as T)}
       aria-label={label}
-      className={cn('inline-flex items-center gap-0.5 bg-ink p-1', look.track, className)}
+      className={cn('inline-flex items-center gap-0.5 bg-midnight p-1', look.track, className)}
     >
       {segments.map((segment) => (
         <ToggleGroup.Item
@@ -53,7 +53,7 @@ export function SegmentedControl<T extends string>({
           className={cn(
             'inline-flex items-center gap-2 leading-5 font-medium whitespace-nowrap text-ink-on-dark transition-colors duration-100',
             look.item,
-            'hover:text-white data-[state=on]:bg-panel data-[state=on]:font-semibold data-[state=on]:text-ink',
+            'hover:text-white data-[state=on]:bg-segment-on data-[state=on]:font-semibold data-[state=on]:text-midnight',
           )}
         >
           {segment.label}

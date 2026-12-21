@@ -4,10 +4,11 @@ import { cn } from '../lib/cn'
 export type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'danger'
 
 const variants: Record<ButtonVariant, string> = {
-  primary: 'bg-primary text-ink hover:bg-[color-mix(in_srgb,var(--color-primary)_86%,var(--color-ink))]',
-  secondary: 'bg-secondary text-ink hover:bg-[color-mix(in_srgb,var(--color-secondary)_86%,var(--color-ink))]',
+  primary: 'bg-primary text-midnight hover:bg-[color-mix(in_srgb,var(--color-primary)_86%,var(--color-midnight))]',
+  secondary:
+    'bg-secondary text-midnight hover:bg-[color-mix(in_srgb,var(--color-secondary)_86%,var(--color-midnight))]',
   quiet: 'bg-page text-ink hover:bg-[color-mix(in_srgb,var(--color-page)_88%,var(--color-ink))]',
-  danger: 'bg-highlight-fill text-white hover:bg-[color-mix(in_srgb,var(--color-highlight-fill)_88%,black)]',
+  danger: 'bg-highlight-fill text-white hover:bg-highlight-fill-hover',
 }
 
 /** Class names for anything that should look like a button, such as a link. */

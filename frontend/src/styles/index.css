@@ -1,17 +1,20 @@
 @import 'tailwindcss';
 
 /*
-  Brand colors, radii and shadows, named by role (spec 2.6), so a dark mode can be added
-  later by swapping values. Contrast notes are from the spec.
+  Brand colors, radii and shadows, named by role (spec 2.6). These are the light values. Every color the app
+  uses is here, so components never ask which mode is on. Contrast notes are from the spec.
+  `static` keeps every token, also the ones only used from a .ts file.
 */
-@theme {
+@theme static {
   --font-sans: 'Instrument Sans', system-ui, sans-serif;
   --font-serif: 'Instrument Serif', Georgia, serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
   /* Brand */
-  --color-ink: #073b4c; /* Midnight: text on light */
-  --color-ink-on-dark: #cdd8db; /* Sea Mist: text on dark */
+  --color-ink: #073b4c; /* Midnight: text on surfaces */
+  --color-midnight: #073b4c; /* for text on bright fills, and for Midnight fills */
+  --color-ink-on-dark: #cdd8db; /* Sea Mist: text on Midnight fills */
+  --color-white: #ffffff; /* text on the deeper fills */
   --color-primary: #06d6a0; /* Sea Green */
   --color-secondary: #ffc145; /* Marigold */
   --color-tertiary: #f78c6b; /* Coral */
@@ -20,6 +23,18 @@
   --color-divider: #cdd8db; /* Sea Mist: dividers and gridlines */
   --color-page: #f0f4f5;
   --color-panel: #ffffff;
+  --color-raised: #ffffff; /* a card under the pointer or being dragged */
+  --color-segment-on: #ffffff; /* the chosen month or status */
+  --color-backdrop: rgb(7 59 76 / 0.4); /* behind dialogs */
+
+  /* The Negotiation stage: its marks, its column header, and the text and count pill on it */
+  --color-negotiation: #073b4c;
+  --color-negotiation-ink: #ffffff;
+  --color-negotiation-pill: rgb(255 255 255 / 0.2);
+
+  /* The count pill and plus button on the other column headers */
+  --color-pill-on-bright: rgb(255 255 255 / 0.4);
+  --color-pill-on-deep: rgb(7 59 76 / 0.3);
 
   /* Made for the spec, each checked for contrast */
   --color-muted: #456c79; /* 5.7:1 on white */
@@ -29,6 +44,9 @@
   --color-alert: #b54466; /* 5.3:1 on white */
   --color-info-fill: #107ea3; /* white text, 4.6:1 */
   --color-highlight-fill: #cc456a; /* white text, 4.5:1 */
+  --color-highlight-fill-hover: color-mix(in srgb, #cc456a 88%, #000000);
+  --color-chart-cursor: color-mix(in srgb, var(--color-ink) 4%, transparent); /* behind a hovered bar */
+  --color-chart-cursor-edge: #cccccc; /* the chart library's own edge for that box */
 
   /* Chip tints: Midnight text on each is above 9:1 */
   --color-tint-green: #d7f8f0;
@@ -38,6 +56,8 @@
   --color-tint-raspberry: #fce2e8;
   --color-tint-midnight: #e1e7ea;
 
+  --opacity-count: 0.7; /* the count beside a status in the filter */
+
   --radius-panel: 20px;
   --radius-card: 14px;
   --radius-button: 12px;
@@ -45,6 +65,37 @@
 
   --shadow-panel: 0 1px 2px rgb(7 59 76 / 0.06), 0 4px 16px rgb(7 59 76 / 0.05);
   --shadow-lift: 0 2px 4px rgb(7 59 76 / 0.08), 0 10px 28px rgb(7 59 76 / 0.12);
+}
+
+/* The dark values (spec 2.6, Dark mode). Only what differs from light is here. */
+:root[data-theme='dark'] {
+  --color-ink: #cdd8db; /* Sea Mist */
+  --color-page: #04232e;
+  --color-panel: #000000;
+  --color-raised: #0a3442;
+  --color-segment-on: #cdd8db;
+  --color-backdrop: rgb(7 59 76 / 0.7);
+  --color-divider: #073b4c;
+  --color-chart-cursor-edge: #073b4c;
+
+  --color-muted: #8fadb7;
+  --color-link: #4fbbdd;
+  --color-positive: #06d6a0;
+  --color-alert: #f7849e;
+
+  --color-tint-green: #07392e;
+  --color-tint-marigold: #3d2f0f;
+  --color-tint-coral: #43231a;
+  --color-tint-cerulean: #06323f;
+  --color-tint-raspberry: #431723;
+  --color-tint-midnight: #123f4f;
+
+  /* Midnight barely shows on black, so Negotiation turns Sea Mist */
+  --color-negotiation: #cdd8db;
+  --color-negotiation-ink: #073b4c;
+  --color-negotiation-pill: rgb(255 255 255 / 0.4);
+
+  --opacity-count: 0.8; /* at 0.7 it is too faint on Sea Mist, the chosen option */
 }
 
 @layer base {

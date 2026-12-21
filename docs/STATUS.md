@@ -2,6 +2,16 @@
 
 The MVP is built. It followed `docs/changes/mvp/plan.md`, one phase at a time. `docs/spec.md` describes the product as it stands. This file says what has been done, so work can pick up from here.
 
+## Dark mode (the `dark-mode` change)
+
+A toggle at the bottom of the rail switches between light and dark, and the browser remembers the choice (THM-1 to THM-4). Frontend only, with no new dependency. See `docs/changes/dark-mode/`, which also has screenshots of the dashboard and the pipeline in both modes.
+
+- **Colors:** every color is a token in `styles/index.css`, with the dark values in one block. `lib/theme.ts` and a small script in `index.html` apply the mode. `styles/tokens.test.ts` checks dark contrast and that no component has a color of its own.
+- **Light mode is unchanged** apart from the toggle. Pictures of every screen, two sizes, a form dialog, a delete dialog, a toast, chart tooltips and a hovered and a dragged card were taken before the work. They matched pixel for pixel afterwards with the rail masked (one level of 255 was allowed for shadow noise). The temporary spec and its pictures are not kept.
+- **Found by the tests and the look by eye, and fixed:** the count beside the chosen status was too faint on Sea Mist, and the chart library drew a bright edge behind a hovered bar.
+- **Last full run:** `npm run check` passed. pytest 223 (99% coverage), Vitest 364 (statements 99%, branches 95%, functions 99%, lines 100%), Playwright 165.
+- **Seen once each, both passed on a rerun:** `TBL-4` on the contacts table lost its sort after a reload (15 of 15 passed when repeated), and one scan hit `net::ERR_NETWORK_CHANGED` before any change was made.
+
 ## Docs reorganized for future changes
 
 `docs/spec.md` now describes the whole product, with the problem statement, and is the first thing to read. Each change has its own folder, `docs/changes/<branch name>/`, for its `intent.md` and `plan.md`. The MVP's are in `docs/changes/mvp/`. No code changed.

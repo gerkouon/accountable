@@ -4,7 +4,7 @@ import { Chip } from '../../components/Chip'
 export function LateChip({ compact, title }: { compact?: boolean; title?: string }) {
   return (
     <span title={title}>
-      <Chip dot="#EF476F" tint="#FCE2E8" compact={compact}>
+      <Chip dot="var(--color-highlight)" tint="var(--color-tint-raspberry)" compact={compact}>
         Late
       </Chip>
     </span>

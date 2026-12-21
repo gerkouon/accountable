@@ -13,24 +13,24 @@ export function DueChip({ followUpDate, done, today }: Props) {
   const label = dueLabel(followUpDate, today)
   if (done)
     return (
-      <Chip dot="#07796E" tint="#D7F8F0">
+      <Chip dot="var(--color-positive)" tint="var(--color-tint-green)">
         Done
       </Chip>
     )
   if (isOverdue(followUpDate, done, today))
     return (
-      <Chip dot="#EF476F" tint="#FCE2E8">
+      <Chip dot="var(--color-highlight)" tint="var(--color-tint-raspberry)">
         {label}
       </Chip>
     )
   if (followUpDate === today)
     return (
-      <Chip dot="#FFC145" tint="#FFF5E1">
+      <Chip dot="var(--color-secondary)" tint="var(--color-tint-marigold)">
         {label}
       </Chip>
     )
   return (
-    <Chip dot="#456C79" tint="#E1E7EA">
+    <Chip dot="var(--color-muted)" tint="var(--color-tint-midnight)">
       {label}
     </Chip>
   )

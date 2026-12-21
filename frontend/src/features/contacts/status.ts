@@ -5,9 +5,9 @@ export type StatusKey = 'lead' | 'qualified' | 'customer'
 export type StatusInfo = { key: StatusKey; name: string; color: string; tint: string }
 
 export const STATUSES: readonly StatusInfo[] = [
-  { key: 'lead', name: 'Lead', color: '#FFC145', tint: '#FFF5E1' },
-  { key: 'qualified', name: 'Qualified', color: '#F78C6B', tint: '#FEEDE7' },
-  { key: 'customer', name: 'Customer', color: '#06D6A0', tint: '#D7F8F0' },
+  { key: 'lead', name: 'Lead', color: 'var(--color-secondary)', tint: 'var(--color-tint-marigold)' },
+  { key: 'qualified', name: 'Qualified', color: 'var(--color-tertiary)', tint: 'var(--color-tint-coral)' },
+  { key: 'customer', name: 'Customer', color: 'var(--color-primary)', tint: 'var(--color-tint-green)' },
 ]
 
 /** The order for sorting: lead, qualified, customer (TBL-3). */

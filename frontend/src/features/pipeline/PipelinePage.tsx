@@ -110,7 +110,7 @@ function Stat({ tone, label, value }: { tone: string; label: string; value: stri
     <div
       role="group"
       aria-label={label}
-      className={cn('flex min-w-[190px] flex-col justify-center rounded-card px-[18px] py-2', tone)}
+      className={cn('flex min-w-[190px] flex-col justify-center rounded-card px-[18px] py-2 text-midnight', tone)}
     >
       <span className="text-[12px] leading-4 font-medium">{label}</span>
       <b className="mono text-[19px] leading-[26px] font-semibold tracking-[-0.02em]">{value}</b>

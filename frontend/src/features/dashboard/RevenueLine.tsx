@@ -4,10 +4,12 @@ import { formatAmount, formatCompact, formatMoney, plural } from '../../lib/form
 import { ChartTable, ChartTooltip } from './ChartTooltip'
 import type { MonthRow } from './months'
 
-const LINE = '#118AB2'
-const TINT = '#D9ECF3'
-const AXIS = '#456C79'
-const GRID = '#CDD8DB'
+const LINE = 'var(--color-info)'
+const TINT = 'var(--color-tint-cerulean)'
+const AXIS = 'var(--color-muted)'
+const GRID = 'var(--color-divider)'
+/** The ring around a point is the panel's color, so the point stands clear of the line. */
+const RING = 'var(--color-panel)'
 
 type Props = { rows: MonthRow[] }
 
@@ -80,12 +82,12 @@ export function RevenueLine({ rows }: Props) {
                 cy={cy}
                 r={6}
                 fill={LINE}
-                stroke="#fff"
+                stroke={RING}
                 strokeWidth={3}
                 data-point={(payload as MonthRow | undefined)?.month}
               />
             )}
-            activeDot={{ r: 7, fill: LINE, stroke: '#fff', strokeWidth: 3 }}
+            activeDot={{ r: 7, fill: LINE, stroke: RING, strokeWidth: 3 }}
             label={({ x, y, index }: { x?: number | string; y?: number | string; index?: number }) => {
               if (
                 x === undefined ||
@@ -104,7 +106,7 @@ export function RevenueLine({ rows }: Props) {
                   textAnchor={at.anchor}
                   fontSize={12}
                   fontWeight={600}
-                  fill="#073B4C"
+                  fill="var(--color-ink)"
                   fontFamily="var(--font-mono)"
                 >
                   USD {formatAmount(values[index])}

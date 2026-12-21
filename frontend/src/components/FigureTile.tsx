@@ -4,10 +4,10 @@ import { cn } from '../lib/cn'
 export type TileTone = 'green' | 'gold' | 'coral' | 'white'
 
 const TONES: Record<TileTone, { fill: string; icon: string }> = {
-  green: { fill: 'bg-primary', icon: 'bg-white/50' },
-  gold: { fill: 'bg-secondary', icon: 'bg-white/50' },
-  coral: { fill: 'bg-tertiary', icon: 'bg-white/50' },
-  white: { fill: 'bg-panel', icon: 'bg-tint-raspberry' },
+  green: { fill: 'bg-primary text-midnight', icon: 'bg-white/50' },
+  gold: { fill: 'bg-secondary text-midnight', icon: 'bg-white/50' },
+  coral: { fill: 'bg-tertiary text-midnight', icon: 'bg-white/50' },
+  white: { fill: 'bg-panel text-ink', icon: 'bg-tint-raspberry' },
 }
 
 type Props = {
@@ -24,14 +24,14 @@ type Props = {
   className?: string
 }
 
-/** A figure tile: a solid brand color (the first three) or white, with Midnight text (spec 2.6). */
+/** A figure tile: a solid brand color with Midnight text (the first three), or a panel with ink (spec 2.6). */
 export function FigureTile({ tone, title, icon, children, caption, corner, className }: Props) {
   const look = TONES[tone]
   return (
     <section
       aria-label={title}
       className={cn(
-        'relative flex min-h-[164px] flex-col overflow-hidden rounded-panel px-6 pt-[22px] pb-5 text-ink shadow-panel',
+        'relative flex min-h-[164px] flex-col overflow-hidden rounded-panel px-6 pt-[22px] pb-5 shadow-panel',
         look.fill,
         className,
       )}

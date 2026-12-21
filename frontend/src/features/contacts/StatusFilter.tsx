@@ -5,7 +5,7 @@ import { STATUSES } from './status'
 export type StatusChoice = 'all' | 'lead' | 'qualified' | 'customer'
 
 function Count({ value }: { value: number }) {
-  return <span className="mono text-[12px] opacity-70">{value}</span>
+  return <span className="mono text-[12px] opacity-count">{value}</span>
 }
 
 /** TBL-7: All, Lead, Qualified and Customer, with how many contacts each has. */

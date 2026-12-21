@@ -483,7 +483,9 @@ The chip tints become dark ones, with Sea Mist text and the same colored dots: S
 - Marks and labels that are Midnight in light mode, off the bright fills, are Sea Mist: chart labels, the probability ring and names in tables.
 - The white rings around chart points take the panel color, and the white tile is a black panel.
 - Quiet buttons take the page color and Sea Mist text.
-- The month selector and status filter stay a Midnight bar. The chosen option is Sea Mist with Midnight text.
+- The month selector and status filter stay a Midnight bar. The chosen option is Sea Mist with Midnight text. The count beside each status is at 70 percent strength in light mode and 80 percent in dark, so it stays readable on Sea Mist.
+- The dot on a Done chip follows positive text, and the dot on a chip for a later day follows muted text, so both lighten.
+- The pale edge of the box behind a hovered bar is Midnight.
 - The rail's A tile, toasts and tooltips stay Midnight with their light text.
 - The dialog backdrop is Midnight at 70 percent, so a black dialog stands out from what is behind it.
 - Shadows hardly show on a dark page, so the surface colors are what set panels and cards apart.

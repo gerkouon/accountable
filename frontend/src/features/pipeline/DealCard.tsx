@@ -50,8 +50,8 @@ export function DealCard({ deal, index, today, landed, onOpen }: Props) {
             style={carried && style?.transform ? { ...style, transform: `${style.transform} rotate(2deg)` } : style}
             className={cn(
               'mb-2 cursor-grab rounded-card bg-page px-3 pt-3 pb-2.5 transition-[background-color,box-shadow] duration-100',
-              'hover:bg-panel hover:shadow-lift',
-              snapshot.isDragging && 'bg-panel shadow-lift',
+              'hover:bg-raised hover:shadow-lift',
+              snapshot.isDragging && 'bg-raised shadow-lift',
               landed && !snapshot.isDragging && 'animate-[landed_1.2s_ease-out]',
             )}
           >

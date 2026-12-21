@@ -5,6 +5,7 @@ import { cn } from '../lib/cn'
 import { ErrorState } from './ErrorState'
 import { DealsIcon, OrganizationIcon } from './icons'
 import { LoadingBlock, Skeleton } from './Skeleton'
+import { ThemeToggle } from './ThemeToggle'
 
 type Section = { to: string; label: string; short?: string; Icon: LucideIcon; end?: boolean }
 
@@ -26,7 +27,7 @@ function Rail() {
         {/* A placeholder for the logo: an italic A on a Midnight tile. Swap it when a logo exists. */}
         <div
           aria-hidden="true"
-          className="mb-5 grid size-12 place-items-center rounded-card bg-ink pb-[3px] font-serif text-[30px] leading-none text-ink-on-dark italic"
+          className="mb-5 grid size-12 place-items-center rounded-card bg-midnight pb-[3px] font-serif text-[30px] leading-none text-ink-on-dark italic"
         >
           A
         </div>
@@ -41,7 +42,7 @@ function Rail() {
               className={({ isActive }) =>
                 cn(
                   'flex w-[72px] flex-col items-center gap-1 rounded-card pt-2.5 pb-2 text-[12px] leading-4 transition-colors duration-100',
-                  isActive ? 'bg-primary font-semibold text-ink' : 'font-medium text-muted hover:bg-page',
+                  isActive ? 'bg-primary font-semibold text-midnight' : 'font-medium text-muted hover:bg-page',
                 )
               }
             >
@@ -50,6 +51,7 @@ function Rail() {
             </NavLink>
           ))}
         </nav>
+        <ThemeToggle className="mt-auto" />
       </aside>
     </div>
   )

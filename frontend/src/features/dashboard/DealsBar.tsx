@@ -4,9 +4,9 @@ import { plural } from '../../lib/format'
 import { ChartTable, ChartTooltip } from './ChartTooltip'
 import type { MonthRow } from './months'
 
-const BAR = '#06D6A0'
-const AXIS = '#456C79'
-const GRID = '#CDD8DB'
+const BAR = 'var(--color-primary)'
+const AXIS = 'var(--color-muted)'
+const GRID = 'var(--color-divider)'
 
 /** DSH-3: deals won by month. Sea Green bars up to 40 px wide with rounded tops and the count above each. With 12 months the labels are one letter. */
 export function DealsBar({ rows }: { rows: MonthRow[] }) {
@@ -36,7 +36,7 @@ export function DealsBar({ rows }: { rows: MonthRow[] }) {
             tick={{ fontSize: 12, fill: AXIS, fontFamily: 'var(--font-mono)' }}
           />
           <Tooltip
-            cursor={{ fill: 'rgb(7 59 76 / 0.04)' }}
+            cursor={{ fill: 'var(--color-chart-cursor)', stroke: 'var(--color-chart-cursor-edge)' }}
             content={({ active, payload }) => {
               const row = active ? (payload?.[0]?.payload as MonthRow | undefined) : undefined
               if (!row) return null
@@ -54,7 +54,7 @@ export function DealsBar({ rows }: { rows: MonthRow[] }) {
               offset={8}
               fontSize={12}
               fontWeight={600}
-              fill="#073B4C"
+              fill="var(--color-ink)"
               fontFamily="var(--font-mono)"
             />
           </Bar>

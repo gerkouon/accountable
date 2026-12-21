@@ -24,9 +24,9 @@ export function DoneCheckbox({ checked, onChange, label, disabled }: Props) {
       <span
         aria-hidden="true"
         className={cn(
-          'grid size-6 place-items-center rounded-full border-2 border-outline bg-panel text-ink transition-colors duration-100',
+          'grid size-6 place-items-center rounded-full border-2 border-outline bg-panel transition-colors duration-100',
           'peer-hover:border-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-info',
-          checked && 'border-primary bg-primary',
+          checked ? 'border-primary bg-primary text-midnight' : 'text-ink',
         )}
       >
         {checked ? <Check size={14} strokeWidth={3} /> : null}

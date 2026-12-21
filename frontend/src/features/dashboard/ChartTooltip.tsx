@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 /** The small Midnight card that shows a chart's value on hover and focus (spec 2.6). Charts give it the text. */
 export function ChartTooltip({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="rounded-[12px] bg-ink px-3 py-2 text-[12px] leading-4 text-ink-on-dark shadow-lift">
+    <div className="rounded-[12px] bg-midnight px-3 py-2 text-[12px] leading-4 text-ink-on-dark shadow-lift">
       <p className="font-semibold text-white">{title}</p>
       <p className="mt-0.5">{children}</p>
     </div>

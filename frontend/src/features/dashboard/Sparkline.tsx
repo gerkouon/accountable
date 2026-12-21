@@ -19,12 +19,12 @@ export function Sparkline({ values, width = 110, height = 44 }: Props) {
       <path
         d={`M${points.map((point) => point.join(' ')).join('L')}`}
         fill="none"
-        stroke="#073B4C"
+        stroke="var(--color-midnight)"
         strokeWidth={2.5}
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <circle cx={last[0]} cy={last[1]} r={4} fill="#073B4C" />
+      <circle cx={last[0]} cy={last[1]} r={4} fill="var(--color-midnight)" />
     </svg>
   )
 }

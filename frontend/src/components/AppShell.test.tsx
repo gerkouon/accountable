@@ -43,6 +43,16 @@ describe('AppShell', () => {
     expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page')
   })
 
+  it('THM-2 the rail has the toggle, also when the server is unreachable', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Promise.reject(new TypeError('Failed to fetch'))),
+    )
+    renderWithProviders(<Shell />)
+    await screen.findByRole('alert')
+    expect(screen.getByRole('button', { name: 'Switch to dark mode' })).toBeInTheDocument()
+  })
+
   it('QUA-6 keeps the page, and what is typed in it, when a later request for the server’s time fails', async () => {
     const user = userEvent.setup()
     const { client } = renderWithProviders(<Shell home={<input aria-label="Note" />} />)

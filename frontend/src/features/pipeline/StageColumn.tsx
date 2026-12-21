@@ -120,7 +120,7 @@ function LandingGap({ index }: { index: number }) {
       ref={gap}
       data-landing-gap=""
       aria-hidden="true"
-      className="pointer-events-none absolute inset-x-3 rounded-card bg-[color-mix(in_srgb,var(--color-primary)_45%,white)] transition-[top] duration-200 ease-out"
+      className="pointer-events-none absolute inset-x-3 rounded-card bg-[color-mix(in_srgb,var(--color-primary)_45%,var(--color-panel))] transition-[top] duration-200 ease-out"
     />
   )
 }

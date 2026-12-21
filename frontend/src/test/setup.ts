@@ -2,7 +2,13 @@ import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterEach } from 'vitest'
 
-afterEach(() => cleanup())
+afterEach(() => {
+  cleanup()
+  // The saved light or dark choice, and what it put on the page.
+  localStorage.clear()
+  document.documentElement.removeAttribute('data-theme')
+  document.documentElement.removeAttribute('style')
+})
 
 // jsdom has no ResizeObserver or matchMedia, and Radix and Recharts ask for them.
 class ResizeObserverStub {
