@@ -6,6 +6,8 @@ The MVP is built. It followed `docs/changes/mvp/plan.md`, one phase at a time. `
 
 `docs/spec.md` now describes the whole product, with the problem statement, and is the first thing to read. Each change has its own folder, `docs/changes/<branch name>/`, for its `intent.md` and `plan.md`. The MVP's are in `docs/changes/mvp/`. No code changed.
 
+`AGENTS.md` points to the coding guidelines in `docs/STANDARDS.md`, and `docs/REVIEW.md` checks each change against them.
+
 ## Where the build is
 
 | Phase | State |
