@@ -21,6 +21,8 @@ Three hooks run these checks without being asked:
 
 On GitHub, every push runs the same check, after looking for secrets first.
 
+At Deploy, `docs/IMPROVE.md` turns a change's repeated mistakes into rules or checks.
+
 ## Why
 
 So that a person or a coding agent can tell with one command whether the work is good enough, and the same rules apply every time.

@@ -16,3 +16,4 @@
 - **CI installs gitleaks from its release**, pinned by checksum, so it needs no token or license. Playwright writes an HTML report only when `CI` is set.
 - **git hook: lefthook.** An npm dev dependency, set up by the `prepare` script, because npm doesn't run lefthook's own install script without approval. Lint and types cover the whole project, gitleaks only what is staged.
 - **Agent hooks** are Node scripts, started without a shell, so they work the same on every system.
+- **Improving the harness** is a written step, `docs/IMPROVE.md`, that `AGENTS.md` points to.
