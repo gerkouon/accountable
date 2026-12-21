@@ -12,3 +12,6 @@
 - **TypeScript.** `typescript-eslint` can't read TypeScript 7. `tsc` stays on 7, and the `typescript` package name points to Microsoft's TypeScript 6 compatibility package.
 - **Line endings.** `.gitattributes` keeps LF on every system, so the formatters agree on Windows.
 - **gitleaks** is installed by the person, not by npm or uv.
+- **gitleaks skips `test-results/`.** The end-of-turn hook can scan while the end-to-end tests run, and an open trace file then fails a test. The folder is git-ignored.
+- **git hook: lefthook.** An npm dev dependency, set up by the `prepare` script, because npm doesn't run lefthook's own install script without approval. Lint and types cover the whole project, gitleaks only what is staged.
+- **Agent hooks** are Node scripts, started without a shell, so they work the same on every system.

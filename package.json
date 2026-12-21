@@ -7,6 +7,7 @@
     "frontend"
   ],
   "scripts": {
+    "prepare": "lefthook install",
     "dev": "concurrently --kill-others --names api,web \"npm:dev:api\" \"npm:dev:web\"",
     "dev:api": "uv run uvicorn --factory app.main:create_app --host 127.0.0.1 --port 8000 --reload --reload-dir backend",
     "dev:web": "npm run dev --workspace frontend",
@@ -25,6 +26,7 @@
     "@types/node": "^26.6.12",
     "@typescript/native": "npm:typescript@^7.1.2",
     "concurrently": "^10.1.0",
+    "lefthook": "^2.3.3",
     "typescript": "npm:@typescript/typescript6@^6.0.2"
   },
   "overrides": {

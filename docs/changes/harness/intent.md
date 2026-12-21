@@ -13,6 +13,12 @@
 
 `npm run check:quick` is the same without the end-to-end tests. `npm run format` fixes the formatting.
 
+Three hooks run these checks without being asked:
+
+- before a git commit: format the staged files, then lint, types and gitleaks, without tests
+- when the coding agent finishes a turn: `check:quick`, with a failure sent back once
+- before the coding agent edits a file: refuse any edit to `.env`
+
 ## Why
 
 So that a person or a coding agent can tell with one command whether the work is good enough, and the same rules apply every time.

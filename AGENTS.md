@@ -25,6 +25,11 @@ Update `docs/STATUS.md` when you finish a piece of work
 - `npm run format` fixes the formatting.
 - gitleaks must be installed (`scoop install gitleaks` on Windows, `brew install gitleaks` on Mac).
 
+## Hooks
+
+- git: `lefthook.yml` formats the staged files, then runs ESLint, ruff, tsc, ty and gitleaks before each commit. No tests. `npm install` sets it up.
+- Claude Code: `scripts/protect-env.mjs` blocks edits to `.env`, and `scripts/check-on-stop.mjs` runs `npm run check:quick` when a turn ends. A failure comes back once to be fixed.
+
 ## Tests
 
 - `npm test` runs every test: the backend (pytest), the frontend (type-check and Vitest), and the end-to-end tests (type-check and Playwright). It runs all three even when one fails, and exits with an error if any failed.

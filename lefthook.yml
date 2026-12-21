@@ -1,0 +1,28 @@
+# The git pre-commit hook: format the staged files, then lint, type-check and look for secrets.
+# No tests, so that it stays quick. `npm install` sets the hook up.
+pre-commit:
+  piped: true # one after the other, so the checks see the formatted files
+  jobs:
+    - name: Prettier
+      root: frontend/
+      run: npx prettier --write --ignore-unknown {staged_files}
+      stage_fixed: true
+    - name: ruff format
+      root: backend/
+      glob: '*.py'
+      run: uv run ruff format {staged_files}
+      stage_fixed: true
+    - name: checks
+      group:
+        parallel: true
+        jobs:
+          - name: ESLint
+            run: npm run lint --workspace frontend
+          - name: ruff check
+            run: uv run ruff check backend
+          - name: tsc
+            run: npm run typecheck --workspace frontend
+          - name: ty
+            run: uv run ty check backend
+          - name: gitleaks
+            run: gitleaks git --pre-commit --staged --redact --no-banner .
