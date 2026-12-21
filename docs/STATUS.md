@@ -1,6 +1,10 @@
 # Status
 
-The build follows `docs/plan.md`, one phase at a time. This file says where it stands, so work can pick up from here.
+The MVP is built. It followed `docs/changes/mvp/plan.md`, one phase at a time. `docs/spec.md` describes the product as it stands. This file says what has been done, so work can pick up from here.
+
+## Docs reorganized for future changes
+
+`docs/spec.md` now describes the whole product, with the problem statement, and is the first thing to read. Each change has its own folder, `docs/changes/<branch name>/`, for its `intent.md` and `plan.md`. The MVP's are in `docs/changes/mvp/`. No code changed.
 
 ## Where the build is
 
@@ -148,7 +152,7 @@ A review of the `mvp` branch against `docs/REVIEW.md` found these. All tests pas
 | Nit 2 | Some good web addresses are refused: `example.com?ref=1`, `example.com#team`, `münchen.de`. | Fixed, in the API and the form. |
 | Nit 3 | A first start that is interrupted leaves an empty database that is never filled. | Fixed. The first database is built as `accountable.db.new` and renamed when it is full. |
 | Nit 4 | Deleting an organization leaves gaps in the card positions on the pipeline. | Fixed. The columns are numbered again. |
-| Nit 5 | `docs/plan.md` (call 15) still says `npm test` stops at the first failing suite. | Fixed. |
+| Nit 5 | `docs/changes/mvp/plan.md` (call 15) still says `npm test` stops at the first failing suite. | Fixed. |
 
 - Tests added for the fixes: 6 pytest, 5 Vitest and 3 Playwright. Each failed before its fix, except the one for a leftover log file beside a deleted database, which guards the nit 3 fix and failed with that clean-up line taken out.
 - **Totals after a full `npm test`:** pytest 223, Vitest 186 (21 files), Playwright 142. All passed.
