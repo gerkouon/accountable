@@ -13,6 +13,7 @@ The MVP is built. It followed `docs/changes/mvp/plan.md`, one phase at a time. `
 `npm run check` runs Prettier, ESLint, `ruff format`, `ruff check`, tsc, ty, gitleaks (history and files) and `npm test` with coverage. `npm run check:quick` leaves out the end-to-end tests, and `npm run format` fixes the formatting. No rule is turned off or suppressed. See `docs/changes/harness/`.
 
 - **Hooks:** a lefthook pre-commit hook (`lefthook.yml`) and two Claude Code hooks (`scripts/protect-env.mjs` and `scripts/check-on-stop.mjs`, registered in `.claude/settings.json`): one blocks edits to `.env`, one runs `check:quick` at the end of a turn and sends a failure back once. The `.env` block reads shell commands by pattern, so it can't see a script that writes the file, and it can refuse a command that only quotes such a write.
+- **CI:** `.github/workflows/ci.yml` runs gitleaks and then `npm run check` on every push, and uploads the Playwright report when it fails. Its steps passed on Linux in a local container. It has not run on GitHub yet.
 - **Last full run:** every step passed. pytest 223 (99% coverage), Vitest 350 (statements 99%, branches 95%, functions 99%, lines 100%), Playwright 142.
 - **Fixed:** the whole code base is formatted. `DealForm` and the seed's activity writer were over the complexity limit and are split. Forms and the timeline no longer set state inside an effect. A pipeline card is a `div` with the button role it already had. 49 type errors in the backend are gone.
 - **A test that was already failing:** `TBL-4` on the organizations table failed on the commit before this change too. It clicked a heading twice, and the second click could land before the table had redrawn. It now waits for the first sort to show.
@@ -233,7 +234,7 @@ Anything the plan did not settle, and the reason.
 
 ## Not verified
 
-- Mac and Linux. The scripts use no shell-specific syntax, but only Windows has been tried. The Ctrl+C check was done on Windows only.
+- Mac. The scripts use no shell-specific syntax. Windows is the main system, and `npm run check` also passed on Linux. The Ctrl+C check was done on Windows only.
 - Browsers other than Chrome. The tests and the by-eye pass used Chrome.
 - Screen readers. The scan and the keyboard walks pass, but nobody listened to the app with one.
 - The Sea Green and Marigold bars are under 3 to 1 against white (see Phase 9).

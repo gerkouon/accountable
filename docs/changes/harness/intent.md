@@ -19,6 +19,8 @@ Three hooks run these checks without being asked:
 - when the coding agent finishes a turn: `check:quick`, with a failure sent back once
 - before the coding agent edits a file: refuse any edit to `.env`
 
+On GitHub, every push runs the same check, after looking for secrets first.
+
 ## Why
 
 So that a person or a coding agent can tell with one command whether the work is good enough, and the same rules apply every time.
