@@ -2,7 +2,7 @@
 
 What the whole product does and how it is built, as it stands today. When a change alters either, this file changes with it.
 
-Also read `docs/TECH_STACK.md` (the stack) and the `brand` skill (fonts, colors, tone). `docs/mockups/2-bold.html` is the visual reference for the dashboard and the pipeline. Open it in a browser. A screenshot of each screen sits beside it, and the pipeline's drag and drop works in it. The other two mockups were not chosen.
+Also read `docs/TECH_STACK.md` (the stack) and the `brand` skill (fonts, colors, tone). `docs/mockups/2-bold.html` is the visual reference for the dashboard and the pipeline. Open it in a browser. A screenshot of each screen sits beside it, and the pipeline's drag and drop works in it. The other two mockups were not chosen. The mockups show light mode only, so dark mode follows section 2.6.
 
 ## Problem
 
@@ -10,7 +10,7 @@ A small business keeps track of its customers and sales in spreadsheets, inboxes
 
 ## The product
 
-Accountable is a business management system: a sales CRM that will grow into a full Business OS, including ERP. Today it is a complete sales CRM for one salesperson, who uses it every day on their own computer. It should feel sharp, modern and professional, and be a pleasure to use. The dashboard should be visually stunning.
+Accountable is a business management system: a sales CRM that will grow into a full Business OS, including ERP. Today it is a complete sales CRM for one salesperson, who uses it every day on their own computer. It should feel sharp, modern and professional, and be a pleasure to use. The dashboard should be visually stunning. It has a light mode and a dark mode.
 
 It has five sections:
 
@@ -20,7 +20,7 @@ It has five sections:
 - **Deals**: the potential sales, with each one's stage, value and close date.
 - **Pipeline**: the deals as cards on a board, one column per stage.
 
-It does not have: sign-in, user accounts or several users; a record of who did what; access from another computer; a dark mode or a layout for phones; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data.
+It does not have: sign-in, user accounts or several users; a record of who did what; access from another computer; a layout for phones; following the device's own dark mode setting; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data.
 
 It is built for up to a few hundred records in total. No other systems are involved.
 
@@ -164,12 +164,19 @@ The sample data suits a general small business selling to clients in many indust
 
 ### 1.9 Quality
 
-- **QUA-1** Designed for 1280 pixels wide and up, on a laptop or desktop. There is no phone layout and no dark mode.
+- **QUA-1** Designed for 1280 pixels wide and up, on a laptop or desktop. There is no phone layout.
 - **QUA-2** Everything works with the keyboard, with a visible focus ring, labels on every field, and dialogs that hold focus and give it back to the button that opened them.
-- **QUA-3** Text meets 4.5:1 contrast, and form edges and chart marks meet 3:1 or are labeled. Color is never the only signal. Each dashboard chart also has its figures in a table for screen readers.
+- **QUA-3** In both light and dark mode, text meets 4.5:1 contrast, and form edges and chart marks meet 3:1 or are labeled. Color is never the only signal. Each dashboard chart also has its figures in a table for screen readers.
 - **QUA-4** Animations are short, and under the reduced-motion setting they take no visible time.
 - **QUA-5** No error appears in the browser console on any screen.
 - **QUA-6** A screen with no records, no search results, a loading state or a server error each has a plain message, never a blank page.
+
+### 1.10 Dark mode
+
+- **THM-1** Light mode is the default. The device's own dark mode setting is not followed.
+- **THM-2** A toggle at the bottom of the rail, on every page, switches between light and dark. The change shows at once, without a reload, and the page stays as it was, with its address, search, sort and scroll position.
+- **THM-3** The choice is remembered in this browser, so it survives a reload and a restart. It is not part of the data, so `npm run seed` leaves it alone. A page opened in dark mode is dark from the start, with no flash of light.
+- **THM-4** Everything follows the mode: every page, the charts, dialogs, toasts, tooltips, the loading, empty, error and not-found states, and the browser's own selects, date fields and scrollbars. The bright fills keep their colors (2.6).
 
 ## 2. Design
 
@@ -289,6 +296,7 @@ JSON under `/api`, with keys in snake_case, integer ids, dates as `YYYY-MM-DD` a
   - Radix UI for dialogs, tooltips and toasts. Lucide for icons, with `components/icons.ts` drawing the ones that must match the mockup.
   - Tailwind CSS, with the brand set up once as theme values (2.6).
   - Fontsource packages for Instrument Sans, Instrument Serif and JetBrains Mono. Nothing loads from the internet.
+- **Light and dark:** every color is a token named by role, defined once in `styles/index.css` with a value for each mode. An attribute on the root element picks the mode, and `color-scheme` is set with it. Components and charts use the tokens, with no color values or dark overrides of their own. The choice is kept in `localStorage`, and a small script in `index.html` applies it before the first paint. This needs no new dependency.
 - **Shared pieces** live in `components/`, such as `DataTable`, `Panel`, `FigureTile`, `SegmentedControl`, `Chip`, `Money`, `PageHeader`, `FormDialog` and `ConfirmDelete`. The pieces that know about a business area live in its folder in `features/`: `StageChip` and `LateChip` in deals, `StatusChip` in contacts, and `Timeline` in activities. Each area's folder also holds its data hooks, form schema, pages and form.
 - **Formatting** lives in `lib/format.ts`:
   - Every amount shows its currency code, as `USD 48,000`. Chart axes use compact numbers (`50K`) to stay readable.
@@ -302,7 +310,7 @@ JSON under `/api`, with keys in snake_case, integer ids, dates as `YYYY-MM-DD` a
 
 ### 2.6 Visual design
 
-Follows the `brand` skill, which takes priority over any other design guidance. Light mode only, but colors are named by role so a dark mode can be added later.
+Follows the `brand` skill, which takes priority over any other design guidance. There is a light mode and a dark mode. Colors are named by role. The tables and descriptions below give the light mode colors, and **Dark mode**, at the end of this section, gives what changes.
 
 **Brand colors (as given)**
 
@@ -447,12 +455,48 @@ The mockup covers the dashboard and the pipeline only. The other screens follow 
 - Toasts are Midnight with Sea Mist text and 12 px corners, bottom right, gone after 4 seconds. Errors stay until closed.
 - Loading shows soft grey blocks where content will be. The page title shows `Name · Accountable`.
 
+**Dark mode**
+
+Layout, type and shapes are the same in both modes. The surfaces and the ink on them come from the `brand` skill.
+
+| Role | Light | Dark | Dark contrast |
+|---|---|---|---|
+| Page | `#F0F4F5` | `#04232E` | |
+| Panel | `#FFFFFF` | `#000000` | 1.3:1 on the page |
+| Raised: a card under the pointer or being dragged | `#FFFFFF` | `#0A3442` | |
+| Text (ink) | Midnight `#073B4C` | Sea Mist `#CDD8DB` | 14.4:1 on panels, 9.1:1 or better on the others |
+| Muted text | `#456C79` | `#8FADB7` | 8.8:1 on panels, 5.5:1 or better on the others |
+| Input outline | `#6A8994` | `#6A8994` | 5.6:1 on panels, 4.3:1 on the page |
+| Link and info text | `#0E7698` | `#4FBBDD` | 9.4:1 on panels |
+| Positive text | `#07796E` | Sea Green `#06D6A0` | 11.1:1 on panels |
+| Alert text | `#B54466` | `#F7849E` | 8.7:1 on panels |
+| Dividers, gridlines, ring tracks, scrollbars | Sea Mist `#CDD8DB` | Midnight `#073B4C` | Decoration only |
+| Focus ring | Cerulean `#118AB2` | Cerulean `#118AB2` | 5.3:1 on panels, 4.1:1 on the page |
+
+The chip tints become dark ones, with Sea Mist text and the same colored dots: Sea Green `#07392E`, Marigold `#3D2F0F`, Coral `#43231A`, Cerulean `#06323F`, Raspberry `#431723`, Midnight `#123F4F`. Sea Mist on each is 7.8:1 or better, and muted and alert text are 4.7:1 or better. These tints are used wherever a light tint is, such as under the revenue line, in the column under a dragged card and on the dialog message for a refused or failed action.
+
+**Bright fills** keep the same colors and the same text and marks on them in both modes: the Sea Green, Marigold and Coral tiles, the pipeline column headers, the primary, secondary and danger buttons, the current section in the rail and the `became_customer` icon. So the text on them stays Midnight or white, and the small line on the Coral tile stays Midnight.
+
+**Negotiation** is the exception, because Midnight barely shows on black. In dark mode it is Sea Mist in charts, chips, color squares and its column header, with Midnight text on the header (8.3:1) and its count pill white at 40%.
+
+**Elsewhere**
+- Marks and labels that are Midnight in light mode, off the bright fills, are Sea Mist: chart labels, the probability ring and names in tables.
+- The white rings around chart points take the panel color, and the white tile is a black panel.
+- Quiet buttons take the page color and Sea Mist text.
+- The month selector and status filter stay a Midnight bar. The chosen option is Sea Mist with Midnight text.
+- The rail's A tile, toasts and tooltips stay Midnight with their light text.
+- The dialog backdrop is Midnight at 70 percent, so a black dialog stands out from what is behind it.
+- Shadows hardly show on a dark page, so the surface colors are what set panels and cards apart.
+
+**Toggle.** An icon button at the bottom of the rail, with a tooltip, showing a moon in light mode and a sun in dark mode. Its name and tooltip say what it will do (2.7).
+
 ### 2.7 Wording
 
 Plain business English, in sentence case, short, with no exclamation marks and no jargon.
 
 | Where | Text |
 |---|---|
+| Mode toggle | Switch to dark mode. Switch to light mode. |
 | Page subtitles | The companies we do business with. The people we talk to. The potential sales. |
 | Add buttons | Add organization, Add contact, Add deal, Log activity |
 | Form buttons | Save, Cancel |
@@ -487,7 +531,7 @@ All three layers from `docs/TECH_STACK.md`, each using its own database. `npm te
 
 - **pytest** (`backend/tests/`, through FastAPI's test client): the rules in 1.3 in every path, move ordering, delete counts, the funnel and month buckets, the follow-up lists, the sample data and the seed command.
 - **Vitest** (beside the code in `frontend/src/`): formatting, late and overdue, pipeline totals and reordering, search and sort, form checks and components. `backend/tests/late_cases.json` holds the late cases that pytest and Vitest share.
-- **Playwright Test** (`e2e/`), with the installed Chrome, one worker, and a reset before each test. A shared fixture fails any test that logs a console error or warning, has a page error or a failed request, or calls a host other than this computer. It covers each section, the delete rules, the seed command, empty and error states, keyboard use and accessibility, and saves screenshots of every screen.
+- **Playwright Test** (`e2e/`), with the installed Chrome, one worker, and a reset before each test. A shared fixture fails any test that logs a console error or warning, has a page error or a failed request, or calls a host other than this computer. It covers each section, the delete rules, the seed command, empty and error states, keyboard use and accessibility, and the light and dark toggle, including after a reload. The accessibility checks run in both modes. It saves screenshots of every screen, and of the dashboard and the pipeline in dark mode too.
 - **Coverage:** the unit tests alone (pytest, and Vitest) cover at least 80% of the backend and of the frontend: lines and branches, and on the frontend statements and functions too. `npm test` fails below that.
 - **Checks:** `npm run check` runs Prettier and ESLint (recommended TypeScript, React Hooks and accessibility rules) on the frontend, `ruff format` and `ruff check` on the backend, a cyclomatic complexity limit of 15 per function on both, tsc, ty, gitleaks on the history and the files (a local `.env` is allowed, and installed packages and `test-results/` are skipped), and `npm test`. It runs them all even when one fails. `npm run check:quick` leaves out the end-to-end tests. `npm run format` fixes the formatting.
 - **Hooks:** a lefthook pre-commit hook formats the staged files, then runs ESLint, ruff, tsc, ty and gitleaks, without tests. `npm install` sets it up. For Claude Code, `.claude/settings.json` blocks edits to `.env` and runs `npm run check:quick` at the end of each turn, sending a failure back once.
