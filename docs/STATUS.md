@@ -1,8 +1,186 @@
-The project has not yet started. No code is written.
+# Status
 
-- `docs/intent.md` has been refined after an interview: delete rules, required links, close dates on Won/Lost, contact status on Won, contact timelines, stage probabilities, dashboard month selector, sample data theme and scale.
-- `docs/spec.md` is written: the requirements and the design (data model, API, screens, brand colors, tests, build order). It starts with a list of concerns, and all 10 are accepted for the MVP. The spec is ready to plan from.
-- The design is chosen: mockup 2 (Bold). `docs/spec.md` section 2.6 now describes it: the slim icon rail, the solid Sea Green, Marigold and Coral figure tiles, the stacked pipeline bar, the stepped funnel and the pipeline columns with stage-colored headers. The sample data in SEED-1 and SEED-3 went up to 48 deals, with 20 Won, so the month charts have some variety.
-- `docs/mockups/2-bold.html` is the visual reference. Open it in a browser. Its pipeline works: drag a card to another column or to a new place in the same column, and the totals, the dashboard and the recent activity update. Press Escape to cancel a drag. Reloading resets the sample data. The screenshots `2-bold-dashboard.png` and `2-bold-pipeline.png` sit beside it.
-- `1-clear` and `3-dense` stay in `docs/mockups/` for reference. They can be deleted.
-- `docs/plan.md` is written: the files that change, nine phases of work, the risks and the proof (unit and end-to-end tests, each named after the spec ID it proves). Section 1.6 lists 17 calls the plan makes where the spec is silent. Calls 16 and 17 set the code layout: one folder for each business area on both sides (`features/` on the frontend), plain functions, and no extra layers. Spec sections 2.1 and 2.5 match it. Call 5 is the one to confirm: a deal at Won or Lost never has a blank close date, on edit as well as on create. The build has not started.
+The build follows `docs/plan.md`, one phase at a time. This file says where it stands, so work can pick up from here.
+
+## Where the build is
+
+| Phase | State |
+|---|---|
+| 1. Scaffold and a walking skeleton | Done |
+| 2. Sample data and the reset command | Done |
+| 3. Organizations and the shared pieces | Done |
+| 4. Contacts | Done |
+| 5. Deals and the stage rule | Done |
+| 6. Activities and timelines | Done |
+| 7. Dashboard | Done |
+| 8. Pipeline | Done |
+| 9. The whole app, by eye | Done |
+
+### Phase 1: what exists
+
+- Root `package.json` (npm workspace with `frontend`), `pyproject.toml` (uv, Python 3.12), `playwright.config.ts`.
+- Backend: `create_app()`, settings and the test-mode guard, the database engine (foreign keys on, WAL), the four tables, `GET /api/meta`, the stage list. 10 pytest tests.
+- Frontend: Vite and React app with the brand theme and bundled fonts, the rail with five sections, a placeholder page for each, the not-found page, the API client, the query client, the toaster. 6 Vitest tests.
+- End to end: Playwright starts its own backend (port 8100) and frontend (port 5273). The shared fixture fails a test on any console error or warning, page error, failed request or outside request. 4 smoke tests.
+- Checked by hand: `npm run dev` serves the app at `http://localhost:5173`, and `/api/meta` answers through the proxy. Ports 8000 and 5173 are free after the processes are stopped. The stop was a process-tree kill from the tool, not a keyboard Ctrl+C, so the Ctrl+C check is repeated in Phase 9.
+
+### Phase 2: what exists
+
+- `backend/app/seed/`: `data.py` (24 fictional organizations in 12 industries, with their 48 contacts, 48 deals and the activity texts), `generate.py` (the generator, and `reset()` in one transaction) and `__main__.py` (the `npm run seed` command).
+- First start loads the sample data when the database file is missing. An existing empty file stays empty.
+- `POST /api/test/reset` exists in test mode only. The end-to-end fixture calls it before every test.
+- `npm run seed` copies the database to `data/accountable.backup.db` (SQLite's backup interface), asks for a yes only in a terminal, accepts `--yes`, and prints counts and the Won revenue for each month.
+- 32 new pytest tests (42 in all): one or more for each of SEED-1 to SEED-8, RUN-2 and RUN-4.
+- Looked at by hand: Won revenue runs from USD 14,000 up to USD 164,500 a month with some dips, 5 late deals, the activity texts read as a salesperson's would.
+
+### Phase 3: what exists
+
+- Backend `organizations/`: list with contact and open-deal counts, read with its contacts and deals, create, edit, delete, and `delete-impact`. The delete and its counts come from one plan (`plan_delete`), so the dialog can't promise something the delete doesn't do (RUL-1). `activities.service.delete_for` is built here too.
+- Frontend shared pieces: `lib/format.ts` (money, dates, times, counts, due labels), `lib/dates.ts` (`isLate`, `isOverdue`, month windows), `lib/table.ts` (search, sort values, the address state), `lib/validation.ts`, `Chip`, `Money`, the form fields, `FormDialog`, `ConfirmDelete`, and `DataTable`. Stage and status colors live in `features/deals/stages.ts` and `features/contacts/status.ts`, with `StageChip`, `LateChip` and `StatusChip`.
+- `DataTable` is the one file that imports TanStack Table. It has the count, search, sortable headings, row click, and edit and delete buttons named after each record. Search and sort run in the browser and the view is kept in the address (`q`, `sort`, `dir`).
+- Organizations: the table, the add and edit dialog, the delete dialog with its counts, and the record page with read-only contacts and deals lists. The Add contact and Add deal buttons on that page come with Phases 4 and 5.
+- Tests added: 20 pytest (62 in all), 80 Vitest (86 in all), 16 Playwright (20 in all). `backend/tests/late_cases.json` is the table of "late" cases that Vitest reads now and pytest reads when `is_late` exists in Phase 5.
+- Looked at by hand at 1440 by 900 next to mockup 2: the rail, page title, panel, buttons and type match it. The mockup has no table, so the table follows the spec's table paragraph (52 px rows, sticky heading, Sea Mist dividers). The add form with errors, the delete dialog and the record page look right. A heading alignment fault in the right-aligned columns was found this way and fixed.
+
+### Phase 4: what exists
+
+- Backend `contacts/`: list with organization name, read with the deals they are the main contact on, create, edit, delete, and `delete-impact` (`{ activities, blocking_deals }`). A main contact can't change organization (RUL-9) and can't be deleted (RUL-3). Both refuse with a 409 that carries the sentence from the spec and the deals, through one `blocking_deals` query. A contact's activities and system entries go with them.
+- `contacts.make_customer(conn, contact_id, deal_name, now)` is ready for Phase 5. It changes the status once, writes one `became_customer` entry (`activities.add_became_customer`), and says whether it changed anything.
+- A service can now refuse a field with `FieldInvalid`, which answers 422 in the same shape as the request checks, so the form shows it next to the field (an organization that doesn't exist).
+- Frontend `contacts/`: the Contacts table with the status filter and counts (`StatusFilter`, on the new `SegmentedControl` that the dashboard selector will reuse), `ContactForm` (add and edit, in a dialog), `DeleteContact` (the blocked variant names the deals), the contact page with its deals, and the Add contact button on the organization page with that organization already chosen.
+- Tests added: 20 pytest (82 in all), 14 Vitest (100 in all), 20 Playwright (40 in all, `contacts.spec.ts` and `delete-rules.spec.ts`). `delete-rules.spec.ts` works the expected numbers out from the database file, not from the endpoint it checks. The step "change the main contact on the deals, then delete" needs the deal form, so it is added in Phase 5.
+- Spot check: with the RUL-9 and RUL-3 checks switched off on purpose, four backend tests failed. They passed again with the code restored.
+- Looked at by hand at 1440 by 900: the table with the filter, the contact page, the refused organization change in the form and the blocked delete dialog. Fixed on the way: cell padding of 24 px on seven columns made the phone and job title wrap, so inner cells now use 12 px. The email box was cut off beside the phone box, so email has its own row.
+
+### Phase 5: what exists
+
+- Backend `deals/`: list (with organization and contact names, soonest close date first), read, create, edit, delete, `delete-impact` (`{ activities }`), and `POST /api/deals/{id}/move`. `is_late` is in `deals/stages.py` (RUL-8).
+- `change_stage()` in `deals/service.py` is the only code that writes a stage (a search of `backend/app` finds no other). Create, edit and move all go through it, so they end the same way (RUL-6): the usual probability unless one was sent, a close date of today at Won or Lost unless one was sent, the contact made a customer at Won through `contacts.make_customer`, and a `Moved from X to Y` entry through `activities.add_stage_move`. Nothing is undone when a deal leaves Won (RUL-7).
+- Positions (call 6): a new deal, and a deal whose stage changes in the edit form, goes to the top of its column. A drop in the same column changes the order only. Both columns are numbered 0, 1, 2 with no gaps after a move or a delete. An index past the end goes to the end. The move answers with the deal and flags (`stage_changed`, `close_date_set`, `became_customer`, `contact_name`) for the Phase 8 toast.
+- Frontend `deals/`: the Deals table (Late chip beside the close date, starts on the soonest close date), `DealForm` (add and edit, in a dialog), `DeleteDeal`, the deal page (`/deals/:id`), and the Add deal button on the organization page with that organization chosen. The pipeline can open `DealForm` at a stage with its `stage` prop.
+- The form fills in the usual probability when the stage changes, and today as the close date for Won and Lost. The usual probabilities come from `/api/meta`, so the browser holds no copy of that rule. Changing the organization clears the main contact. The contact choice is off until an organization is chosen and lists only its contacts. An organization with no contacts shows the message and a link to its page.
+- Tests added: 59 pytest (141 in all: `test_rules_unit.py` with the shared late cases, `test_deals.py`, `test_move.py`), 18 Vitest (118 in all: `DealForm.test.tsx`, `schema.test.ts`), 18 Playwright (58 in all: `deals.spec.ts`). The step "change the main contact on the deals, then delete" is in `deals.spec.ts`. The Late chips are counted against the rule worked out in the test. The comparison with the dashboard's late count is in `deals.spec.ts` as well (added in Phase 7).
+- Spot check: with the customer rule and the usual-probability rule switched off on purpose, 17 backend tests failed. They passed again with the code restored.
+- Looked at by hand at 1440 by 900: the table with Late chips, the add form with errors and at Won, the edit form, the deal page and the organization page with its Add deal button. Fixed on the way: when one field in a two-column row showed an error, its neighbour was pushed down, so the field frame now keeps its content at the top.
+
+### Phase 6: what exists
+
+- Backend `activities/`: a contact's timeline (its own entries, plus the entries of deals it is the main contact on, RUL-5), a deal's timeline, log a note, call or email on either one, edit, and delete. Newest first, ties broken by id. Each entry says whether it is `editable`: the entries the app wrote (stage changes, new customer) answer 409 `Entries the app wrote can't be edited or deleted.` on edit and delete (RUL-4).
+- The activity bodies use `kind` for the type and refuse unknown fields. "When" can't be in the future (call 4, checked against the server's clock, any time zone). Clearing the follow-up date clears Done, and Done without a follow-up date is refused next to its field.
+- Frontend `activities/`: `Timeline` shows the entries and knows nothing about loading or saving. `TimelinePanel` is the panel on the contact page and the deal page: the "Log activity" button, the empty message, the edit and delete buttons and the follow-up rows. The Done checkbox is a real checkbox and shows its new state at once. `EntryIcon`, `DueChip` and `DoneCheckbox` are the pieces the dashboard reuses in Phase 7.
+- The contact page names the deal on each entry that came from one, with a link. The deal page doesn't repeat it.
+- The log form starts "When" at the server's now. Opening it asks the server again, so a page left open for a long time doesn't offer a time that is now in the past or a day behind. An edit leaves the time out of the request when it wasn't touched, so the seconds don't move.
+- Tests added: 33 pytest (175 in all: `test_activities.py`, `test_timelines.py`, and one in `test_seed.py`), 27 Vitest (145 in all: `schema.test.ts`, `Timeline.test.tsx`, `ActivityForm.test.tsx` and the time formats in `format.test.ts`), 11 Playwright (69 in all: `activities.spec.ts`). The follow-up list and recent activity on the dashboard are checked in Phase 7, when they exist.
+- Spot check: with the future-time rule and the system-entry rule switched off on purpose, three backend tests failed. They passed again with the code restored.
+- Looked at by hand at 1440 by 900: the contact page with 21 entries (follow-ups with an overdue chip, stage changes, the new customer entry), the deal page, and the log form with its future-time error. Fixed on the way: the sample data repeated a text on the same deal ("Check-in with Sam two weeks in" three times), so the generator now skips a text already used on that record. The other records and dates are unchanged.
+
+### Phase 7: what exists
+
+- Backend: `GET /api/dashboard?months=3|6|12` (default 6, anything else answers 422). The answer holds `months`, `tiles`, `by_month`, `pipeline`, `funnel` (each row with `carried_on`), `lost`, `followups` and `recent`. Pure functions with no database: `furthest_stage`, `expected_revenue` (rounded once, half up) and `carried_on` in `deals/stages.py`, and `month_window` in `dashboard/periods.py`. `activities.service` has `follow_ups` (overdue oldest first, then the next 14 days, day 14 in and day 15 out, done ones out), `count_overdue` and `recent` (the latest 10 of any kind, system entries too).
+- Frontend `dashboard/`: `DashboardPage` (the 3, 6 and 12 month selector, starting at 6), four tiles on the new `FigureTile` (with `Sparkline` in the Won one), `RevenueLine` and `DealsBar` (Recharts), `PipelineStack` (bar and table), `Funnel`, `FollowUps` (each with the Done checkbox from Phase 6) and `RecentActivity`. `lib/chart.ts` holds the pure parts of the charts: axis steps, and where a value label goes so it never sits on the line (the rule of mockup 2).
+- **Recharts spike: kept.** One `ComposedChart` gave the line, the tint and the points, with a custom point, label and tooltip. The custom code is small (about 30 lines), because the label rule is a tested pure function. Two things needed care: padding at both ends of the line so the first and last labels clear the axis, and a point renderer that must not read the old row list when the window gets shorter (it crashed on 6 to 3 months until it read the point's own data).
+- Each chart also has a table for screen readers (`ChartTable`), so the figures are in the page as text as well as drawn.
+- The tile for expected revenue is rounded from the whole sum. The stage rows are rounded one by one, so their total can differ from the tile by a dollar. That follows RUL-10.
+- Tests added: 42 pytest (217 in all: `test_dashboard.py`, and cases in `test_rules_unit.py`), 12 Vitest (157 in all: `chart.test.ts`, and `formatRecent` in `format.test.ts`), 13 Playwright (82 in all: `dashboard.spec.ts` has 10, and one each in `deals.spec.ts` for the Late chips against the dashboard's late count, and two in `activities.spec.ts` for the follow-up list with Done, and recent activity). Every expected figure is worked out in the test from `/api/deals` and the database file.
+- Spot check: with the funnel's "leave Lost out" rule switched off on purpose, 12 backend tests and the funnel end-to-end test failed. They passed again with the code restored.
+- Looked at by hand at 1440 by 900 (6 and 12 months) and 1920 by 1080, next to `2-bold-dashboard.png`. The layout, tile colors, charts, funnel, lists and timeline match it. Fixed on the way: the first label on the line ran into the axis (more room at the ends), and the page crashed when the window went from 6 to 3 months (see the spike note).
+- A test in `contacts.spec.ts`, `deals.spec.ts`, `organizations.spec.ts` and `activities.spec.ts` found the Edit button too loosely and could click a table row's button before the record page had opened. They now match the name `Edit` exactly.
+
+### Phase 8: what exists
+
+- Frontend `pipeline/`: `pipeline.ts` (pure: `groupByStage`, `expectedRevenue`, `columnFigures`, `boardFigures`, `applyMove`, `moveMessage`), `api.ts` (`useMoveDeal`), `PipelinePage`, `StageColumn` and `DealCard`. The ring is `components/ProbabilityRing.tsx`. No backend change: `POST /api/deals/{id}/move` and its flags were done in Phase 5.
+- `useMoveDeal` changes the cached deal list at once with `applyMove`, so the column and top figures move the moment a card drops (PIP-5). Moves are sent one at a time, in the order of the drops, so a quick second drop can't overtake the first. If the server refuses, the list goes back, the deals are fetched again, and a toast says `The move did not go through. The card is back where it was.` (PIP-7). On success the toast of PIP-8 is built from the server's flags, and only when a close date was set or a customer was made.
+- **Drag spike: `@hello-pangea/dnd` kept.** Dragging to any position, a column that scrolls on its own, the window scrolling sideways at 1280 (and scrolling by itself when a card is held near the edge), keyboard dragging, and React's strict mode all work, with no console warning (every end-to-end test fails on one). `@dnd-kit` was not needed.
+- Two things the library does not do, and what was done: it makes room by sliding cards aside but draws nothing in the room, so `StageColumn` draws the Sea Green gap itself (`LandingGap`, placed from the layout position of the card at the landing index, so it doesn't wait for the slide). It also leaves a spacer at the end of each list, which is left alone. The tilt of 2 degrees is added to the transform the library gives the carried card, except while it is dropping.
+- Layout (call 9): the board is not a scroll container. The window scrolls sideways, each column scrolls up and down, and the page itself does not scroll up and down. Two fixes were needed. The hidden text in each ring (`sr-only`, which is positioned) was not clipped by a column's scroll area, so it stretched the page to the height of the longest column; the scroll area is now `position: relative`. And cards scrolled sideways painted over the rail, so the rail (`AppShell`) is now a sticky wrapper in the page color with a stacking order, and the cards pass behind it. Nothing else moved: the other pages are unchanged and their tests pass.
+- Tests added: 19 Vitest in `pipeline.test.ts` (176 in all), 16 Playwright in `pipeline.spec.ts` (98 in all), and `e2e/helpers/drag.ts` (mouse drag in small steps with the pointer aimed at the slot, and keyboard drag). Pytest is unchanged at 217. The end-to-end tests cover the columns and figures against `/api/deals`, the card contents, the Late chips, drag to Won (figures change while the answer is held back for 1.5 seconds, then the toast, then a reload, the probability, the date and the customer), a drop in the middle of another column, a move inside one column (no new entry, a hand-set probability stays), drag to Lost, the tilt, gap, tint and Escape, the keyboard, both Add deal buttons, a failed save, two quick drops, and the 1280 by 720 layout.
+- Spot checks: with the one-at-a-time sending removed, the quick-drops test failed; with the instant change of the list removed, the figures test failed; with the failure handling removed, the PIP-7 test failed. All three passed again with the code restored. The quick-drops test passed at first even without the sending rule, because the two drops were further apart than the delay. The first answer is now held for 6 seconds.
+- Looked at by hand next to `2-bold-pipeline.png` at 1920 by 1080, and at 1440 by 900 and 1280 by 720, including the far end of the sideways scroll and a drag within and across columns. The header, columns, cards, Late chips and figures match it. Fixed on the way: the late date was grey (two color classes on one element, and `cn` doesn't pick between them), the Late chip sat beside the date instead of at the right edge, the figure under a column's total was in the mono face, and the board stopped 32 px short of the right edge.
+- One full `npm test` run had one end-to-end failure, `net::ERR_NETWORK_CHANGED` on Vite's own files: Chrome saw the computer's network change in the middle of a test. The same file passed twice on a rerun.
+- At widths where the columns don't fit, the page title and the two figures scroll away with the board. The rail stays, and each column keeps its own header. The spec doesn't say more.
+
+### Phase 9: what exists
+
+No new feature. This phase was a pass over the whole app, and it added tests.
+
+- **New end-to-end specs.** `states.spec.ts` (13 tests): empty tables, a search with no results, a missing record or page, a server error, a stopped server, and a slow answer. `keyboard-a11y.spec.ts` (24): an accessibility scan of each of the 8 screens, a Tab walk of each one that checks every stop shows a focus ring, the dialogs (focus stays inside, Escape returns focus to the button that opened it), every form field has a label, and reduced motion. `screens.spec.ts` (2): opens the 8 screens at 1280 by 720 and 1440 by 900 and saves a full-page picture of each to `test-results/screens/`, which Git ignores.
+- **Totals after a full `npm test`:** pytest 217, Vitest 178 (18 files), Playwright 137. All passed.
+- **Fixed because a test or a look at the screen found it:**
+  - The empty follow-ups text said `No follow-ups are due.` The spec says `No follow-ups due.` (2.7).
+  - A bad address such as `/contacts/abc` sent a request that came back 422 and put an error in the console. The three record queries now wait for a whole-number id, so the page shows its not-found message and nothing is sent.
+  - `Clear search` on a table with a search and a filter both on cleared only the filter. It now clears the search first, and the filter on a second click.
+  - A dialog did not give focus back to the button that opened it, because the page opens dialogs from its own state. `components/useReturnFocus.ts` does it, for the form dialog and the delete dialog.
+  - The scan flagged the rail link `Orgs` (WCAG 2.5.3: the spoken name must contain the visible text). Its name is now `Orgs, Organizations`. Spec 2.6 asks for the full word, and this still has it.
+  - Reduced motion first set `animation` and `transition` to `none`. That froze a drag, because the drag library waits for a `transitionend` that never came. The rule now makes them last 0.01 ms.
+  - On a 1280 wide screen, `Main contact` and person names wrapped to two lines in the tables, and `overdue follow-ups` split at its hyphen on the dashboard tile. The words are kept whole now.
+- **Checked by hand,** in Chrome at 1280 by 720 and 1440 by 900 with the console open, against the brand and `docs/mockups/`: all 8 screens, the dialogs, the stopped-server message, and a drag on the pipeline. The console was clean throughout.
+- **Fresh start.** With `data/` moved away, `npm run dev` made the database and loaded the sample data (24 organizations, 48 contacts, 48 deals). An organization added through the form was still there after stopping and starting the app. `npm run seed -- --yes` with the app running put the sample data back and kept a copy of the old data in `data/accountable.backup.db`. Without `--yes` and without a keyboard it stops and changes nothing, which is intended.
+- **Ctrl+C.** A real Ctrl+C sent to the console running `npm run dev` stopped both programs, and ports 8000 and 5173 were free straight after.
+- **Traceability.** There are 64 spec IDs. Every one is in a test name except RUN-6, which is this file.
+- **Layout rules (call 16).** In `backend/app`, activities imports no other area, contacts imports only activities, and deals imports only contacts and activities. In `frontend/src`, nothing in `components/` or `lib/` imports from `features/`. A search of the imports found no break.
+- **Spot checks.** With `change_stage` set to keep the old probability, 14 pytest tests failed. With the delete plan leaving the deals out, 3 failed. With the focus ring removed, the keyboard walks failed. Earlier phases did the same for the funnel and the pipeline. Each one was put back, and the full run passed again.
+- **Marks and edges (plan 4.5).** The edge of a form field is 3.7 to 1 against white and the revenue line is 4.0 to 1, both above the 3 to 1 that WCAG asks of non-text parts. The Sea Green and Marigold bars are 1.9 to 1 and 1.6 to 1, below it. They are the brand colors, each bar has its figure written next to it, and they are easy to see on the page, so they were left as they are.
+
+## How to run
+
+You need Node 24 or newer (everything here was run on Node 26) and [uv](https://docs.astral.sh/uv/). The app opens at **http://localhost:5173**, on the dashboard.
+
+```
+npm install        # once
+npm run dev        # the app: API on 127.0.0.1:8000, web on localhost:5173. Ctrl+C stops both.
+npm run seed       # replace all data with the sample data (asks first; add -- --yes to skip the question)
+npm test           # pytest, then Vitest, then Playwright. Fails if any test fails.
+```
+
+- The first `uv run` downloads Python 3.12 if it is missing, so it needs internet once. After that the app needs none.
+- **First start:** with no `data/accountable.db`, the app creates it and loads the sample data. A database that exists but is empty stays empty.
+- **Every change** is saved at once to `data/accountable.db`, so it survives a reload and a restart. To start again, delete the `data/` folder, or run `npm run seed`.
+- **`npm run seed`** works with the app running or stopped. It copies the current data to `data/accountable.backup.db` first (a new copy replaces the old one).
+- **`npm test`** uses its own app on ports 8100 and 5273 and its own database at `e2e/.tmp/e2e.db`, never `data/accountable.db`. It can run while `npm run dev` is open. Run one part with `npm run test:backend`, `npm run test:frontend` or `npm run test:e2e`.
+
+Environment variables, none needed for normal use:
+
+| Variable | What it does |
+|---|---|
+| `ACCOUNTABLE_DB` | Path of the database file. A relative path counts from the repo root. Default `data/accountable.db`. |
+| `ACCOUNTABLE_API_URL` | Where the web server sends `/api` calls. Default `http://127.0.0.1:8000`. |
+| `ACCOUNTABLE_TEST_MODE` | `1` turns on the test routes (`/api/test/reset`). It refuses to open `data/accountable.db`. |
+| `ACCOUNTABLE_TODAY` | A fixed date such as `2026-06-15`. Read only in test mode. |
+
+## Decisions
+
+Anything the plan did not settle, and the reason.
+
+- **Toolchain.** TypeScript 7.1, Vite 8.4, Vitest 5.1, React Router 8.5, Tailwind 4.3 and React 19 work together. No fallback was needed.
+- **Test client.** `httpx2` replaces `httpx` in the dev group, because Starlette's test client now warns that `httpx` is deprecated.
+- **Settings, not module functions.** `today()` and `now()` are methods on the `Settings` object that `create_app()` keeps on `app.state`. Routers pass the date or time to the services, which keeps services free of global state.
+- **Relative database paths** in `ACCOUNTABLE_DB` count from the repo root, not from the folder a command runs in. The playwright config relies on this.
+- **Radix.** The single `radix-ui` package is used, not one package for each primitive.
+- **Quotes in the no-results message** are straight, as the spec writes `Nothing matches "harbor".`
+- **Delete and the cache.** Every successful change refreshes every query (spec 2.5), except the queries of a record the change just deleted. Otherwise the record's own page asks the server for it again and gets a 404 on its way back to the table, which logs a console error. A delete names those queries with `forgets(...)` in `api/queryClient.ts`.
+- **Sort direction.** A heading click goes ascending, then descending, and never back to no sort. Ascending on the default column is left out of the address.
+- **`--bypass-lock`.** Vite 8 refuses a second dev server for the same project. The end-to-end run starts its own on port 5273, so it passes this flag, and `npm test` works while `npm run dev` is open.
+- **Counts on the status filter** are of all contacts, and don't change with the search. The line above the table says `Showing 5 of 48` while a search or filter is on.
+- **Plain Node for the seed test.** `seed-command.spec.ts` reads the backup file with `node:sqlite`, which Node 26 has built in.
+- **A deal created at Won or Lost** records `Moved from New to Won` (or Lost), because it is created at New and moved by `change_stage`. A deal created at any open stage records nothing, as it hasn't moved. The sample data writes the same entries for deals that moved before.
+- **Call 5 is the one decision to confirm.** A blank close date at Won or Lost becomes today on edit as well as on create and move, so a closed deal never has no date. The edit form shows the date it will save.
+- **Number fields** in the deal form are plain number inputs (whole dollars, whole percent). The server gives the same messages, so a value that gets past the form is still refused next to its field.
+- **The date field** is the browser's own date control, so it shows the date in the viewer's locale. Everything else reads `15 Jun 2026`.
+- **Timeline queries** are stored under the record's own key (`['contacts', 7, 'timeline']`). A delete forgets them with the rest of the record, so the page doesn't ask for a timeline that is gone.
+- **The Done tick** is held in the panel until the refreshed list agrees with it. Without that the box snapped back for a moment, because the list is refreshed after the save.
+- **Dashboard queries in `activities`** (follow-ups due, recent activity, overdue count) were written with the dashboard in Phase 7, so nothing sat unused before it.
+- **The dashboard's selector** is held in the page, not the address, so it starts at 6 months each time the dashboard opens (DSH-1).
+- **Moves wait for each other.** The server's `move` renumbers whole columns, so two at once could leave a column out of order. The browser sends them one at a time, and the card shows the move at once.
+- **The header figures on the pipeline** (`Open value`, `Expected revenue`) are labelled groups, so a screen reader and the tests find them by name.
+- **The rail link `Orgs`** has the accessible name `Orgs, Organizations`. Spec 2.6 asks for the full word, and WCAG 2.5.3 asks that the name contains the visible text, so it has both.
+- **Reduced motion** shortens animations and transitions to 0.01 ms. It does not turn them off, because the drag library waits for a transition to end.
+- **A stopped server** is tested by answering `/api` calls with a 502, which is what the dev proxy sends when the API is not running. The screen says `Can't reach the Accountable server. Check that it is running, then reload.` and offers Try again. It was also looked at with the real API stopped.
+- **Routes.** The record routes (`/organizations/:id` and the others) are added in the phase that builds each page, not in Phase 1.
+
+## Not verified
+
+- Mac and Linux. The scripts use no shell-specific syntax, but only Windows has been tried. The Ctrl+C check was done on Windows only.
+- Browsers other than Chrome. The tests and the by-eye pass used Chrome.
+- Screen readers. The scan and the keyboard walks pass, but nobody listened to the app with one.
+- The Sea Green and Marigold bars are under 3 to 1 against white (see Phase 9).
+- Call 5 (a blank close date at Won or Lost becomes today on edit as well) is the one decision for the owner to confirm.

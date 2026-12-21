@@ -1,0 +1,46 @@
+import { screen } from '@testing-library/react'
+import { Route, Routes } from 'react-router'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { TEST_META, renderWithProviders } from '../test/render'
+import { AppShell } from './AppShell'
+
+function Shell() {
+  return (
+    <Routes>
+      <Route element={<AppShell />}>
+        <Route index element={<h1>Dashboard</h1>} />
+        <Route path="organizations" element={<h1>Organizations</h1>} />
+      </Route>
+    </Routes>
+  )
+}
+
+describe('AppShell', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(TEST_META), { status: 200 })))
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('QUA-6 shows a loading message, then the page', async () => {
+    renderWithProviders(<Shell />)
+    expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument()
+  })
+
+  it('2.6 and QUA-2 has five sections in the rail, and the link that says Orgs is named with both Orgs and Organizations', async () => {
+    renderWithProviders(<Shell />)
+    await screen.findByRole('heading', { name: 'Dashboard' })
+    const names = screen.getAllByRole('link').map((link) => link.getAttribute('aria-label'))
+    // The visible word is in the name (WCAG 2.5.3, so voice control can say it), and so is the full word (spec 2.6).
+    expect(names).toEqual(['Dashboard', 'Orgs, Organizations', 'Contacts', 'Deals', 'Pipeline'])
+    expect(screen.getByText('Orgs')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Organizations/ })).toHaveAttribute('href', '/organizations')
+    expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('QUA-6 says so, in plain words, when the server is unreachable', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('Failed to fetch'))))
+    renderWithProviders(<Shell />)
+    expect(await screen.findByText("Can't reach the Accountable server. Check that it is running, then reload.")).toBeInTheDocument()
+  })
+})

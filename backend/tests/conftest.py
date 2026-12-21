@@ -1,0 +1,58 @@
+"""Every test gets its own database file and the fixed date 2026-06-15 (a Monday)."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from datetime import date
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import Engine
+
+from app.config import load_settings
+from app.main import create_app
+
+FIXED_TODAY = "2026-06-15"
+TODAY = date(2026, 6, 15)
+
+
+@pytest.fixture(autouse=True)
+def test_environment(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Point the app at a temporary database, in test mode, on the fixed date."""
+    db_path = tmp_path / "test.db"
+    monkeypatch.setenv("ACCOUNTABLE_DB", str(db_path))
+    monkeypatch.setenv("ACCOUNTABLE_TEST_MODE", "1")
+    monkeypatch.setenv("ACCOUNTABLE_TODAY", FIXED_TODAY)
+    return db_path
+
+
+@pytest.fixture
+def empty_client(test_environment: Path) -> Iterator[TestClient]:
+    """An app whose database file exists and has no rows (RUN-2: an empty file stays empty)."""
+    test_environment.touch()
+    with TestClient(create_app()) as test_client:
+        yield test_client
+
+
+@pytest.fixture
+def seeded_client() -> Iterator[TestClient]:
+    """An app that started with no file, so it loaded the sample data."""
+    with TestClient(create_app()) as test_client:
+        yield test_client
+
+
+@pytest.fixture
+def client(empty_client: TestClient) -> TestClient:
+    """The default: no rows, so each test builds exactly the records it needs."""
+    return empty_client
+
+
+@pytest.fixture
+def engine(seeded_client: TestClient) -> Engine:
+    return seeded_client.app.state.engine
+
+
+@pytest.fixture
+def settings():
+    return load_settings()

@@ -1,0 +1,180 @@
+@import "tailwindcss";
+
+/*
+  Brand colors, radii and shadows, named by role (spec 2.6), so a dark mode can be added
+  later by swapping values. Contrast notes are from the spec.
+*/
+@theme {
+  --font-sans: "Instrument Sans", system-ui, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* Brand */
+  --color-ink: #073b4c; /* Midnight: text on light */
+  --color-ink-on-dark: #cdd8db; /* Sea Mist: text on dark */
+  --color-primary: #06d6a0; /* Sea Green */
+  --color-secondary: #ffc145; /* Marigold */
+  --color-tertiary: #f78c6b; /* Coral */
+  --color-info: #118ab2; /* Cerulean */
+  --color-highlight: #ef476f; /* Raspberry */
+  --color-divider: #cdd8db; /* Sea Mist: dividers and gridlines */
+  --color-page: #f0f4f5;
+  --color-panel: #ffffff;
+
+  /* Made for the spec, each checked for contrast */
+  --color-muted: #456c79; /* 5.7:1 on white */
+  --color-outline: #6a8994; /* input edges, 3.7:1 on white */
+  --color-link: #0e7698; /* 5.2:1 on white */
+  --color-positive: #07796e; /* 5.3:1 on white */
+  --color-alert: #b54466; /* 5.3:1 on white */
+  --color-info-fill: #107ea3; /* white text, 4.6:1 */
+  --color-highlight-fill: #cc456a; /* white text, 4.5:1 */
+
+  /* Chip tints: Midnight text on each is above 9:1 */
+  --color-tint-green: #d7f8f0;
+  --color-tint-marigold: #fff5e1;
+  --color-tint-coral: #feede7;
+  --color-tint-cerulean: #d9ecf3;
+  --color-tint-raspberry: #fce2e8;
+  --color-tint-midnight: #e1e7ea;
+
+  --radius-panel: 20px;
+  --radius-card: 14px;
+  --radius-button: 12px;
+  --radius-input: 10px;
+
+  --shadow-panel: 0 1px 2px rgb(7 59 76 / 0.06), 0 4px 16px rgb(7 59 76 / 0.05);
+  --shadow-lift: 0 2px 4px rgb(7 59 76 / 0.08), 0 10px 28px rgb(7 59 76 / 0.12);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    margin: 0;
+    background: var(--color-page);
+    color: var(--color-ink);
+    font: 400 14px/20px var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  h1,
+  h2,
+  h3,
+  h4,
+  p,
+  ul,
+  ol,
+  dl,
+  dd,
+  figure {
+    margin: 0;
+  }
+  ul,
+  ol {
+    padding: 0;
+    list-style: none;
+  }
+  button {
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+  svg {
+    display: block;
+  }
+  /* Visible focus on every control (QUA-2). */
+  :focus-visible {
+    outline: 2px solid var(--color-info);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+}
+
+/* Type scale (spec 2.6) */
+@utility type-title {
+  font: 700 34px/40px var(--font-sans);
+  letter-spacing: -0.02em;
+}
+@utility type-sub {
+  font: 400 21px/28px var(--font-serif);
+}
+@utility type-panel-title {
+  font: 600 17px/24px var(--font-sans);
+}
+@utility type-caption {
+  font: 400 12px/16px var(--font-sans);
+}
+@utility type-th {
+  font: 600 12px/16px var(--font-sans);
+}
+@utility type-figure {
+  font: 600 36px/40px var(--font-mono);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+@utility type-hero {
+  font: 600 30px/36px var(--font-mono);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+@utility type-column-total {
+  font: 600 20px/26px var(--font-mono);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+@utility mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+@utility scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-divider) transparent;
+}
+
+/* Short animations, switched off for people who ask for less motion (QUA-4) */
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes landed {
+  from {
+    background-color: var(--color-tint-green);
+  }
+}
+@keyframes shimmer {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/*
+ * Not `animation: none` and `transition: none`. The drag library finishes a drop when a transition ends, and a transition that never
+ * starts never ends, so the card would hang in mid-drop. A duration of 0.01 ms looks the same as none and still ends (QUA-4).
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}

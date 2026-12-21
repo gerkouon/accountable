@@ -1,0 +1,14 @@
+[
+  {"name": "open, close date in the past", "stage": "proposal", "close_date": "2026-06-14", "today": "2026-06-15", "late": true},
+  {"name": "open, a month ago", "stage": "new", "close_date": "2026-05-15", "today": "2026-06-15", "late": true},
+  {"name": "open, due today", "stage": "negotiation", "close_date": "2026-06-15", "today": "2026-06-15", "late": false},
+  {"name": "open, due tomorrow", "stage": "qualified", "close_date": "2026-06-16", "today": "2026-06-15", "late": false},
+  {"name": "open, no close date", "stage": "proposal", "close_date": null, "today": "2026-06-15", "late": false},
+  {"name": "won, close date in the past", "stage": "won", "close_date": "2026-05-01", "today": "2026-06-15", "late": false},
+  {"name": "lost, close date in the past", "stage": "lost", "close_date": "2026-05-01", "today": "2026-06-15", "late": false},
+  {"name": "won, no close date", "stage": "won", "close_date": null, "today": "2026-06-15", "late": false},
+  {"name": "open, last day of last year", "stage": "new", "close_date": "2025-12-31", "today": "2026-01-01", "late": true},
+  {"name": "open, first day of the year, due today", "stage": "new", "close_date": "2026-01-01", "today": "2026-01-01", "late": false},
+  {"name": "open, a leap day gone by", "stage": "qualified", "close_date": "2028-02-29", "today": "2028-03-01", "late": true},
+  {"name": "open, the last day of a month, today the first", "stage": "negotiation", "close_date": "2026-05-31", "today": "2026-06-01", "late": true}
+]

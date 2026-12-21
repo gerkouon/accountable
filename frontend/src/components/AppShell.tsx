@@ -1,0 +1,96 @@
+import { Building2, Handshake, Kanban, LayoutDashboard, Users, type LucideIcon } from 'lucide-react'
+import { NavLink, Outlet, useLocation } from 'react-router'
+import { MetaProvider, useMetaQuery } from '../api/meta'
+import { cn } from '../lib/cn'
+import { ErrorState } from './ErrorState'
+import { LoadingBlock, Skeleton } from './Skeleton'
+
+type Section = { to: string; label: string; short?: string; Icon: LucideIcon; end?: boolean }
+
+const SECTIONS: Section[] = [
+  { to: '/', label: 'Dashboard', Icon: LayoutDashboard, end: true },
+  // The rail is slim, so Organizations reads "Orgs" under its icon. The link's name is the full word.
+  { to: '/organizations', label: 'Organizations', short: 'Orgs', Icon: Building2 },
+  { to: '/contacts', label: 'Contacts', Icon: Users },
+  { to: '/deals', label: 'Deals', Icon: Handshake },
+  { to: '/pipeline', label: 'Pipeline', Icon: Kanban },
+]
+
+function Rail() {
+  return (
+    // The wrapper is in the page color and sits above the content, so cards scrolled sideways on the pipeline pass behind the rail,
+    // not over it and not through the gap beside it.
+    <div className="sticky top-0 left-0 z-20 h-screen w-[104px] flex-none self-start bg-page after:absolute after:inset-y-0 after:left-full after:w-3 after:bg-page after:content-['']">
+      <aside className="mt-4 ml-4 flex h-[calc(100vh-32px)] w-[88px] flex-col items-center gap-1 rounded-panel bg-panel py-4 shadow-panel">
+        {/* A placeholder for the logo: an italic A on a Midnight tile. Swap it when a logo exists. */}
+        <div
+          aria-hidden="true"
+          className="mb-5 grid size-12 place-items-center rounded-card bg-ink pb-[3px] font-serif text-[30px] leading-none text-ink-on-dark italic"
+        >
+          A
+        </div>
+        <nav aria-label="Sections" className="flex flex-col items-center gap-1">
+          {SECTIONS.map(({ to, label, short, Icon, end }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={end}
+              // The name holds the visible short word, so voice control can say it, and the full word (WCAG 2.5.3, spec 2.6).
+              aria-label={short && short !== label ? `${short}, ${label}` : label}
+              className={({ isActive }) =>
+                cn(
+                  'flex w-[72px] flex-col items-center gap-1 rounded-card pt-2.5 pb-2 text-[12px] leading-4 transition-colors duration-100',
+                  isActive ? 'bg-primary font-semibold text-ink' : 'font-medium text-muted hover:bg-page',
+                )
+              }
+            >
+              <Icon size={24} aria-hidden="true" />
+              <span aria-hidden="true">{short ?? label}</span>
+            </NavLink>
+          ))}
+        </nav>
+      </aside>
+    </div>
+  )
+}
+
+function PageLoading() {
+  return (
+    <LoadingBlock label="Loading" className="grid gap-5">
+      <Skeleton className="h-10 w-64" />
+      <div className="grid grid-cols-4 gap-5">
+        <Skeleton className="h-40" />
+        <Skeleton className="h-40" />
+        <Skeleton className="h-40" />
+        <Skeleton className="h-40" />
+      </div>
+      <Skeleton className="h-72" />
+    </LoadingBlock>
+  )
+}
+
+export function AppShell() {
+  const meta = useMetaQuery()
+  const { pathname } = useLocation()
+  // The pipeline uses the full width. Every other page is centred at 1440 px.
+  const full = pathname.startsWith('/pipeline')
+
+  return (
+    <div className="flex min-h-screen">
+      <Rail />
+      <main className="min-w-0 flex-1 px-8 pt-8 pb-12">
+        <div className={cn('mx-auto w-full', !full && 'max-w-[1440px]')}>
+          {meta.isPending ? (
+            <PageLoading />
+          ) : meta.isError ? (
+            <ErrorState message={meta.error.message} onRetry={() => void meta.refetch()} />
+          ) : (
+            <MetaProvider meta={meta.data}>
+              <Outlet />
+            </MetaProvider>
+          )}
+        </div>
+      </main>
+    </div>
+  )
+}

@@ -1,0 +1,27 @@
+[project]
+name = "accountable"
+version = "0.1.0"
+description = "Accountable: a sales CRM for one person, running on their own computer."
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi",
+    "uvicorn[standard]",
+    "sqlalchemy",
+]
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.18.1",
+    "pytest",
+]
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-root = "backend"
+module-name = "app"
+
+[tool.pytest.ini_options]
+testpaths = ["backend/tests"]
