@@ -15,6 +15,7 @@ from app.main import create_app
 
 FIXED_TODAY = "2026-06-15"
 TODAY = date(2026, 6, 15)
+BASE_URL = "http://127.0.0.1"  # the app answers to this computer's names only
 
 
 @pytest.fixture(autouse=True)
@@ -31,14 +32,14 @@ def test_environment(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 def empty_client(test_environment: Path) -> Iterator[TestClient]:
     """An app whose database file exists and has no rows (RUN-2: an empty file stays empty)."""
     test_environment.touch()
-    with TestClient(create_app()) as test_client:
+    with TestClient(create_app(), base_url=BASE_URL) as test_client:
         yield test_client
 
 
 @pytest.fixture
 def seeded_client() -> Iterator[TestClient]:
     """An app that started with no file, so it loaded the sample data."""
-    with TestClient(create_app()) as test_client:
+    with TestClient(create_app(), base_url=BASE_URL) as test_client:
         yield test_client
 
 

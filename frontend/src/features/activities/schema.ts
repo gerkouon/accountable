@@ -10,9 +10,11 @@ export const LOGGED_KINDS = [
 
 /**
  * Spec 1.2 and 2.7. The server checks the same rules, and stays the authority. `now` is the server's time from
- * `/api/meta`, so "not in the future" never depends on the browser's clock.
+ * `/api/meta`, so "not in the future" never depends on what time the browser's clock says. `readAt` is when `now`
+ * arrived, by that clock: it is used only to measure how long ago that was.
  */
-export function activitySchema(now: string) {
+export function activitySchema(now: string, readAt?: number) {
+  const serverNow = () => new Date(now).getTime() + (readAt ? Date.now() - readAt : 0)
   return z.object({
     kind: z.enum(['note', 'call', 'email'], 'Choose a type.'),
     description: z.string().trim().min(1, 'Enter a description.').max(2000, 'Description can be up to 2,000 characters.'),
@@ -20,7 +22,7 @@ export function activitySchema(now: string) {
     occurred_at: z.string().superRefine((value, context) => {
       const utc = fromDateTimeInput(value)
       if (!utc) return context.addIssue({ code: 'custom', message: 'Choose when it happened.' })
-      if (new Date(utc).getTime() > new Date(now).getTime()) context.addIssue({ code: 'custom', message: "Choose a time that isn't in the future." })
+      if (new Date(utc).getTime() > serverNow()) context.addIssue({ code: 'custom', message: "Choose a time that isn't in the future." })
     }),
     follow_up_date: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/, 'Enter a valid date.'),
   })

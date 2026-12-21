@@ -44,7 +44,7 @@ test('TBL-1 the table shows the count, a search box, an add button, and edit and
   }
 })
 
-test('1.4 the table starts with the soonest close date first, and deals without a date last', async ({ page, request }) => {
+test('TBL-3 the table starts with the soonest close date first, and deals without a date last', async ({ page, request }) => {
   const deals = await getJson<Deal[]>(request, '/deals')
   await page.goto('/deals')
   await expect(page.getByRole('columnheader', { name: 'Close date' })).toHaveAttribute('aria-sort', 'ascending')

@@ -51,7 +51,7 @@ def counts(engine: Engine) -> dict[str, int]:
 # --- 1.2: create, read, edit, delete -------------------------------------------------------------
 
 
-def test_12_create_read_edit_and_delete(client: TestClient):
+def test_tbl9_create_read_edit_and_delete(client: TestClient):
     org = make_org(client)
     created = make(client, org["id"], job_title="Buyer", email="ana@acme.example", phone="+44 20 7946 0000")
     assert created["organization_name"] == "Acme Ltd" and created["job_title"] == "Buyer"
@@ -71,7 +71,7 @@ def test_12_create_read_edit_and_delete(client: TestClient):
     assert client.get("/api/contacts").json() == []
 
 
-def test_12_a_new_contact_starts_as_a_lead_and_the_status_can_be_chosen(client: TestClient):
+def test_tbl9_a_new_contact_starts_as_a_lead_and_the_status_can_be_chosen(client: TestClient):
     org = make_org(client)
     assert make(client, org["id"])["status"] == "lead"
     assert make(client, org["id"], name="Bo", status="customer")["status"] == "customer"
@@ -79,7 +79,7 @@ def test_12_a_new_contact_starts_as_a_lead_and_the_status_can_be_chosen(client: 
     assert edited.json()["status"] == "qualified"
 
 
-def test_12_the_list_names_the_organization_and_is_ordered_by_name_without_regard_to_case(client: TestClient):
+def test_tbl3_the_list_names_the_organization_and_is_ordered_by_name_without_regard_to_case(client: TestClient):
     first, second = make_org(client, "First Co"), make_org(client, "Second Co")
     make(client, second["id"], name="beta")
     make(client, first["id"], name="Alpha")
@@ -87,13 +87,13 @@ def test_12_the_list_names_the_organization_and_is_ordered_by_name_without_regar
     assert [(c["name"], c["organization_name"]) for c in listed] == [("Alpha", "First Co"), ("beta", "Second Co")]
 
 
-def test_12_text_is_trimmed_and_empty_optional_text_is_saved_as_nothing(client: TestClient):
+def test_tbl9_text_is_trimmed_and_empty_optional_text_is_saved_as_nothing(client: TestClient):
     org = make_org(client)
     contact = make(client, org["id"], name="  Ana Silva  ", job_title="  Buyer ", email="  ana@acme.example ", phone="   ")
     assert (contact["name"], contact["job_title"], contact["email"], contact["phone"]) == ("Ana Silva", "Buyer", "ana@acme.example", None)
 
 
-def test_12_the_organization_must_exist(client: TestClient):
+def test_tbl9_the_organization_must_exist(client: TestClient):
     org = make_org(client)
     assert problems(client.post("/api/contacts", json={"name": "Ana", "organization_id": 9999})) == {"organization_id": "Choose an organization."}
     assert problems(client.post("/api/contacts", json={"name": "Ana"})) == {"organization_id": "Choose an organization."}
@@ -102,7 +102,7 @@ def test_12_the_organization_must_exist(client: TestClient):
     assert problems(client.patch(f"/api/contacts/{contact['id']}", json={"organization_id": 9999})) == {"organization_id": "Choose an organization."}
 
 
-def test_12_each_field_gives_the_spec_message(client: TestClient):
+def test_tbl9_each_field_gives_the_spec_message(client: TestClient):
     org = make_org(client)
     body = {"name": "Ana", "organization_id": org["id"]}
     assert problems(client.post("/api/contacts", json={**body, "name": "   "})) == {"name": "Enter a name."}
@@ -116,7 +116,7 @@ def test_12_each_field_gives_the_spec_message(client: TestClient):
     assert problems(client.post("/api/contacts", json={**body, "status": "hot"})) == {"status": "Choose a status."}
 
 
-def test_12_missing_contacts_answer_404_with_a_plain_detail(client: TestClient):
+def test_qua6_missing_contacts_answer_404_with_a_plain_detail(client: TestClient):
     for response in (
         client.get("/api/contacts/9999"),
         client.patch("/api/contacts/9999", json={"name": "x"}),
@@ -126,7 +126,7 @@ def test_12_missing_contacts_answer_404_with_a_plain_detail(client: TestClient):
         assert response.status_code == 404 and response.json() == {"detail": "Contact not found"}
 
 
-def test_12_the_detail_lists_the_deals_where_the_contact_is_the_main_contact(seeded_client: TestClient):
+def test_det2_the_detail_lists_the_deals_where_the_contact_is_the_main_contact(seeded_client: TestClient):
     sam = find(seeded_client, "Sam Lee")
     detail = seeded_client.get(f"/api/contacts/{sam['id']}").json()
     assert sam["organization_name"] == "Harbour Logistics"

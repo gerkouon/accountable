@@ -133,6 +133,27 @@ No new feature. This phase was a pass over the whole app, and it added tests.
 - **Spot checks.** With `change_stage` set to keep the old probability, 14 pytest tests failed. With the delete plan leaving the deals out, 3 failed. With the focus ring removed, the keyboard walks failed. Earlier phases did the same for the funnel and the pipeline. Each one was put back, and the full run passed again.
 - **Marks and edges (plan 4.5).** The edge of a form field is 3.7 to 1 against white and the revenue line is 4.0 to 1, both above the 3 to 1 that WCAG asks of non-text parts. The Sea Green and Marigold bars are 1.9 to 1 and 1.6 to 1, below it. They are the brand colors, each bar has its figure written next to it, and they are easy to see on the page, so they were left as they are.
 
+## Review findings
+
+A review of the `mvp` branch against `docs/REVIEW.md` found these. All tests passed at the time. All are now fixed.
+
+| # | Finding | State |
+|---|---|---|
+| 1 | Two changes saved at once can fail with a 500 (`database is locked`): 19 of 40 saves failed with two Done ticks at a time. | Fixed. A request that changes data takes the write lock first (`BEGIN IMMEDIATE`), so the next one waits its turn. |
+| 2 | A follow-up whose save failed can stay ticked, with no error, when another box is ticked straight after. | Fixed. Each tick handles its own failure, on the dashboard and on the timeline. |
+| 3 | Editing an activity can refuse a time in the past, because the form uses an old copy of the server's time. | Fixed. The check adds the time that has gone by since the server's time was read. |
+| 4 | A failed background request replaces the page with the error screen and loses what was typed in a form. | Fixed. A loaded page stays. A record that is gone still shows "not found". |
+| 5 | Many tests are not named after a spec ID, against AGENTS.md (58 pytest, 62 Vitest, 5 Playwright). | Fixed. Every test name has one. Only names changed, and where no ID fits exactly it is the closest one. |
+| Nit 1 | The API accepts any `Host` header, so a website could try to read the data through DNS rebinding. | Fixed. It answers to `localhost` and `127.0.0.1` only. |
+| Nit 2 | Some good web addresses are refused: `example.com?ref=1`, `example.com#team`, `münchen.de`. | Fixed, in the API and the form. |
+| Nit 3 | A first start that is interrupted leaves an empty database that is never filled. | Fixed. The first database is built as `accountable.db.new` and renamed when it is full. |
+| Nit 4 | Deleting an organization leaves gaps in the card positions on the pipeline. | Fixed. The columns are numbered again. |
+| Nit 5 | `docs/plan.md` (call 15) still says `npm test` stops at the first failing suite. | Fixed. |
+
+- Tests added for the fixes: 6 pytest, 5 Vitest and 3 Playwright. Each failed before its fix, except the one for a leftover log file beside a deleted database, which guards the nit 3 fix and failed with that clean-up line taken out.
+- **Totals after a full `npm test`:** pytest 223, Vitest 186 (21 files), Playwright 142. All passed.
+- The three reproductions from the review were run again in a browser and against a real server, on throwaway databases: no failed saves, the past time was accepted after two idle minutes, and the typed note was still there after the server went away.
+
 ## How to run
 
 You need Node 24 or newer (everything here was run on Node 26) and [uv](https://docs.astral.sh/uv/). The app opens at **http://localhost:5173**, on the dashboard.

@@ -31,27 +31,29 @@ export function TimelinePanel({ about, showDeal = false, className }: Props) {
   const remove = useDeleteActivity()
   const setDone = useSetFollowUpDone()
 
-  // The tick shows at once, held in plain state so the checkbox doesn't snap back while the server answers. It stays
-  // until the refreshed list agrees with it, so the old value never flashes back, and goes if the save fails.
-  const [pendingDone, setPendingDone] = useState<{ id: number; done: boolean } | null>(null)
+  // A tick shows at once, held in plain state so the checkbox doesn't snap back while the server answers. Each one stays
+  // until the refreshed list agrees with it, so the old value never flashes back, and goes if its save fails.
+  const [pendingDone, setPendingDone] = useState<ReadonlyMap<number, boolean>>(new Map())
+  const forget = (ids: number[]) => setPendingDone((current) => new Map([...current].filter(([id]) => !ids.includes(id))))
   useEffect(() => {
-    if (!pendingDone || setDone.isPending) return
-    const current = data?.find((entry) => entry.id === pendingDone.id)
-    if (!current || current.follow_up_done === pendingDone.done) setPendingDone(null)
+    if (setDone.isPending) return
+    const settled = [...pendingDone].filter(([id, done]) => {
+      const current = data?.find((entry) => entry.id === id)
+      return !current || current.follow_up_done === done
+    })
+    if (settled.length > 0) forget(settled.map(([id]) => id))
   }, [data, pendingDone, setDone.isPending])
-  const entries = (data ?? []).map((entry) => (pendingDone?.id === entry.id ? { ...entry, follow_up_done: pendingDone.done } : entry))
+  const entries = (data ?? []).map((entry) => ({ ...entry, follow_up_done: pendingDone.get(entry.id) ?? entry.follow_up_done }))
 
-  const changeDone = (entry: TimelineEntry, done: boolean) => {
-    setPendingDone({ id: entry.id, done })
-    setDone.mutate(
-      { id: entry.id, done },
-      {
-        onError: (failure) => {
-          setPendingDone(null)
-          toast.error(failure instanceof ApiError ? failure.detail : 'The follow-up could not be saved. Try again.')
-        },
-      },
-    )
+  // `mutateAsync`, not `mutate` with `onError`: that callback only runs for the latest tick, and would lose an earlier failure.
+  const changeDone = async (entry: TimelineEntry, done: boolean) => {
+    setPendingDone((current) => new Map(current).set(entry.id, done))
+    try {
+      await setDone.mutateAsync({ id: entry.id, done })
+    } catch (failure) {
+      forget([entry.id])
+      toast.error(failure instanceof ApiError ? failure.detail : 'The follow-up could not be saved. Try again.')
+    }
   }
 
   return (
@@ -72,7 +74,7 @@ export function TimelinePanel({ about, showDeal = false, className }: Props) {
           <Skeleton className="h-14" />
           <Skeleton className="h-14" />
         </LoadingBlock>
-      ) : error ? (
+      ) : error && !data ? (
         <ErrorState message={error.message} onRetry={() => void refetch()} />
       ) : (
         <Timeline
@@ -81,7 +83,7 @@ export function TimelinePanel({ about, showDeal = false, className }: Props) {
           today={today}
           onEdit={setEditing}
           onDelete={setDeleting}
-          onDoneChange={changeDone}
+          onDoneChange={(entry, done) => void changeDone(entry, done)}
         />
       )}
       <ActivityForm open={logging} onOpenChange={setLogging} about={about} />

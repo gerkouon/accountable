@@ -1,14 +1,15 @@
-import { screen } from '@testing-library/react'
+import { act, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TEST_META, renderWithProviders } from '../test/render'
 import { AppShell } from './AppShell'
 
-function Shell() {
+function Shell({ home = <h1>Dashboard</h1> }) {
   return (
     <Routes>
       <Route element={<AppShell />}>
-        <Route index element={<h1>Dashboard</h1>} />
+        <Route index element={home} />
         <Route path="organizations" element={<h1>Organizations</h1>} />
       </Route>
     </Routes>
@@ -36,6 +37,22 @@ describe('AppShell', () => {
     expect(screen.getByText('Orgs')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Organizations/ })).toHaveAttribute('href', '/organizations')
     expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('QUA-6 keeps the page, and what is typed in it, when a later request for the server’s time fails', async () => {
+    const user = userEvent.setup()
+    const { client } = renderWithProviders(<Shell home={<input aria-label="Note" />} />)
+    await user.type(await screen.findByRole('textbox', { name: 'Note' }), 'half typed')
+
+    vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('Failed to fetch'))))
+    await act(async () => {
+      await client.refetchQueries({ queryKey: ['meta'] })
+      await new Promise((resolve) => setTimeout(resolve, 20)) // the page hears of the failure a moment later
+    })
+    expect(client.getQueryState(['meta'])?.status).toBe('error')
+
+    expect(screen.getByRole('textbox', { name: 'Note' })).toHaveValue('half typed')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('QUA-6 says so, in plain words, when the server is unreachable', async () => {

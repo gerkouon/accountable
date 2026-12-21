@@ -37,7 +37,8 @@ export function OrganizationPage() {
       </LoadingBlock>
     )
   }
-  if (error) {
+  // A failed refresh keeps the page, and a dialog open on it. A record that is gone does not stay.
+  if (error && (!data || (error instanceof ApiError && error.status === 404))) {
     if (error instanceof ApiError && error.status === 404) return <NotFoundPage what="Organization" />
     return <ErrorState message={error.message} onRetry={() => void refetch()} />
   }

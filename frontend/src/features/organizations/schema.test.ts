@@ -10,17 +10,17 @@ function messages(values: Record<string, string>) {
 }
 
 describe('organizations/schema', () => {
-  it('2.7 needs a name', () => {
+  it('TBL-9 needs a name', () => {
     expect(messages({ name: '' })).toEqual({ name: 'Enter a name.' })
     expect(messages({ name: '   ' })).toEqual({ name: 'Enter a name.' })
   })
 
-  it('2.7 allows a name of up to 120 characters', () => {
+  it('TBL-9 allows a name of up to 120 characters', () => {
     expect(messages({ name: 'a'.repeat(120) })).toEqual({})
     expect(messages({ name: 'a'.repeat(121) })).toEqual({ name: 'Name can be up to 120 characters.' })
   })
 
-  it('2.7 checks the website only when there is one', () => {
+  it('TBL-9 checks the website only when there is one', () => {
     expect(messages({ website: '' })).toEqual({})
     expect(messages({ website: 'example.com' })).toEqual({})
     expect(messages({ website: 'https://www.example.com/about' })).toEqual({})
@@ -28,17 +28,17 @@ describe('organizations/schema', () => {
     expect(messages({ website: 'example' })).toEqual({ website: 'Enter a valid web address.' })
   })
 
-  it('2.7 limits the industry to 60 characters', () => {
+  it('TBL-9 limits the industry to 60 characters', () => {
     expect(messages({ industry: 'a'.repeat(60) })).toEqual({})
     expect(messages({ industry: 'a'.repeat(61) })).toEqual({ industry: 'Industry can be up to 60 characters.' })
   })
 
-  it('2.7 limits the notes to 5,000 characters', () => {
+  it('TBL-9 limits the notes to 5,000 characters', () => {
     expect(messages({ notes: 'a'.repeat(5000) })).toEqual({})
     expect(messages({ notes: 'a'.repeat(5001) })).toEqual({ notes: 'Notes can be up to 5,000 characters.' })
   })
 
-  it('1.2 sends empty text as nothing, and trims the rest', () => {
+  it('TBL-9 sends empty text as nothing, and trims the rest', () => {
     const parsed = organizationSchema.parse({ name: '  Harbour  ', website: '', industry: ' Logistics ', notes: '' })
     expect(toOrganizationInput(parsed)).toEqual({ name: 'Harbour', website: null, industry: 'Logistics', notes: null })
   })

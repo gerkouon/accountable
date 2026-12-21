@@ -39,7 +39,7 @@ No script sets an environment variable inline, because that fails on Windows. Se
 | `dev:api` | `uv run uvicorn --factory app.main:create_app --host 127.0.0.1 --port 8000 --reload --reload-dir backend` (the reload watches code only, never `data/`) |
 | `dev:web` | `npm run dev --workspace frontend`: Vite on port 5173 |
 | `seed` | `uv run python -m app.seed`. Extra arguments pass through, as in `npm run seed -- --yes` |
-| `test` | `npm run test:backend && npm run test:frontend && npm run test:e2e` (call 15) |
+| `test` | `node scripts/test-all.mjs`, which runs the three suites below (call 15) |
 | `test:backend` | `uv run pytest` |
 | `test:frontend` | `npm run test --workspace frontend`: type check, then `vitest run` |
 | `test:e2e` | `tsc --noEmit -p e2e && playwright test` (Playwright runs TypeScript without checking it, so the type check runs first) |
@@ -117,7 +117,7 @@ Tests sit beside the file they test, named `*.test.ts` or `*.test.tsx`. Each bus
 12. **Seeded customers.** Every customer who is the main contact of a Won deal gets a `became_customer` entry dated at that deal's close date, so the sample timelines match what the app does live.
 13. **First start.** "No database" means the file doesn't exist when the app starts. An existing empty file stays empty (RUN-2).
 14. **JSON conventions.** Keys in snake_case, integer ids, money in whole dollars, dates as `YYYY-MM-DD`, timestamps as ISO 8601 in UTC with a `Z`.
-15. **`npm test`** chains the three suites with `&&` in the order backend, frontend, end-to-end. It stops at the first failure and returns a failing exit code. Each suite can also be run alone.
+15. **`npm test`** runs the three suites in the order backend, frontend, end-to-end, through `scripts/test-all.mjs`. It runs all three even when an earlier one fails, as `AGENTS.md` asks, and returns a failing exit code if any failed. Each suite can also be run alone.
 16. **Code layout.** One folder for each business area, on both sides, and nothing more elaborate.
     - Backend: each area has `router.py` (thin: validate, call the service, return), `schemas.py` and `service.py` (plain functions that take a connection). Dependencies run one way: organizations and the dashboard, then deals, then contacts, then activities. An area may call one later in that list, such as `deals` calling `contacts.make_customer` and `activities.add_stage_move`, and never one earlier. To read another area's table, a service goes straight to `tables.py`. Code with no database sits in its own file (`deals/stages.py`, `dashboard/periods.py`), so tests need no fixtures.
     - Frontend: `features/<area>/` holds that area's hooks and types (`api.ts`), its Zod schema, its pages and its form, with tests beside them. A page may use another area's form, chip or hooks. `components/` and `lib/` never import from `features/`.

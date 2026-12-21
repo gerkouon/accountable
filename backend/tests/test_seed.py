@@ -17,7 +17,7 @@ from app.db import make_engine
 from app.main import create_app
 from app.seed import __main__ as seed_command
 from app.seed.generate import build_dataset, reset
-from tests.conftest import TODAY
+from tests.conftest import BASE_URL, TODAY
 
 OPEN = ("new", "qualified", "proposal", "negotiation")
 
@@ -264,7 +264,7 @@ def test_seed8_loading_twice_leaves_identical_rows(seeded_client: TestClient, en
     assert before == after
 
 
-def test_seed_the_deals_in_each_column_are_ordered_by_position(data):
+def test_pip1_the_deals_in_each_column_are_ordered_by_position(data):
     for stage in ("new", "qualified", "proposal", "negotiation", "won", "lost"):
         column = sorted((d for d in data.deals if d["stage"] == stage), key=lambda d: d["position"])
         assert [d["position"] for d in column] == list(range(len(column)))
@@ -395,3 +395,32 @@ def test_run5_the_command_uses_the_fixed_date_in_test_mode(seeded_client: TestCl
     seed_command.main(["--yes"], say=lambda _: None)
     won = [r for r in rows(engine, tables.deals) if r["stage"] == "won"]
     assert max(r["close_date"] for r in won) <= TODAY
+
+
+def test_run2_a_first_start_that_was_interrupted_loads_the_sample_data_next_time(monkeypatch: pytest.MonkeyPatch):
+    def interrupted(*_args):
+        raise RuntimeError("stopped half way")
+
+    with monkeypatch.context() as patched:
+        patched.setattr("app.main.reset", interrupted)
+        with pytest.raises(RuntimeError, match="stopped half way"):
+            create_app()
+
+    with TestClient(create_app(), base_url=BASE_URL) as next_start:
+        assert len(next_start.get("/api/organizations").json()) == 24
+
+
+def test_run2_log_files_left_by_a_deleted_database_do_not_get_into_the_new_one(test_environment: Path):
+    log = Path(f"{test_environment}-wal")
+    with TestClient(create_app()) as first:
+        with first.app.state.engine.begin() as conn:
+            conn.execute(update(tables.organizations).where(tables.organizations.c.id == 1).values(name="From the old database"))
+        left_over = log.read_bytes()  # the log still holds the changes while the app is open
+    test_environment.unlink()
+    log.write_bytes(left_over)
+
+    with TestClient(create_app()) as second:
+        with second.app.state.engine.connect() as conn:
+            assert conn.exec_driver_sql("PRAGMA integrity_check").scalar_one() == "ok"
+            names = conn.execute(select(tables.organizations.c.name)).scalars().all()
+    assert len(names) == 24 and "From the old database" not in names

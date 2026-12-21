@@ -43,7 +43,9 @@ export function ActivityForm({ open, onOpenChange, about, entry }: Props) {
   const log = useLogActivity(about ?? { type: 'contact', id: 0 })
   const update = useUpdateActivity(entry?.id ?? 0)
   const [formError, setFormError] = useState<string | null>(null)
-  const schema = useMemo(() => activitySchema(now), [now])
+  // When `now` arrived. On a page that has sat open it is old, so the check adds the time that has gone by since.
+  const readAt = queryClient.getQueryState(metaQueryKey)?.dataUpdatedAt
+  const schema = useMemo(() => activitySchema(now, readAt), [now, readAt])
 
   const {
     register,

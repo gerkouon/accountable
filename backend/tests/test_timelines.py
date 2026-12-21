@@ -120,7 +120,7 @@ def test_det6_an_entry_carries_its_follow_up_and_stage_names(client: TestClient)
     assert (by_kind["stage_move"]["from_stage"], by_kind["stage_move"]["to_stage"]) == ("negotiation", "lost")
 
 
-def test_a_missing_contact_or_deal_answers_404(client: TestClient):
+def test_qua6_a_missing_contact_or_deal_answers_404(client: TestClient):
     assert client.get("/api/contacts/9999/timeline").json() == {"detail": "Contact not found"}
     assert client.get("/api/deals/9999/timeline").json() == {"detail": "Deal not found"}
 

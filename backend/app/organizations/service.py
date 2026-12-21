@@ -13,6 +13,7 @@ from typing import Any
 from sqlalchemy import Connection, delete, func, insert, select, update
 
 from app.activities import service as activities
+from app.deals import service as deal_service
 from app.deals.stages import OPEN_STAGE_KEYS
 from app.errors import NotFound
 from app.tables import contacts, deals, organizations
@@ -121,7 +122,10 @@ def delete_organization(conn: Connection, organization_id: int) -> dict[str, int
     plan = plan_delete(conn, organization_id)
     removed = _counts(conn, plan)
     activities.delete_for(conn, contact_ids=plan.contact_ids, deal_ids=plan.deal_ids)
+    stages = conn.execute(select(deals.c.stage).where(deals.c.id.in_(list(plan.deal_ids))).distinct()).scalars().all()
     conn.execute(delete(deals).where(deals.c.id.in_(list(plan.deal_ids))))
+    for stage in stages:
+        deal_service.renumber(conn, stage)  # the pipeline's columns keep no gaps
     conn.execute(delete(contacts).where(contacts.c.id.in_(list(plan.contact_ids))))
     conn.execute(delete(organizations).where(organizations.c.id == organization_id))
     return removed

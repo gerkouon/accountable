@@ -66,14 +66,14 @@ beforeEach(() => stubApi())
 afterEach(() => vi.unstubAllGlobals())
 
 describe('DealForm', () => {
-  it('2.5 starts at New with its usual probability and no close date', async () => {
+  it('PIP-6 starts at New with its usual probability and no close date', async () => {
     await open()
     expect(field('Stage')).toHaveValue('new')
     expect(field('Probability')).toHaveValue(5)
     expect(field('Close date')).toHaveValue('')
   })
 
-  it('2.5 changing the stage fills in the stage’s usual probability', async () => {
+  it('RUL-6 changing the stage fills in the stage’s usual probability', async () => {
     const user = await open({ deal })
     expect(field('Probability')).toHaveValue(40)
     await user.selectOptions(field('Stage'), 'negotiation')
@@ -81,7 +81,7 @@ describe('DealForm', () => {
     expect(field('Close date')).toHaveValue('2026-09-30') // an open stage leaves the date alone
   })
 
-  it('2.5 choosing Won or Lost fills in today as the close date, and the person can change both', async () => {
+  it('RUL-6 choosing Won or Lost fills in today as the close date, and the person can change both', async () => {
     const user = await open({ deal })
     await user.selectOptions(field('Stage'), 'won')
     expect(field('Probability')).toHaveValue(100)
@@ -96,7 +96,7 @@ describe('DealForm', () => {
     expect(field('Probability')).toHaveValue(10)
   })
 
-  it('2.5 what the form shows is what gets saved', async () => {
+  it('TBL-9 what the form shows is what gets saved', async () => {
     const sent = stubApi()
     const user = await open({ deal })
     await user.selectOptions(field('Stage'), 'won')
@@ -109,7 +109,7 @@ describe('DealForm', () => {
     })
   })
 
-  it('2.5 the contact choice is off until an organization is chosen, and lists only that organization’s contacts', async () => {
+  it('RUL-9 the contact choice is off until an organization is chosen, and lists only that organization’s contacts', async () => {
     const user = await open()
     expect(field('Main contact')).toBeDisabled()
 
@@ -119,7 +119,7 @@ describe('DealForm', () => {
     expect(options).toEqual(['Choose a contact', 'Ana Silva', 'Bo Chen'])
   })
 
-  it('2.5 changing the organization clears the contact', async () => {
+  it('RUL-9 changing the organization clears the contact', async () => {
     const user = await open({ deal })
     expect(field('Main contact')).toHaveValue('10')
     await user.selectOptions(field('Organization'), 'Harbour Logistics')
@@ -127,7 +127,7 @@ describe('DealForm', () => {
     expect(within(field('Main contact')).getAllByRole('option').map((option) => option.textContent)).toEqual(['Choose a contact', 'Sam Lee'])
   })
 
-  it('2.5 an organization with no contacts says so, with a link to add one', async () => {
+  it('RUL-9 an organization with no contacts says so, with a link to add one', async () => {
     const user = await open()
     await user.selectOptions(field('Organization'), 'Empty Co')
     expect(screen.getByText(/This organization has no contacts yet\./)).toBeVisible()
@@ -135,7 +135,7 @@ describe('DealForm', () => {
     expect(link).toHaveAttribute('href', '/organizations/3')
   })
 
-  it('2.7 shows each message next to its field and saves nothing', async () => {
+  it('TBL-9 shows each message next to its field and saves nothing', async () => {
     const sent = stubApi()
     const user = await open()
     await user.click(screen.getByRole('button', { name: 'Save' }))
@@ -146,7 +146,7 @@ describe('DealForm', () => {
     expect(field('Name')).toHaveAttribute('aria-invalid', 'true')
   })
 
-  it('2.7 shows a refusal from the server next to its field', async () => {
+  it('TBL-9 shows a refusal from the server next to its field', async () => {
     stubApi(
       () =>
         new Response(JSON.stringify({ detail: [{ type: 'value_error', loc: ['body', 'contact_id'], msg: 'Choose a contact who works at this organization.' }] }), {

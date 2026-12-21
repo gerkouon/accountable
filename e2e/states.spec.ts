@@ -156,3 +156,24 @@ test('QUA-6 a slow answer on the pipeline and the dashboard shows their loading 
   await expect(heading(page, 'Dashboard')).toBeVisible()
   await expect(page.getByRole('list', { name: 'Recent activity' })).toBeVisible()
 })
+
+for (const [what, table] of [['organization', 'organizations'], ['contact', 'contacts'], ['deal', 'deals']]) {
+  test(`QUA-6 a failed background request keeps the ${what} page and what is typed in its form`, async ({ page, request, guard }) => {
+    guard.allowConsole(/502/)
+    const [record] = await getJson<{ id: number }[]>(request, `/${table}`)
+    await page.goto(`/${table}/${record.id}`)
+    await page.getByRole('button', { name: 'Edit', exact: true }).click()
+    const name = page.getByRole('dialog').getByLabel(/^Name/)
+    await name.fill('Half typed')
+
+    // The server goes away, and the person comes back to the window, which asks for everything again.
+    await page.route((url) => url.pathname.startsWith('/api/'), (route) => route.fulfill({ status: 502, contentType: 'text/plain', body: 'Bad Gateway' }))
+    const failed = Promise.all([page.waitForResponse(/\/api\/meta$/), page.waitForResponse(new RegExp(`/api/${table}/${record.id}$`))])
+    await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
+    await failed
+    await page.waitForTimeout(500) // time for the page to redraw, if it is going to
+
+    await expect(name).toHaveValue('Half typed')
+    await expect(page.getByText('Something went wrong')).toHaveCount(0)
+  })
+}

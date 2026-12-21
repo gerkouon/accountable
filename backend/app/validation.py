@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import re
 
-# example.com, www.example.com or https://example.com/path. The spec accepts a bare domain.
-WEB_ADDRESS = re.compile(r"^(https?://)?([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(:\d+)?(/\S*)?$", re.IGNORECASE)
+# example.com, münchen.de or https://example.com/path?q=1#part. The spec accepts a bare domain.
+# `[^\W_]` is a letter or digit of any alphabet, and `[^\W\d_]` a letter. The browser has the same rule.
+WEB_ADDRESS = re.compile(r"^(https?://)?([^\W_](([^\W_]|-)*[^\W_])?\.)+[^\W\d_]{2,}(:\d+)?([/?#]\S*)?$", re.IGNORECASE)
 EMAIL_ADDRESS = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 

@@ -4,17 +4,17 @@ import lateCases from '../../../backend/tests/late_cases.json'
 import { addDays, daysBetween, isLate, isOverdue, monthWindow, parseDate, weekday } from './dates'
 
 describe('lib/dates: plain dates', () => {
-  it('2.5 splits a date, and a timestamp that starts with one', () => {
+  it('RUL-8 splits a date, and a timestamp that starts with one', () => {
     expect(parseDate('2026-06-15')).toEqual({ year: 2026, month: 6, day: 15 })
     expect(parseDate('2026-06-15T09:30:00Z')).toEqual({ year: 2026, month: 6, day: 15 })
   })
 
-  it('2.5 finds the weekday without a time zone', () => {
+  it('DSH-6 finds the weekday without a time zone', () => {
     expect(weekday('2026-06-15')).toBe(1)
     expect(weekday('2026-12-20')).toBe(0)
   })
 
-  it('2.5 counts days across month ends, year ends and leap days', () => {
+  it('DSH-6 counts days across month ends, year ends and leap days', () => {
     expect(daysBetween('2026-06-15', '2026-06-16')).toBe(1)
     expect(daysBetween('2026-06-15', '2026-06-14')).toBe(-1)
     expect(daysBetween('2026-12-31', '2027-01-01')).toBe(1)

@@ -64,7 +64,8 @@ def _place(conn: Connection, stage: str, deal_id: int, index: int) -> None:
     _write_order(conn, ids)
 
 
-def _renumber(conn: Connection, stage: str) -> None:
+def renumber(conn: Connection, stage: str) -> None:
+    """Close the gap a card leaves behind. Deleting an organization uses it too."""
     _write_order(conn, _column(conn, stage))
 
 
@@ -211,7 +212,7 @@ def update_deal(conn: Connection, deal_id: int, values: dict[str, Any], now: dat
         )
         if close_date_sent and values["close_date"] is None and new_stage not in CLOSED_STAGE_KEYS:
             conn.execute(update(deals).where(deals.c.id == deal_id).values(close_date=None))
-        _renumber(conn, current["stage"])
+        renumber(conn, current["stage"])
         _place(conn, new_stage, deal_id, 0)
     return get_deal(conn, deal_id)
 
@@ -226,7 +227,7 @@ def delete_deal(conn: Connection, deal_id: int) -> None:
     deal = get_deal(conn, deal_id)
     activities.delete_for(conn, deal_ids=[deal_id])
     conn.execute(delete(deals).where(deals.c.id == deal_id))
-    _renumber(conn, deal["stage"])
+    renumber(conn, deal["stage"])
 
 
 # --- Move (the pipeline) -------------------------------------------------------------------------
@@ -242,7 +243,7 @@ def move_deal(conn: Connection, deal_id: int, stage: str, index: int, now: datet
     change = StageChange(close_date_set=False, became_customer=False)
     if stage != old_stage:
         change = change_stage(conn, deal_id, stage, probability=None, close_date=None, now=now, today=today)
-        _renumber(conn, old_stage)
+        renumber(conn, old_stage)
     _place(conn, stage, deal_id, index)
     return {
         "deal": get_deal(conn, deal_id),

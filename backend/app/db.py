@@ -27,15 +27,21 @@ def make_engine(path: Path) -> Engine:
 
     @event.listens_for(engine, "begin")
     def _on_begin(connection):  # noqa: ANN001
-        connection.exec_driver_sql("BEGIN")
+        connection.exec_driver_sql(connection.get_execution_options().get("begin_with", "BEGIN"))
 
     return engine
 
 
 def get_conn(request: Request) -> Iterator[Connection]:
-    """One connection for the request, inside one transaction: commit on success, roll back on an error."""
+    """One connection for the request, inside one transaction: commit on success, roll back on an error.
+
+    A request that changes data takes the write lock before it reads. Without that, two changes at once both read,
+    and SQLite refuses the second one with "database is locked" instead of making it wait.
+    """
     engine: Engine = request.app.state.engine
     with engine.connect() as conn:
+        if request.method not in ("GET", "HEAD", "OPTIONS"):
+            conn = conn.execution_options(begin_with="BEGIN IMMEDIATE")
         with conn.begin():
             yield conn
 

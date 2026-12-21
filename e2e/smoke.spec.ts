@@ -36,7 +36,7 @@ test('QUA-6 a page that does not exist says so and links to the dashboard', asyn
   await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible()
 })
 
-test('concern 8 the fonts come with the app: no request leaves localhost and the brand fonts load', async ({ page }) => {
+test('RUN-1 the fonts come with the app: no request leaves localhost and the brand fonts load', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible()
   // Fonts download only when text uses them, so ask for each one and wait.

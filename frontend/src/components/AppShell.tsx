@@ -81,14 +81,15 @@ export function AppShell() {
       <Rail />
       <main className="min-w-0 flex-1 px-8 pt-8 pb-12">
         <div className={cn('mx-auto w-full', !full && 'max-w-[1440px]')}>
-          {meta.isPending ? (
-            <PageLoading />
-          ) : meta.isError ? (
-            <ErrorState message={meta.error.message} onRetry={() => void meta.refetch()} />
-          ) : (
+          {/* Once loaded, the page stays. A later request that fails must not take away a half-filled form. */}
+          {meta.data ? (
             <MetaProvider meta={meta.data}>
               <Outlet />
             </MetaProvider>
+          ) : meta.isPending ? (
+            <PageLoading />
+          ) : (
+            <ErrorState message={meta.error.message} onRetry={() => void meta.refetch()} />
           )}
         </div>
       </main>

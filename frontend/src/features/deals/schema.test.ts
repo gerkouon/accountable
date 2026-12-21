@@ -10,23 +10,23 @@ function messages(values: Record<string, string>) {
 }
 
 describe('deals/schema', () => {
-  it('2.7 needs a name of up to 140 characters', () => {
+  it('TBL-9 needs a name of up to 140 characters', () => {
     expect(messages({ name: '  ' })).toEqual({ name: 'Enter a name.' })
     expect(messages({ name: 'a'.repeat(140) })).toEqual({})
     expect(messages({ name: 'a'.repeat(141) })).toEqual({ name: 'Name can be up to 140 characters.' })
   })
 
-  it('2.7 needs an organization and a main contact', () => {
+  it('TBL-9 needs an organization and a main contact', () => {
     expect(messages({ organization_id: '' })).toEqual({ organization_id: 'Choose an organization.' })
     expect(messages({ contact_id: '' })).toEqual({ contact_id: 'Choose a main contact.' })
   })
 
-  it('2.7 takes one of the six stages', () => {
+  it('TBL-9 takes one of the six stages', () => {
     for (const stage of ['new', 'qualified', 'proposal', 'negotiation', 'won', 'lost']) expect(messages({ stage })).toEqual({})
     expect(messages({ stage: 'hot' })).toEqual({ stage: 'Choose a stage.' })
   })
 
-  it('2.7 takes a value of whole dollars from 0 to 1,000,000,000', () => {
+  it('TBL-9 takes a value of whole dollars from 0 to 1,000,000,000', () => {
     expect(messages({ value: '' })).toEqual({ value: 'Enter a value of 0 or more.' })
     expect(messages({ value: '-1' })).toEqual({ value: 'Enter a value of 0 or more.' })
     expect(messages({ value: '0' })).toEqual({})
@@ -36,20 +36,20 @@ describe('deals/schema', () => {
     expect(messages({ value: 'lots' })).toEqual({ value: 'Enter a whole number of dollars.' })
   })
 
-  it('2.7 takes a probability of whole percent from 0 to 100', () => {
+  it('TBL-9 takes a probability of whole percent from 0 to 100', () => {
     for (const probability of ['0', '5', '100']) expect(messages({ probability })).toEqual({})
     for (const probability of ['', '-1', '101', '12.5', 'high']) {
       expect(messages({ probability })).toEqual({ probability: 'Enter a probability from 0 to 100.' })
     }
   })
 
-  it('2.7 takes a close date or none', () => {
+  it('TBL-9 takes a close date or none', () => {
     expect(messages({ close_date: '' })).toEqual({})
     expect(messages({ close_date: '2026-09-30' })).toEqual({})
     expect(messages({ close_date: '30/09/2026' })).toEqual({ close_date: 'Enter a valid date.' })
   })
 
-  it('1.2 sends numbers as numbers and a blank close date as nothing', () => {
+  it('TBL-9 sends numbers as numbers and a blank close date as nothing', () => {
     expect(toDealInput({ ...valid, stage: 'proposal', probability: '40', close_date: '' })).toEqual({
       name: 'Fleet tracking',
       organization_id: 3,

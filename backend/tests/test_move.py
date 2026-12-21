@@ -157,7 +157,7 @@ def test_rul7_a_move_out_of_won_undoes_nothing(client: TestClient):
 # --- Refusals ------------------------------------------------------------------------------------
 
 
-def test_a_move_to_an_unknown_stage_or_a_negative_index_is_refused_and_a_missing_deal_is_404(client: TestClient):
+def test_pip3_a_move_to_an_unknown_stage_or_a_negative_index_is_refused_and_a_missing_deal_is_404(client: TestClient):
     org, contact = setup(client)
     deal = make_deal(client, org["id"], contact["id"])
     assert problems(move(client, deal, "hot", 0)) == {"stage": "Choose a stage."}
@@ -166,7 +166,7 @@ def test_a_move_to_an_unknown_stage_or_a_negative_index_is_refused_and_a_missing
     assert client.get(f"/api/deals/{deal['id']}").json()["stage"] == "new"
 
 
-def test_a_failed_move_changes_nothing(client: TestClient):
+def test_pip7_a_failed_move_changes_nothing(client: TestClient):
     org, contact = setup(client)
     deal = make_deal(client, org["id"], contact["id"])
     before = client.get("/api/deals").json()
@@ -174,7 +174,7 @@ def test_a_failed_move_changes_nothing(client: TestClient):
     assert client.get("/api/deals").json() == before
 
 
-def test_the_sample_data_columns_stay_numbered_without_gaps_after_moves(seeded_client: TestClient):
+def test_pip1_the_sample_data_columns_stay_numbered_without_gaps_after_moves(seeded_client: TestClient):
     deals = seeded_client.get("/api/deals").json()
     proposal = next(d for d in deals if d["stage"] == "proposal")
     move(seeded_client, proposal, "negotiation", 2)

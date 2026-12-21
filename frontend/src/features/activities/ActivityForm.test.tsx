@@ -1,6 +1,9 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useState, type ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { metaQueryKey } from '../../api/meta'
 import { TEST_META, renderWithProviders } from '../../test/render'
 import { ActivityForm } from './ActivityForm'
 import type { TimelineEntry } from './api'
@@ -31,7 +34,44 @@ const localNow = () => {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
+/** As if the server's time had been read ten minutes ago, as on a page that sat open. */
+function ReadTenMinutesAgo({ children }: { children: ReactNode }) {
+  const client = useQueryClient()
+  useState(() => client.setQueryData(metaQueryKey, TEST_META, { updatedAt: Date.now() - 10 * 60_000 }))
+  return children
+}
+
 describe('ActivityForm', () => {
+  it('DET-7 accepts a time that has passed since the server’s time was read, and still refuses a later one', async () => {
+    const sent = stubApi((call) => (call.method === 'PATCH' ? new Response('{}', { status: 200 }) : undefined))
+    const user = userEvent.setup()
+    const entry: TimelineEntry = {
+      id: 3, kind: 'call', description: 'First call', occurred_at: new Date(2026, 5, 10, 14, 5).toISOString(), follow_up_date: null,
+      follow_up_done: false, contact_id: 7, deal_id: null, deal_name: null, from_stage: null, to_stage: null, editable: true,
+    }
+    renderWithProviders(
+      <ReadTenMinutesAgo>
+        <ActivityForm open onOpenChange={() => {}} entry={entry} />
+      </ReadTenMinutesAgo>,
+    )
+    const minutesAfterReading = (minutes: number) => {
+      const date = new Date(new Date(TEST_META.now).getTime() + minutes * 60_000)
+      const pad = (n: number) => String(n).padStart(2, '0')
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+    }
+
+    await user.clear(field('When'))
+    await user.type(field('When'), minutesAfterReading(15))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText("Choose a time that isn't in the future.")).toBeVisible()
+    expect(sent).toHaveLength(0)
+
+    await user.clear(field('When'))
+    await user.type(field('When'), minutesAfterReading(5))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(sent).toHaveLength(1))
+  })
+
   it('DET-5 asks for type, description, when and an optional follow-up date', () => {
     stubApi()
     renderWithProviders(<ActivityForm open onOpenChange={() => {}} about={{ type: 'contact', id: 7 }} />)
@@ -41,13 +81,13 @@ describe('ActivityForm', () => {
     expect(field('Follow-up date')).toHaveValue('')
   })
 
-  it('call 4 starts the time as the server’s now, not the computer’s clock', () => {
+  it('DET-5 starts the time as the server’s now, not the computer’s clock', () => {
     stubApi()
     renderWithProviders(<ActivityForm open onOpenChange={() => {}} about={{ type: 'deal', id: 5 }} />)
     expect(field('When')).toHaveValue(localNow())
   })
 
-  it('2.7 refuses a time in the future next to its field, and sends nothing', async () => {
+  it('DET-5 refuses a time in the future next to its field, and sends nothing', async () => {
     const sent = stubApi()
     const user = userEvent.setup()
     renderWithProviders(<ActivityForm open onOpenChange={() => {}} about={{ type: 'contact', id: 7 }} />)
@@ -62,7 +102,7 @@ describe('ActivityForm', () => {
     expect(sent).toHaveLength(0)
   })
 
-  it('2.7 asks for a description', async () => {
+  it('DET-5 asks for a description', async () => {
     const sent = stubApi()
     const user = userEvent.setup()
     renderWithProviders(<ActivityForm open onOpenChange={() => {}} about={{ type: 'contact', id: 7 }} />)
@@ -107,7 +147,7 @@ describe('ActivityForm', () => {
     expect(sent[0].body).toEqual({ kind: 'call', description: 'Second call', follow_up_date: '2026-06-20' })
   })
 
-  it('2.7 shows a refusal from the server next to its field', async () => {
+  it('DET-5 shows a refusal from the server next to its field', async () => {
     stubApi(
       () =>
         new Response(JSON.stringify({ detail: [{ type: 'value_error', loc: ['body', 'occurred_at'], msg: "Choose a time that isn't in the future." }] }), {

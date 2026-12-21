@@ -29,7 +29,7 @@ def test_rul6_the_usual_probabilities():
     }
 
 
-def test_the_stages_run_in_pipeline_order_and_only_won_and_lost_are_closed():
+def test_pip1_the_stages_run_in_pipeline_order_and_only_won_and_lost_are_closed():
     assert stages.STAGE_KEYS == ("new", "qualified", "proposal", "negotiation", "won", "lost")
     assert stages.OPEN_STAGE_KEYS == ("new", "qualified", "proposal", "negotiation")
     assert stages.CLOSED_STAGE_KEYS == ("won", "lost")

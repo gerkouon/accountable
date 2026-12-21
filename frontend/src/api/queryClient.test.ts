@@ -9,7 +9,7 @@ function watch(client: ReturnType<typeof createQueryClient>, queryKey: unknown[]
 }
 
 describe('api/queryClient', () => {
-  it('2.5 a successful change refreshes every query on screen', async () => {
+  it('DSH-8 a successful change refreshes every query on screen', async () => {
     const client = createQueryClient()
     const list = watch(client, ['things'])
     const detail = watch(client, ['things', 1])

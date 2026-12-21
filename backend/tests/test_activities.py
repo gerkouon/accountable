@@ -40,7 +40,7 @@ def logged(client: TestClient, about: str, record_id: int, **fields) -> dict:
 # --- Logging -------------------------------------------------------------------------------------
 
 
-def test_12_a_note_a_call_and_an_email_can_be_logged_on_a_contact(client: TestClient):
+def test_det5_a_note_a_call_and_an_email_can_be_logged_on_a_contact(client: TestClient):
     _, contact = setup(client)
     for kind in ("note", "call", "email"):
         entry = logged(client, "contacts", contact["id"], kind=kind, description=f"A {kind}")
@@ -50,7 +50,7 @@ def test_12_a_note_a_call_and_an_email_can_be_logged_on_a_contact(client: TestCl
         assert entry["from_stage"] is None and entry["to_stage"] is None
 
 
-def test_12_an_activity_can_be_logged_on_a_deal_and_names_it(client: TestClient):
+def test_det5_an_activity_can_be_logged_on_a_deal_and_names_it(client: TestClient):
     org, contact = setup(client)
     deal = make_deal(client, org["id"], contact["id"])
     entry = logged(client, "deals", deal["id"], kind="email", description="Sent the revised quote")
@@ -58,7 +58,7 @@ def test_12_an_activity_can_be_logged_on_a_deal_and_names_it(client: TestClient)
     assert entry["editable"] is True
 
 
-def test_12_when_starts_as_now_and_a_time_in_the_past_is_kept(client: TestClient):
+def test_det5_when_starts_as_now_and_a_time_in_the_past_is_kept(client: TestClient):
     _, contact = setup(client)
     before = now_of(client)
     saved = logged(client, "contacts", contact["id"])["occurred_at"]
@@ -70,7 +70,7 @@ def test_12_when_starts_as_now_and_a_time_in_the_past_is_kept(client: TestClient
     assert offset["occurred_at"] == "2026-06-02T10:00:00Z"
 
 
-def test_call4_a_time_in_the_future_is_refused_and_the_present_is_allowed(client: TestClient):
+def test_det5_a_time_in_the_future_is_refused_and_the_present_is_allowed(client: TestClient):
     org, contact = setup(client)
     deal = make_deal(client, org["id"], contact["id"])
     started = now_of(client)
@@ -97,12 +97,12 @@ def test_call4_a_time_in_the_future_is_refused_and_the_present_is_allowed(client
     assert client.get(f"/api/deals/{deal['id']}/timeline").json() == []
 
 
-def test_call4_a_time_that_is_not_a_time_is_refused(client: TestClient):
+def test_det5_a_time_that_is_not_a_time_is_refused(client: TestClient):
     _, contact = setup(client)
     assert problems(log(client, "contacts", contact["id"], occurred_at="yesterday")) == {"occurred_at": "Choose a valid time."}
 
 
-def test_12_each_field_gives_its_message(client: TestClient):
+def test_det5_each_field_gives_its_message(client: TestClient):
     _, contact = setup(client)
     assert problems(log(client, "contacts", contact["id"], description="   ")) == {"description": "Enter a description."}
     assert problems(log(client, "contacts", contact["id"], description="a" * 2001)) == {"description": "Description can be up to 2,000 characters."}
@@ -116,12 +116,12 @@ def test_12_each_field_gives_its_message(client: TestClient):
     }
 
 
-def test_12_the_description_is_trimmed(client: TestClient):
+def test_det5_the_description_is_trimmed(client: TestClient):
     _, contact = setup(client)
     assert logged(client, "contacts", contact["id"], description="  Called back  ")["description"] == "Called back"
 
 
-def test_12_an_activity_is_about_one_record_and_the_body_cannot_name_another(client: TestClient, engine: Engine):
+def test_det5_an_activity_is_about_one_record_and_the_body_cannot_name_another(client: TestClient, engine: Engine):
     org, contact = setup(client)
     deal = make_deal(client, org["id"], contact["id"])
     # Through the API the address names the one record, and a body that names another is refused.
@@ -138,7 +138,7 @@ def test_12_an_activity_is_about_one_record_and_the_body_cannot_name_another(cli
     assert entries(engine, kind="note") == []
 
 
-def test_12_a_missing_contact_or_deal_answers_404(client: TestClient):
+def test_qua6_a_missing_contact_or_deal_answers_404(client: TestClient):
     assert log(client, "contacts", 9999).status_code == 404
     assert log(client, "deals", 9999).status_code == 404
     assert log(client, "deals", 9999).json() == {"detail": "Deal not found"}
@@ -147,7 +147,7 @@ def test_12_a_missing_contact_or_deal_answers_404(client: TestClient):
 # --- Follow-ups and done (DET-8) -------------------------------------------------------------------
 
 
-def test_12_a_follow_up_date_can_be_in_the_past_which_makes_it_overdue(client: TestClient):
+def test_dsh6_a_follow_up_date_can_be_in_the_past_which_makes_it_overdue(client: TestClient):
     _, contact = setup(client)
     entry = logged(client, "contacts", contact["id"], follow_up_date="2026-06-01")
     assert entry["follow_up_date"] == "2026-06-01" and entry["follow_up_done"] is False
@@ -163,7 +163,7 @@ def test_det8_done_is_set_and_unset_on_an_activity_with_a_follow_up(client: Test
     assert undone["follow_up_done"] is False
 
 
-def test_12_done_needs_a_follow_up_date(client: TestClient):
+def test_det8_done_needs_a_follow_up_date(client: TestClient):
     _, contact = setup(client)
     entry = logged(client, "contacts", contact["id"])
     refused = client.patch(f"/api/activities/{entry['id']}", json={"follow_up_done": True})
@@ -177,7 +177,7 @@ def test_12_done_needs_a_follow_up_date(client: TestClient):
     assert client.get(f"/api/contacts/{contact['id']}/timeline").json()[0]["follow_up_date"] == "2026-06-20"
 
 
-def test_12_clearing_the_follow_up_date_clears_done(client: TestClient):
+def test_det8_clearing_the_follow_up_date_clears_done(client: TestClient):
     _, contact = setup(client)
     entry = logged(client, "contacts", contact["id"], follow_up_date="2026-06-20")
     client.patch(f"/api/activities/{entry['id']}", json={"follow_up_done": True})
@@ -188,7 +188,7 @@ def test_12_clearing_the_follow_up_date_clears_done(client: TestClient):
     assert again["follow_up_date"] == "2026-07-01" and again["follow_up_done"] is False
 
 
-def test_12_changing_the_follow_up_date_keeps_done(client: TestClient):
+def test_det8_changing_the_follow_up_date_keeps_done(client: TestClient):
     _, contact = setup(client)
     entry = logged(client, "contacts", contact["id"], follow_up_date="2026-06-20")
     client.patch(f"/api/activities/{entry['id']}", json={"follow_up_done": True})
@@ -257,7 +257,7 @@ def test_rul4_the_entries_the_app_wrote_cannot_be_edited_or_deleted(client: Test
     assert entries(engine) == before
 
 
-def test_12_a_missing_activity_answers_404(client: TestClient):
+def test_qua6_a_missing_activity_answers_404(client: TestClient):
     for response in (client.patch("/api/activities/9999", json={"description": "x"}), client.delete("/api/activities/9999")):
         assert response.status_code == 404 and response.json() == {"detail": "Activity not found"}
 
@@ -276,7 +276,7 @@ def test_rul2_and_rul3_a_deleted_deal_or_contact_takes_its_logged_activities_wit
         assert conn.execute(select(tables.activities.c.id)).all() == []
 
 
-def test_the_seeded_follow_ups_include_dated_ones_in_the_past_and_the_future(seeded_client: TestClient, engine: Engine):
+def test_seed5_the_seeded_follow_ups_include_dated_ones_in_the_past_and_the_future(seeded_client: TestClient, engine: Engine):
     with engine.connect() as conn:
         dates = [row.follow_up_date for row in conn.execute(select(tables.activities.c.follow_up_date).where(tables.activities.c.follow_up_date.is_not(None)))]
     assert any(str(day) < TODAY for day in dates) and any(str(day) > TODAY for day in dates)

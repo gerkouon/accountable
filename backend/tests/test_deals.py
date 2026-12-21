@@ -54,7 +54,7 @@ def status_of(client: TestClient, contact_id: int) -> str:
 # --- 1.2: create, read, edit, delete -------------------------------------------------------------
 
 
-def test_12_create_read_edit_and_delete(client: TestClient):
+def test_tbl9_create_read_edit_and_delete(client: TestClient):
     org, contact = setup(client)
     created = make_deal(client, org["id"], contact["id"], close_date="2026-09-30")
     assert created["name"] == "Fleet tracking" and created["stage"] == "new" and created["value"] == 48000
@@ -75,7 +75,7 @@ def test_12_create_read_edit_and_delete(client: TestClient):
     assert client.get("/api/deals").json() == []
 
 
-def test_12_the_list_is_ordered_by_close_date_with_no_date_last(client: TestClient):
+def test_tbl3_the_list_is_ordered_by_close_date_with_no_date_last(client: TestClient):
     org, contact = setup(client)
     make_deal(client, org["id"], contact["id"], name="Later", close_date="2026-12-01")
     make_deal(client, org["id"], contact["id"], name="Undated")
@@ -83,7 +83,7 @@ def test_12_the_list_is_ordered_by_close_date_with_no_date_last(client: TestClie
     assert [d["name"] for d in client.get("/api/deals").json()] == ["Sooner", "Later", "Undated"]
 
 
-def test_12_each_field_gives_its_message(client: TestClient):
+def test_tbl9_each_field_gives_its_message(client: TestClient):
     org, contact = setup(client)
     body = {"name": "Deal", "organization_id": org["id"], "contact_id": contact["id"], "value": 100}
     assert problems(client.post("/api/deals", json={**body, "name": "  "})) == {"name": "Enter a name."}
@@ -101,7 +101,7 @@ def test_12_each_field_gives_its_message(client: TestClient):
     assert client.post("/api/deals", json={**body, "probability": 100}).status_code == 201
 
 
-def test_12_the_required_links_and_value_must_be_given(client: TestClient):
+def test_tbl9_the_required_links_and_value_must_be_given(client: TestClient):
     org, contact = setup(client)
     assert problems(client.post("/api/deals", json={"name": "Deal"})) == {
         "organization_id": "Choose an organization.",
@@ -112,7 +112,7 @@ def test_12_the_required_links_and_value_must_be_given(client: TestClient):
     assert problems(client.post("/api/deals", json=body)) == {"organization_id": "Choose an organization."}
 
 
-def test_12_the_main_contact_must_work_at_the_deals_organization(client: TestClient):
+def test_rul9_the_main_contact_must_work_at_the_deals_organization(client: TestClient):
     org, contact = setup(client)
     other = make_org(client, "Other Co")
     stranger = make_contact(client, other["id"], "Stranger")
@@ -122,7 +122,7 @@ def test_12_the_main_contact_must_work_at_the_deals_organization(client: TestCli
     assert problems(client.post("/api/deals", json={**body, "contact_id": 9999})) == expected
 
 
-def test_12_missing_deals_answer_404_with_a_plain_detail(client: TestClient):
+def test_qua6_missing_deals_answer_404_with_a_plain_detail(client: TestClient):
     for response in (
         client.get("/api/deals/9999"),
         client.patch("/api/deals/9999", json={"name": "x"}),
@@ -132,7 +132,7 @@ def test_12_missing_deals_answer_404_with_a_plain_detail(client: TestClient):
         assert response.status_code == 404 and response.json() == {"detail": "Deal not found"}
 
 
-def test_12_a_probability_set_by_hand_is_kept_and_cannot_be_cleared(client: TestClient):
+def test_rul6_a_probability_set_by_hand_is_kept_and_cannot_be_cleared(client: TestClient):
     org, contact = setup(client)
     deal = make_deal(client, org["id"], contact["id"], stage="proposal", probability=55)
     assert deal["probability"] == 55
@@ -182,7 +182,7 @@ def test_rul6_values_sent_with_a_create_are_kept(client: TestClient):
     assert deal["probability"] == 90 and deal["close_date"] == "2026-05-20"
 
 
-def test_call5_a_blank_close_date_at_won_becomes_today(client: TestClient):
+def test_rul6_a_blank_close_date_at_won_becomes_today(client: TestClient):
     org, contact = setup(client)
     for blank in (None, ""):
         deal = make_deal(client, org["id"], contact["id"], stage="won", close_date=blank)
@@ -242,7 +242,7 @@ def test_rul6_an_edit_to_won_sets_the_date_and_makes_the_customer(client: TestCl
     assert len(entries(client.app.state.engine, contact_id=contact["id"], kind="became_customer")) == 1
 
 
-def test_call5_a_blank_close_date_at_won_or_lost_becomes_today_on_edit_too(client: TestClient):
+def test_rul6_a_blank_close_date_at_won_or_lost_becomes_today_on_edit_too(client: TestClient):
     org, contact = setup(client)
     won = make_deal(client, org["id"], contact["id"], stage="won", close_date="2026-05-20")
     # Same stage, date cleared: it can't be left blank.
@@ -371,7 +371,7 @@ def test_rul2_deleting_a_deal_leaves_its_column_numbered_without_gaps(client: Te
 # --- Where the new deal lands (call 6) -----------------------------------------------------------
 
 
-def test_call6_a_new_deal_lands_at_the_top_of_its_column_and_an_edit_to_the_stage_does_too(client: TestClient):
+def test_pip1_a_new_deal_lands_at_the_top_of_its_column_and_an_edit_to_the_stage_does_too(client: TestClient):
     org, contact = setup(client)
     first = make_deal(client, org["id"], contact["id"], name="First")
     make_deal(client, org["id"], contact["id"], name="Second")
@@ -391,7 +391,7 @@ def test_call6_a_new_deal_lands_at_the_top_of_its_column_and_an_edit_to_the_stag
 # --- The stage has one writer --------------------------------------------------------------------
 
 
-def test_an_edit_to_won_on_a_sample_deal_ends_the_same_way_a_move_does(seeded_client: TestClient):
+def test_rul6_an_edit_to_won_on_a_sample_deal_ends_the_same_way_a_move_does(seeded_client: TestClient):
     deal = next(d for d in seeded_client.get("/api/deals").json() if d["stage"] == "proposal")
     edited = seeded_client.patch(f"/api/deals/{deal['id']}", json={"stage": "won"}).json()
     assert edited["probability"] == 100 and edited["close_date"] == TODAY

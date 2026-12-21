@@ -233,7 +233,7 @@ test('RUL-5 and RUL-6 moving a deal to Won in its edit form shows on the deal, o
   await expect(entries(page).filter({ hasText: 'Became a customer when Timeline deal was won' })).toHaveCount(1)
 })
 
-test('2.7 a contact with nothing logged shows the empty message', async ({ page, request }) => {
+test('QUA-6 a contact with nothing logged shows the empty message', async ({ page, request }) => {
   const marcus = await contactNamed(request, 'Marcus Boyd')
   expect(await timelineOf(request, 'contacts', marcus.id)).toEqual([])
   await page.goto(`/contacts/${marcus.id}`)
@@ -242,7 +242,7 @@ test('2.7 a contact with nothing logged shows the empty message', async ({ page,
   await expect(timeline(page).getByRole('button', { name: 'Log activity' })).toBeVisible()
 })
 
-test('call 4 a time in the future is refused in the form, and nothing is saved', async ({ page, request }) => {
+test('DET-5 a time in the future is refused in the form, and nothing is saved', async ({ page, request }) => {
   const marcus = await contactNamed(request, 'Marcus Boyd')
   await page.goto(`/contacts/${marcus.id}`)
   await timeline(page).getByRole('button', { name: 'Log activity' }).click()
@@ -262,7 +262,7 @@ test('call 4 a time in the future is refused in the form, and nothing is saved',
   await expect(entries(page).first()).toContainText('15 Jun 2026, 00:01')
 })
 
-test('2.7 the description is required', async ({ page, request }) => {
+test('DET-5 the description is required', async ({ page, request }) => {
   const marcus = await contactNamed(request, 'Marcus Boyd')
   await page.goto(`/contacts/${marcus.id}`)
   await timeline(page).getByRole('button', { name: 'Log activity' }).click()

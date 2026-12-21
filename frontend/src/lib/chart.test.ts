@@ -2,18 +2,18 @@ import { describe, expect, it } from 'vitest'
 import { labelAt, labelPlace, labelledPoints, niceTicks } from './chart'
 
 describe('niceTicks', () => {
-  it('covers the largest value with round steps', () => {
+  it('DSH-3 covers the largest value with round steps', () => {
     expect(niceTicks(132_700, 3)).toEqual({ max: 150_000, values: [0, 50_000, 100_000, 150_000] })
     expect(niceTicks(3, 3, true)).toEqual({ max: 3, values: [0, 1, 2, 3] })
   })
 
-  it('never puts a gridline between whole deals', () => {
+  it('DSH-3 never puts a gridline between whole deals', () => {
     expect(niceTicks(1, 3, true).values).toEqual([0, 1])
     expect(niceTicks(2, 3, true).values).toEqual([0, 1, 2])
     expect(niceTicks(7, 3, true).values.every(Number.isInteger)).toBe(true)
   })
 
-  it('still gives a scale when everything is zero', () => {
+  it('DSH-3 still gives a scale when everything is zero', () => {
     expect(niceTicks(0, 3, true).values[0]).toBe(0)
   })
 })
@@ -46,7 +46,7 @@ describe('labelPlace (DSH-3: labels never sit on the line)', () => {
 })
 
 describe('labelAt', () => {
-  it('anchors the text so it extends away from the line', () => {
+  it('DSH-3 anchors the text so it extends away from the line', () => {
     expect(labelAt(100, 100, 'up')).toEqual({ x: 100, y: 84, anchor: 'middle' })
     expect(labelAt(100, 100, 'down')).toEqual({ x: 100, y: 126, anchor: 'middle' })
     expect(labelAt(100, 100, 'upleft').anchor).toBe('end')
@@ -55,17 +55,17 @@ describe('labelAt', () => {
 })
 
 describe('labelledPoints (spec 2.6)', () => {
-  it('labels every point up to six months', () => {
+  it('DSH-3 labels every point up to six months', () => {
     expect([...labelledPoints([1, 2, 3, 4, 5, 6])]).toEqual([0, 1, 2, 3, 4, 5])
     expect([...labelledPoints([1, 2, 3])]).toEqual([0, 1, 2])
   })
 
-  it('labels only the highest and the latest with twelve months', () => {
+  it('DSH-3 labels only the highest and the latest with twelve months', () => {
     const values = [1, 2, 9, 3, 4, 5, 6, 7, 8, 2, 3, 4]
     expect([...labelledPoints(values)].sort((a, b) => a - b)).toEqual([2, 11])
   })
 
-  it('labels once when the latest is also the highest', () => {
+  it('DSH-3 labels once when the latest is also the highest', () => {
     const values = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     expect([...labelledPoints(values)]).toEqual([11])
   })

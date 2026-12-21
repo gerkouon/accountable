@@ -108,7 +108,7 @@ describe('Timeline', () => {
     expect(screen.queryByRole('checkbox')).toBeNull()
   })
 
-  it('2.7 an empty timeline says so', () => {
+  it('QUA-6 an empty timeline says so', () => {
     show({ entries: [] })
     expect(screen.getByText('Nothing logged yet.')).toBeVisible()
     expect(screen.getByText('Log a note, call or email.')).toBeVisible()

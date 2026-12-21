@@ -19,17 +19,17 @@ import {
 } from './format'
 
 describe('lib/format: money and numbers', () => {
-  it('2.5 writes money with its currency', () => {
+  it('DSH-2 writes money with its currency', () => {
     expect(formatMoney(48000)).toBe('USD 48,000')
     expect(formatMoney(0)).toBe('USD 0')
   })
 
-  it('2.5 writes large values with separators and no decimals', () => {
+  it('PIP-5 writes large values with separators and no decimals', () => {
     expect(formatMoney(1234567)).toBe('USD 1,234,567')
     expect(formatMoney(36500)).toBe('USD 36,500')
   })
 
-  it('2.5 shortens axis numbers', () => {
+  it('DSH-3 shortens axis numbers', () => {
     expect(formatCompact(0)).toBe('0')
     expect(formatCompact(500)).toBe('500')
     expect(formatCompact(1500)).toBe('1.5K')
@@ -40,17 +40,17 @@ describe('lib/format: money and numbers', () => {
 })
 
 describe('lib/format: dates and times', () => {
-  it('2.5 writes dates as 15 Jun 2026, never 06/15/26', () => {
+  it('DET-6 writes dates as 15 Jun 2026, never 06/15/26', () => {
     expect(formatDate('2026-06-15')).toBe('15 Jun 2026')
     expect(formatDate('2026-01-02')).toBe('2 Jan 2026')
   })
 
-  it('2.5 writes the long date and the short day', () => {
+  it('DSH-6 writes the long date and the short day', () => {
     expect(formatLongDate('2026-06-15')).toBe('Monday 15 June 2026')
     expect(formatDayMonth('2026-12-22')).toBe('Tue 22 Dec')
   })
 
-  it('2.5 writes times on a 24-hour clock', () => {
+  it('DET-6 writes times on a 24-hour clock', () => {
     // Built from local parts, so the test gives the same answer in every time zone.
     expect(formatTime(new Date(2026, 5, 15, 9, 5).toISOString())).toBe('09:05')
     expect(formatTime(new Date(2026, 5, 15, 17, 30).toISOString())).toBe('17:30')
@@ -59,14 +59,14 @@ describe('lib/format: dates and times', () => {
 })
 
 describe('lib/format: counts', () => {
-  it('2.5 uses the singular for one and the plural otherwise', () => {
+  it('TBL-1 uses the singular for one and the plural otherwise', () => {
     expect(plural(1, 'contact')).toBe('1 contact')
     expect(plural(0, 'contact')).toBe('0 contacts')
     expect(plural(24, 'organization')).toBe('24 organizations')
     expect(plural(2, 'activity', 'activities')).toBe('2 activities')
   })
 
-  it('2.5 joins a list with commas and "and"', () => {
+  it('RUL-1 joins a list with commas and "and"', () => {
     expect(joinList([])).toBe('')
     expect(joinList(['a'])).toBe('a')
     expect(joinList(['a', 'b'])).toBe('a and b')
@@ -105,12 +105,12 @@ describe('lib/format: follow-up due labels', () => {
 })
 
 describe('lib/format: websites', () => {
-  it('1.2 links a bare address with https', () => {
+  it('DET-1 links a bare address with https', () => {
     expect(websiteHref('example.com')).toBe('https://example.com')
     expect(websiteHref('http://example.com/a')).toBe('http://example.com/a')
   })
 
-  it('1.2 shows an address without the scheme or a trailing slash', () => {
+  it('DET-1 shows an address without the scheme or a trailing slash', () => {
     expect(websiteLabel('https://example.com/')).toBe('example.com')
     expect(websiteLabel('example.com/team')).toBe('example.com/team')
   })
