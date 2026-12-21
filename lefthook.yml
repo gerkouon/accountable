@@ -18,6 +18,8 @@ pre-commit:
         jobs:
           - name: ESLint
             run: npm run lint --workspace frontend
+          - name: ESLint (e2e)
+            run: npm run lint:e2e
           - name: ruff check
             run: uv run ruff check backend
           - name: tsc

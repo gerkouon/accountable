@@ -12,6 +12,7 @@ const unitTests = [
 runAll([
   ['Prettier', 'npm run format:check --workspace frontend'],
   ['ESLint', 'npm run lint --workspace frontend'],
+  ['ESLint (e2e)', 'npm run lint:e2e'],
   ['ruff format', 'uv run ruff format --check backend'],
   ['ruff check', 'uv run ruff check backend'],
   ['tsc', 'npm run typecheck --workspace frontend'],

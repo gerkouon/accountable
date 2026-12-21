@@ -256,7 +256,7 @@ test('DET-4 the record page shows the organization, its contacts and its deals',
 test('DET-4 deleting from the record page returns to the table', async ({ page }) => {
   await page.goto('/organizations')
   await page.getByRole('link', { name: 'Ironwood Builders' }).click()
-  await page.getByRole('button', { name: 'Delete' }).click()
+  await page.getByRole('button', { name: 'Delete', exact: true }).click()
   await page.getByRole('dialog', { name: 'Delete Ironwood Builders?' }).getByRole('button', { name: 'Delete' }).click()
 
   await expect(page).toHaveURL(/\/organizations$/)

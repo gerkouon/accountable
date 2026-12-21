@@ -46,6 +46,7 @@ Builds `intent.md` as described in `docs/spec.md` (THM-1 to THM-4 and section 2.
 | `components/Toaster.tsx`, `components/IconButton.tsx`, `features/dashboard/ChartTooltip.tsx` | `midnight` fill |
 | `components/FormDialog.tsx`, `components/ConfirmDelete.tsx` | `backdrop` |
 | `components/ProbabilityRing.tsx` | `divider` and `ink` in place of color values |
+| `features/contacts/StatusFilter.tsx` | The count takes its strength from a token, a little stronger in dark mode |
 | `features/deals/stages.ts`, `features/contacts/status.ts` | Color values become `var(--color-…)`. Negotiation uses its own tokens |
 | `features/activities/DueChip.tsx`, `features/deals/LateChip.tsx` | Color values become tokens |
 | `features/activities/EntryIcon.tsx`, `DoneCheckbox.tsx` | `midnight` on the Sea Green fill |

@@ -65,7 +65,7 @@ test('RUL-3 the dialog for a main contact names the deals, and has no delete but
 test('RUL-3 the same dialog opens from the contact page', async ({ page }) => {
   await page.goto('/contacts')
   await page.getByRole('link', { name: 'Sam Lee' }).click()
-  await page.getByRole('button', { name: 'Delete' }).click()
+  await page.getByRole('button', { name: 'Delete', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Delete Sam Lee?' })
   await expect(dialog).toContainText('is the main contact on 2 deals: Fleet tracking, Office fit-out')
   await expect(dialog.getByRole('button', { name: 'Delete' })).toHaveCount(0)

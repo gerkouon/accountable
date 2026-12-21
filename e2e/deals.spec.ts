@@ -376,7 +376,7 @@ test('DET-4 deleting from the deal page returns to the table', async ({ page, re
   const deals = await getJson<Deal[]>(request, '/deals')
   const deal = deals.find((item) => item.name === 'Office fit-out')!
   await page.goto(`/deals/${deal.id}`)
-  await page.getByRole('button', { name: 'Delete' }).click()
+  await page.getByRole('button', { name: 'Delete', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Delete Office fit-out?' })
   await dialog.getByRole('button', { name: 'Delete' }).click()
 

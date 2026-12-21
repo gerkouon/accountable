@@ -9,7 +9,9 @@ A toggle at the bottom of the rail switches between light and dark, and the brow
 - **Colors:** every color is a token in `styles/index.css`, with the dark values in one block. `lib/theme.ts` and a small script in `index.html` apply the mode. `styles/tokens.test.ts` checks dark contrast and that no component has a color of its own.
 - **Light mode is unchanged** apart from the toggle. Pictures of every screen, two sizes, a form dialog, a delete dialog, a toast, chart tooltips and a hovered and a dragged card were taken before the work. They matched pixel for pixel afterwards with the rail masked (one level of 255 was allowed for shadow noise). The temporary spec and its pictures are not kept.
 - **Found by the tests and the look by eye, and fixed:** the count beside the chosen status was too faint on Sea Mist, and the chart library drew a bright edge behind a hovered bar.
-- **Last full run:** `npm run check` passed. pytest 223 (99% coverage), Vitest 364 (statements 99%, branches 95%, functions 99%, lines 100%), Playwright 165.
+- **Seen once each in review, still open:** the danger button's hover color in `styles/index.css` repeats a hex value instead of using its token, and some checks in `e2e/dark-mode.spec.ts` depend on page structure and library class names, against `docs/STANDARDS.md`.
+- **Improving the harness, after the review:** `RUL-3` from the contact page failed now and then, because `Delete` also matched the row buttons of the table before it. The MVP build had the same fault with `Edit`. A lint rule on `e2e/` now catches it, and the four places it found are fixed. `AGENTS.md` now says to keep `plan.md` in step with the build (missed in the MVP and here), and to leave commits and pushes to the person.
+- **Last full run:** `npm run check` passed every step. Playwright 165; Vitest coverage: statements 99%, branches 95%, functions 99%, lines 100%.
 - **Seen once each, both passed on a rerun:** `TBL-4` on the contacts table lost its sort after a reload (15 of 15 passed when repeated), and one scan hit `net::ERR_NETWORK_CHANGED` before any change was made.
 
 ## Docs reorganized for future changes
@@ -24,7 +26,7 @@ A toggle at the bottom of the rail switches between light and dark, and the brow
 
 - **Hooks:** a lefthook pre-commit hook (`lefthook.yml`) and two Claude Code hooks (`scripts/protect-env.mjs` and `scripts/check-on-stop.mjs`, registered in `.claude/settings.json`): one blocks edits to `.env`, one runs `check:quick` at the end of a turn and sends a failure back once. The `.env` block reads shell commands by pattern, so it can't see a script that writes the file, and it can refuse a command that only quotes such a write.
 - **CI:** `.github/workflows/ci.yml` runs gitleaks and then `npm run check` on every push, and uploads the Playwright report when it fails. It passed on GitHub, on the fork, at commit `63f7767`.
-- **Improving the harness:** `docs/IMPROVE.md` says how, and `AGENTS.md` says to follow it at Deploy, after the review fixes and before the merge. It has not been run yet.
+- **Improving the harness:** `docs/IMPROVE.md` says how, and `AGENTS.md` says to follow it at Deploy, after the review fixes and before the merge.
 - **Last full run:** every step passed. pytest 223 (99% coverage), Vitest 350 (statements 99%, branches 95%, functions 99%, lines 100%), Playwright 142.
 - **Fixed:** the whole code base is formatted. `DealForm` and the seed's activity writer were over the complexity limit and are split. Forms and the timeline no longer set state inside an effect. A pipeline card is a `div` with the button role it already had. 49 type errors in the backend are gone.
 - **A test that was already failing:** `TBL-4` on the organizations table failed on the commit before this change too. It clicked a heading twice, and the second click could land before the table had redrawn. It now waits for the first sort to show.

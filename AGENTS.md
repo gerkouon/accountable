@@ -16,6 +16,8 @@ Update `docs/STATUS.md` when you finish a piece of work
 - Each change has a folder, `docs/changes/<branch name>/`, with its `intent.md` (what and why) and `plan.md` (how).
 - Read only the folder of the change you are working on. Leave the other folders alone.
 - When a change alters what the product does or how it is built, update `docs/spec.md` as part of it.
+- When the build departs from `plan.md`, update the plan to match, in the same change.
+- The person makes the commits and pushes. Leave your changes uncommitted unless they ask you to commit or push.
 - At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md`.
 
 ## Checks

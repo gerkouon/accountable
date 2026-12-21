@@ -12,6 +12,7 @@
     "dev:api": "uv run uvicorn --factory app.main:create_app --host 127.0.0.1 --port 8000 --reload --reload-dir backend",
     "dev:web": "npm run dev --workspace frontend",
     "seed": "uv run python -m app.seed",
+    "lint:e2e": "eslint e2e --max-warnings 0",
     "check": "node scripts/check.mjs",
     "check:quick": "node scripts/check.mjs --quick",
     "format": "npm run format --workspace frontend && uv run ruff format backend",

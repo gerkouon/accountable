@@ -236,7 +236,7 @@ test('DET-4 deleting from the contact page returns to the table', async ({ page,
 
   await page.goto('/contacts')
   await page.getByRole('link', { name: 'Delete Me' }).click()
-  await page.getByRole('button', { name: 'Delete' }).click()
+  await page.getByRole('button', { name: 'Delete', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Delete Delete Me?' })
   await expect(dialog).toContainText("This can't be undone.")
   await dialog.getByRole('button', { name: 'Delete' }).click()
