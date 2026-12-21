@@ -6,7 +6,14 @@ import type { FollowUp } from './api'
 import { FollowUps } from './FollowUps'
 
 const item = (id: number, description: string): FollowUp => ({
-  id, description, kind: 'call', follow_up_date: '2026-06-16', contact_id: 7, deal_id: null, subject: 'Sam Lee', organization: 'Acme Ltd',
+  id,
+  description,
+  kind: 'call',
+  follow_up_date: '2026-06-16',
+  contact_id: 7,
+  deal_id: null,
+  subject: 'Sam Lee',
+  organization: 'Acme Ltd',
 })
 
 /** Holds every save until the test answers it, so two can be on their way at once. */

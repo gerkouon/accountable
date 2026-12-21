@@ -21,7 +21,9 @@ from app.tables import contacts, deals, organizations
 
 def _counted():
     contact_counts = (
-        select(contacts.c.organization_id, func.count().label("n")).group_by(contacts.c.organization_id).subquery()
+        select(contacts.c.organization_id, func.count().label("n"))
+        .group_by(contacts.c.organization_id)
+        .subquery()
     )
     open_deal_counts = (
         select(deals.c.organization_id, func.count().label("n"))
@@ -55,14 +57,27 @@ def get_organization(conn: Connection, organization_id: int) -> dict[str, Any]:
 def get_detail(conn: Connection, organization_id: int) -> dict[str, Any]:
     result = get_organization(conn, organization_id)
     contact_rows = conn.execute(
-        select(contacts.c.id, contacts.c.name, contacts.c.job_title, contacts.c.email, contacts.c.phone, contacts.c.status)
+        select(
+            contacts.c.id,
+            contacts.c.name,
+            contacts.c.job_title,
+            contacts.c.email,
+            contacts.c.phone,
+            contacts.c.status,
+        )
         .where(contacts.c.organization_id == organization_id)
         .order_by(func.lower(contacts.c.name), contacts.c.id)
     )
     deal_rows = conn.execute(
         select(
-            deals.c.id, deals.c.name, deals.c.stage, deals.c.value, deals.c.probability, deals.c.close_date,
-            deals.c.contact_id, contacts.c.name.label("contact_name"),
+            deals.c.id,
+            deals.c.name,
+            deals.c.stage,
+            deals.c.value,
+            deals.c.probability,
+            deals.c.close_date,
+            deals.c.contact_id,
+            contacts.c.name.label("contact_name"),
         )
         .join(contacts, contacts.c.id == deals.c.contact_id)
         .where(deals.c.organization_id == organization_id)
@@ -75,16 +90,22 @@ def get_detail(conn: Connection, organization_id: int) -> dict[str, Any]:
 
 def create_organization(conn: Connection, values: dict[str, Any], now: datetime) -> dict[str, Any]:
     organization_id = conn.execute(
-        insert(organizations).values(**values, created_at=now.replace(tzinfo=None), updated_at=now.replace(tzinfo=None))
-    ).inserted_primary_key[0]
+        insert(organizations)
+        .values(**values, created_at=now.replace(tzinfo=None), updated_at=now.replace(tzinfo=None))
+        .returning(organizations.c.id)
+    ).scalar_one()
     return get_organization(conn, organization_id)
 
 
-def update_organization(conn: Connection, organization_id: int, values: dict[str, Any], now: datetime) -> dict[str, Any]:
+def update_organization(
+    conn: Connection, organization_id: int, values: dict[str, Any], now: datetime
+) -> dict[str, Any]:
     get_organization(conn, organization_id)  # 404 if it doesn't exist
     if values:
         conn.execute(
-            update(organizations).where(organizations.c.id == organization_id).values(**values, updated_at=now.replace(tzinfo=None))
+            update(organizations)
+            .where(organizations.c.id == organization_id)
+            .values(**values, updated_at=now.replace(tzinfo=None))
         )
     return get_organization(conn, organization_id)
 
@@ -100,8 +121,24 @@ class DeletePlan:
 
 def plan_delete(conn: Connection, organization_id: int) -> DeletePlan:
     get_organization(conn, organization_id)
-    contact_ids = conn.execute(select(contacts.c.id).where(contacts.c.organization_id == organization_id).order_by(contacts.c.id)).scalars().all()
-    deal_ids = conn.execute(select(deals.c.id).where(deals.c.organization_id == organization_id).order_by(deals.c.id)).scalars().all()
+    contact_ids = (
+        conn.execute(
+            select(contacts.c.id)
+            .where(contacts.c.organization_id == organization_id)
+            .order_by(contacts.c.id)
+        )
+        .scalars()
+        .all()
+    )
+    deal_ids = (
+        conn.execute(
+            select(deals.c.id)
+            .where(deals.c.organization_id == organization_id)
+            .order_by(deals.c.id)
+        )
+        .scalars()
+        .all()
+    )
     return DeletePlan(organization_id, tuple(contact_ids), tuple(deal_ids))
 
 
@@ -109,7 +146,9 @@ def _counts(conn: Connection, plan: DeletePlan) -> dict[str, int]:
     return {
         "contacts": len(plan.contact_ids),
         "deals": len(plan.deal_ids),
-        "activities": activities.count_for(conn, contact_ids=plan.contact_ids, deal_ids=plan.deal_ids),
+        "activities": activities.count_for(
+            conn, contact_ids=plan.contact_ids, deal_ids=plan.deal_ids
+        ),
     }
 
 
@@ -122,7 +161,11 @@ def delete_organization(conn: Connection, organization_id: int) -> dict[str, int
     plan = plan_delete(conn, organization_id)
     removed = _counts(conn, plan)
     activities.delete_for(conn, contact_ids=plan.contact_ids, deal_ids=plan.deal_ids)
-    stages = conn.execute(select(deals.c.stage).where(deals.c.id.in_(list(plan.deal_ids))).distinct()).scalars().all()
+    stages = (
+        conn.execute(select(deals.c.stage).where(deals.c.id.in_(list(plan.deal_ids))).distinct())
+        .scalars()
+        .all()
+    )
     conn.execute(delete(deals).where(deals.c.id.in_(list(plan.deal_ids))))
     for stage in stages:
         deal_service.renumber(conn, stage)  # the pipeline's columns keep no gaps

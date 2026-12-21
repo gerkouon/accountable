@@ -6,7 +6,9 @@ import re
 
 # example.com, münchen.de or https://example.com/path?q=1#part. The spec accepts a bare domain.
 # `[^\W_]` is a letter or digit of any alphabet, and `[^\W\d_]` a letter. The browser has the same rule.
-WEB_ADDRESS = re.compile(r"^(https?://)?([^\W_](([^\W_]|-)*[^\W_])?\.)+[^\W\d_]{2,}(:\d+)?([/?#]\S*)?$", re.IGNORECASE)
+WEB_ADDRESS = re.compile(
+    r"^(https?://)?([^\W_](([^\W_]|-)*[^\W_])?\.)+[^\W\d_]{2,}(:\d+)?([/?#]\S*)?$", re.IGNORECASE
+)
 EMAIL_ADDRESS = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 

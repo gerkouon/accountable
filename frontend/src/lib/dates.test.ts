@@ -61,7 +61,20 @@ describe('lib/dates: month windows', () => {
 
   it('DSH-1 shows the year where it changes, at January', () => {
     const months = monthWindow('2026-06-15', 12)
-    expect(months.map((month) => month.label)).toEqual(['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan 2026', 'Feb', 'Mar', 'Apr', 'May', 'Jun'])
+    expect(months.map((month) => month.label)).toEqual([
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+      'Jan 2026',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+    ])
   })
 
   it('DSH-1 handles a window that ends in January', () => {

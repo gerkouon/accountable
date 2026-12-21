@@ -88,7 +88,9 @@ function ContactView({ contact }: { contact: ContactDetail }) {
                 <Empty />
               )}
             </Detail>
-            <Detail label="Phone">{contact.phone ? <span className="mono text-[13px]">{contact.phone}</span> : <Empty />}</Detail>
+            <Detail label="Phone">
+              {contact.phone ? <span className="mono text-[13px]">{contact.phone}</span> : <Empty />}
+            </Detail>
             <Detail label="Added">{formatDate(contact.created_at)}</Detail>
           </dl>
         </Panel>
@@ -97,7 +99,11 @@ function ContactView({ contact }: { contact: ContactDetail }) {
             <h2 id="deals-title" className="type-panel-title mb-1">
               Deals
             </h2>
-            <p className="type-caption mb-3 text-muted">{contact.deals.length === 0 ? 'Not the main contact on any deal' : `Main contact on ${plural(contact.deals.length, 'deal')}`}</p>
+            <p className="type-caption mb-3 text-muted">
+              {contact.deals.length === 0
+                ? 'Not the main contact on any deal'
+                : `Main contact on ${plural(contact.deals.length, 'deal')}`}
+            </p>
             <DealsList deals={contact.deals} />
           </Panel>
           {/* RUL-5: this contact's entries and those of the deals where they are the main contact. */}
@@ -135,10 +141,18 @@ function DealsList({ deals }: { deals: ContactDeal[] }) {
     <table className="w-full border-collapse text-left">
       <thead>
         <tr className="type-th text-muted">
-          <th scope="col" className="h-8 pr-4 font-semibold">Name</th>
-          <th scope="col" className="h-8 pr-4 font-semibold">Stage</th>
-          <th scope="col" className="h-8 pr-4 text-right font-semibold">Value</th>
-          <th scope="col" className="h-8 pl-4 font-semibold">Close date</th>
+          <th scope="col" className="h-8 pr-4 font-semibold">
+            Name
+          </th>
+          <th scope="col" className="h-8 pr-4 font-semibold">
+            Stage
+          </th>
+          <th scope="col" className="h-8 pr-4 text-right font-semibold">
+            Value
+          </th>
+          <th scope="col" className="h-8 pl-4 font-semibold">
+            Close date
+          </th>
         </tr>
       </thead>
       <tbody>

@@ -20,12 +20,20 @@ def _day(value: str | None) -> date | None:
 
 @pytest.mark.parametrize("case", CASES, ids=[case["name"] for case in CASES])
 def test_rul8_is_late(case: dict):
-    assert stages.is_late(case["stage"], _day(case["close_date"]), _day(case["today"])) is case["late"]
+    assert (
+        stages.is_late(case["stage"], _day(case["close_date"]), date.fromisoformat(case["today"]))
+        is case["late"]
+    )
 
 
 def test_rul6_the_usual_probabilities():
     assert {s.key: s.usual_probability for s in stages.STAGES} == {
-        "new": 5, "qualified": 20, "proposal": 40, "negotiation": 70, "won": 100, "lost": 0,
+        "new": 5,
+        "qualified": 20,
+        "proposal": 40,
+        "negotiation": 70,
+        "won": 100,
+        "lost": 0,
     }
 
 
@@ -33,7 +41,14 @@ def test_pip1_the_stages_run_in_pipeline_order_and_only_won_and_lost_are_closed(
     assert stages.STAGE_KEYS == ("new", "qualified", "proposal", "negotiation", "won", "lost")
     assert stages.OPEN_STAGE_KEYS == ("new", "qualified", "proposal", "negotiation")
     assert stages.CLOSED_STAGE_KEYS == ("won", "lost")
-    assert [stages.stage_name(key) for key in stages.STAGE_KEYS] == ["New", "Qualified", "Proposal", "Negotiation", "Won", "Lost"]
+    assert [stages.stage_name(key) for key in stages.STAGE_KEYS] == [
+        "New",
+        "Qualified",
+        "Proposal",
+        "Negotiation",
+        "Won",
+        "Lost",
+    ]
 
 
 # --- DSH-5: furthest stage reached ---------------------------------------------------------------
@@ -50,7 +65,9 @@ def test_dsh5_the_furthest_stage_is_the_highest_of_the_current_one_and_every_mov
     assert stages.furthest_stage("negotiation", moves) == "negotiation"
     assert stages.furthest_stage("won", [*moves, ("negotiation", "won")]) == "won"
     # A deal that went back a stage still reached the furthest one.
-    assert stages.furthest_stage("qualified", [*moves, ("negotiation", "qualified")]) == "negotiation"
+    assert (
+        stages.furthest_stage("qualified", [*moves, ("negotiation", "qualified")]) == "negotiation"
+    )
     # Moves in any order give the same answer.
     assert stages.furthest_stage("won", list(reversed([*moves, ("negotiation", "won")]))) == "won"
 
@@ -119,7 +136,14 @@ def test_dsh1_each_month_has_its_first_and_last_day():
 
 
 def test_dsh1_a_window_runs_across_a_year_boundary_and_a_leap_february():
-    assert [m.key for m in month_window(date(2026, 2, 10), 6)] == ["2025-09", "2025-10", "2025-11", "2025-12", "2026-01", "2026-02"]
+    assert [m.key for m in month_window(date(2026, 2, 10), 6)] == [
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12",
+        "2026-01",
+        "2026-02",
+    ]
     assert month_window(date(2026, 2, 10), 12)[0].key == "2025-03"
     feb = month_window(date(2024, 3, 1), 3)[1]
     assert (feb.key, feb.end) == ("2024-02", date(2024, 2, 29))

@@ -22,7 +22,8 @@ describe('deals/schema', () => {
   })
 
   it('TBL-9 takes one of the six stages', () => {
-    for (const stage of ['new', 'qualified', 'proposal', 'negotiation', 'won', 'lost']) expect(messages({ stage })).toEqual({})
+    for (const stage of ['new', 'qualified', 'proposal', 'negotiation', 'won', 'lost'])
+      expect(messages({ stage })).toEqual({})
     expect(messages({ stage: 'hot' })).toEqual({ stage: 'Choose a stage.' })
   })
 

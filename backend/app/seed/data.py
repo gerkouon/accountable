@@ -198,7 +198,9 @@ ORGANIZATIONS: tuple[OrgSeed, ...] = (
             ContactSeed("Sofia Lindqvist", "Academic Manager", L),
         ),
         (
-            DealSeed("Online course platform", 33000, "proposal", 0, due(30), probability=55, path="nq"),
+            DealSeed(
+                "Online course platform", 33000, "proposal", 0, due(30), probability=55, path="nq"
+            ),
             DealSeed("Teacher training days", 23000, "won", 0, won(3, 27), path="nqp"),
         ),
     ),
@@ -339,7 +341,15 @@ ORGANIZATIONS: tuple[OrgSeed, ...] = (
         ),
         (
             DealSeed("Meter reading app", 31000, "won", 0, won(7, 15), path="nqpg"),
-            DealSeed("Leak detection sensors", 54000, "negotiation", 0, due(11), probability=80, path="nqp"),
+            DealSeed(
+                "Leak detection sensors",
+                54000,
+                "negotiation",
+                0,
+                due(11),
+                probability=80,
+                path="nqp",
+            ),
         ),
     ),
     OrgSeed(
@@ -476,9 +486,7 @@ DEAL_TEXTS: dict[str, dict[str, tuple[str, ...]]] = {
         "call": (
             "Called {first} to hear why {org} went another way. No hard feelings, open to talking later.",
         ),
-        "email": (
-            "Thanked {first} for the time and asked to stay in touch.",
-        ),
+        "email": ("Thanked {first} for the time and asked to stay in touch.",),
         "note": (
             "Lost on price. They went with a cheaper local supplier.",
             "Budget was frozen. They asked us to come back next year.",
@@ -548,4 +556,8 @@ FOLLOW_UP_TEXTS: tuple[str, ...] = (
 )
 
 # Written out in full because the spec's examples use them: an overdue follow-up on Sam Lee's deal.
-FIXED_OVERDUE_FOLLOW_UP = ("Office fit-out", "Sent the revised quote for Office fit-out. Check whether Sam has read it.", 9)
+FIXED_OVERDUE_FOLLOW_UP = (
+    "Office fit-out",
+    "Sent the revised quote for Office fit-out. Check whether Sam has read it.",
+    9,
+)

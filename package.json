@@ -11,8 +11,11 @@
     "dev:api": "uv run uvicorn --factory app.main:create_app --host 127.0.0.1 --port 8000 --reload --reload-dir backend",
     "dev:web": "npm run dev --workspace frontend",
     "seed": "uv run python -m app.seed",
+    "check": "node scripts/check.mjs",
+    "check:quick": "node scripts/check.mjs --quick",
+    "format": "npm run format --workspace frontend && uv run ruff format backend",
     "test": "node scripts/test-all.mjs",
-    "test:backend": "uv run pytest",
+    "test:backend": "uv run pytest --cov",
     "test:frontend": "npm run test --workspace frontend",
     "test:e2e": "tsc --noEmit -p e2e && playwright test"
   },
@@ -20,7 +23,13 @@
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
+    "@typescript/native": "npm:typescript@^7.1.2",
     "concurrently": "^10.1.0",
-    "typescript": "^7.1.2"
+    "typescript": "npm:@typescript/typescript6@^6.0.2"
+  },
+  "overrides": {
+    "eslint-plugin-jsx-a11y": {
+      "eslint": "^10.17.0"
+    }
   }
 }

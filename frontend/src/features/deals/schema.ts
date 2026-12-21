@@ -22,11 +22,13 @@ export const dealSchema = z.object({
     const number = wholeNumber(text)
     if (number === null) return context.addIssue({ code: 'custom', message: 'Enter a whole number of dollars.' })
     if (number < 0) return context.addIssue({ code: 'custom', message: 'Enter a value of 0 or more.' })
-    if (number > MAX_VALUE) return context.addIssue({ code: 'custom', message: 'Value can be up to USD 1,000,000,000.' })
+    if (number > MAX_VALUE)
+      return context.addIssue({ code: 'custom', message: 'Value can be up to USD 1,000,000,000.' })
   }),
   probability: z.string().superRefine((text, context) => {
     const number = wholeNumber(text)
-    if (number === null || number < 0 || number > 100) context.addIssue({ code: 'custom', message: 'Enter a probability from 0 to 100.' })
+    if (number === null || number < 0 || number > 100)
+      context.addIssue({ code: 'custom', message: 'Enter a probability from 0 to 100.' })
   }),
   close_date: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/, 'Enter a valid date.'),
 })

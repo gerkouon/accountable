@@ -5,23 +5,40 @@ may read anything. It reads the deals and their stage moves straight from `table
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Sequence
 from datetime import date
-from typing import Any
+from typing import Any, TypedDict
 
-from sqlalchemy import Connection, select
+from sqlalchemy import Connection, Row, select
 
 from app.activities import service as activities_service
 from app.dashboard.periods import month_window
-from app.deals.stages import OPEN_STAGE_KEYS, STAGES, carried_on, expected_revenue, furthest_stage, is_late, stage_name
+from app.deals.stages import (
+    OPEN_STAGE_KEYS,
+    STAGES,
+    carried_on,
+    expected_revenue,
+    furthest_stage,
+    is_late,
+    stage_name,
+)
 from app.tables import activities, deals
 
 # The funnel has a row for each of these, in this order. Lost is written under it as one total.
 FUNNEL_KEYS = ("new", "qualified", "proposal", "negotiation", "won")
 
 
+class MonthFigures(TypedDict):
+    month: str
+    revenue: int
+    deals: int
+
+
 def _moves_by_deal(conn: Connection) -> dict[int, list[tuple[str, str]]]:
     rows = conn.execute(
-        select(activities.c.deal_id, activities.c.from_stage, activities.c.to_stage).where(activities.c.kind == "stage_move")
+        select(activities.c.deal_id, activities.c.from_stage, activities.c.to_stage).where(
+            activities.c.kind == "stage_move"
+        )
     )
     moves: dict[int, list[tuple[str, str]]] = defaultdict(list)
     for deal_id, from_stage, to_stage in rows:
@@ -29,9 +46,13 @@ def _moves_by_deal(conn: Connection) -> dict[int, list[tuple[str, str]]]:
     return moves
 
 
-def _funnel(all_deals: list[Any], moves: dict[int, list[tuple[str, str]]]) -> list[dict[str, Any]]:
+def _funnel(
+    all_deals: Sequence[Row], moves: dict[int, list[tuple[str, str]]]
+) -> list[dict[str, Any]]:
     """DSH-5: for each stage, the deals that reached it or went past it, and their value."""
-    reached = [(deal.value, furthest_stage(deal.stage, moves.get(deal.id, ()))) for deal in all_deals]
+    reached = [
+        (deal.value, furthest_stage(deal.stage, moves.get(deal.id, ()))) for deal in all_deals
+    ]
     rows: list[dict[str, Any]] = []
     previous: int | None = None
     for index, key in enumerate(FUNNEL_KEYS):
@@ -52,11 +73,13 @@ def _funnel(all_deals: list[Any], moves: dict[int, list[tuple[str, str]]]) -> li
 
 
 def build(conn: Connection, today: date, months: int) -> dict[str, Any]:
-    all_deals = conn.execute(select(deals.c.id, deals.c.stage, deals.c.value, deals.c.probability, deals.c.close_date)).all()
+    all_deals = conn.execute(
+        select(deals.c.id, deals.c.stage, deals.c.value, deals.c.probability, deals.c.close_date)
+    ).all()
     open_deals = [deal for deal in all_deals if deal.stage in OPEN_STAGE_KEYS]
 
     window = month_window(today, months)
-    by_month = [
+    by_month: list[MonthFigures] = [
         {
             "month": month.key,
             # RUL-11: a won deal counts in the calendar month of its close date.
@@ -64,7 +87,13 @@ def build(conn: Connection, today: date, months: int) -> dict[str, Any]:
             "deals": len(won_in_month),
         }
         for month in window
-        for won_in_month in [[d for d in all_deals if d.stage == "won" and d.close_date and month.start <= d.close_date <= month.end]]
+        for won_in_month in [
+            [
+                d
+                for d in all_deals
+                if d.stage == "won" and d.close_date and month.start <= d.close_date <= month.end
+            ]
+        ]
     ]
 
     lost = [deal for deal in all_deals if deal.stage == "lost"]

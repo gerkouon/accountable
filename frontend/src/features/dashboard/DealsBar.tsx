@@ -40,15 +40,31 @@ export function DealsBar({ rows }: { rows: MonthRow[] }) {
             content={({ active, payload }) => {
               const row = active ? (payload?.[0]?.payload as MonthRow | undefined) : undefined
               if (!row) return null
-              return <ChartTooltip title={row.partial ? `${row.long}, so far` : row.long}>{plural(row.deals, 'deal')} won</ChartTooltip>
+              return (
+                <ChartTooltip title={row.partial ? `${row.long}, so far` : row.long}>
+                  {plural(row.deals, 'deal')} won
+                </ChartTooltip>
+              )
             }}
           />
           <Bar dataKey="deals" fill={BAR} maxBarSize={40} radius={[8, 8, 0, 0]} isAnimationActive={false}>
-            <LabelList dataKey="deals" position="top" offset={8} fontSize={12} fontWeight={600} fill="#073B4C" fontFamily="var(--font-mono)" />
+            <LabelList
+              dataKey="deals"
+              position="top"
+              offset={8}
+              fontSize={12}
+              fontWeight={600}
+              fill="#073B4C"
+              fontFamily="var(--font-mono)"
+            />
           </Bar>
         </BarChart>
       </ResponsiveContainer>
-      <ChartTable caption="Deals won by month" head={['Month', 'Deals won']} rows={rows.map((row) => [row.long, String(row.deals)])} />
+      <ChartTable
+        caption="Deals won by month"
+        head={['Month', 'Deals won']}
+        rows={rows.map((row) => [row.long, String(row.deals)])}
+      />
     </div>
   )
 }

@@ -51,7 +51,11 @@ export function useContacts() {
 }
 
 export function useContact(id: number) {
-  return useQuery({ queryKey: contactKeys.detail(id), queryFn: () => api.get<ContactDetail>(`/contacts/${id}`), enabled: Number.isInteger(id) })
+  return useQuery({
+    queryKey: contactKeys.detail(id),
+    queryFn: () => api.get<ContactDetail>(`/contacts/${id}`),
+    enabled: Number.isInteger(id),
+  })
 }
 
 /** The activities that go, and the deals that stop the delete (RUL-3). */

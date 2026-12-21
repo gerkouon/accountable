@@ -126,7 +126,8 @@ describe('lib/format: date and time fields', () => {
   })
 
   it('DSH-7 writes recent activity as Today, Yesterday, or the day with the year only when it differs', () => {
-    const at = (year: number, month: number, day: number, hour: number, minute: number) => new Date(year, month - 1, day, hour, minute).toISOString()
+    const at = (year: number, month: number, day: number, hour: number, minute: number) =>
+      new Date(year, month - 1, day, hour, minute).toISOString()
     expect(formatRecent(at(2026, 6, 15, 9, 12), '2026-06-15')).toBe('Today, 09:12')
     expect(formatRecent(at(2026, 6, 14, 16, 40), '2026-06-15')).toBe('Yesterday, 16:40')
     expect(formatRecent(at(2026, 6, 13, 11, 5), '2026-06-15')).toBe('13 Jun, 11:05')
@@ -141,7 +142,9 @@ describe('lib/format: date and time fields', () => {
 
   it('DET-5 turns what the field holds back into a UTC timestamp', () => {
     expect(fromDateTimeInput('2026-06-15T09:05')).toBe(new Date(2026, 5, 15, 9, 5).toISOString().replace('.000Z', 'Z'))
-    expect(fromDateTimeInput(toDateTimeInput(local(17, 30).toISOString()))).toBe(local(17, 30).toISOString().replace('.000Z', 'Z'))
+    expect(fromDateTimeInput(toDateTimeInput(local(17, 30).toISOString()))).toBe(
+      local(17, 30).toISOString().replace('.000Z', 'Z'),
+    )
     expect(fromDateTimeInput('')).toBe('')
     expect(fromDateTimeInput('not a time')).toBe('')
   })

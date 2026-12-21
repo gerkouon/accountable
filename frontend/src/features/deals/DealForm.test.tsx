@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '../../test/render'
 import type { Deal } from './api'
@@ -46,7 +47,10 @@ function stubApi(reply?: (sent: Sent) => Response | undefined) {
         return new Response(JSON.stringify(lists[url] ?? []), { status: 200 })
       }
       sent.push(call)
-      return reply?.(call) ?? new Response(JSON.stringify({ ...deal, ...call.body }), { status: call.method === 'POST' ? 201 : 200 })
+      return (
+        reply?.(call) ??
+        new Response(JSON.stringify({ ...deal, ...call.body }), { status: call.method === 'POST' ? 201 : 200 })
+      )
     }),
   )
   return sent
@@ -105,7 +109,14 @@ describe('DealForm', () => {
     expect(sent[0]).toMatchObject({
       method: 'PATCH',
       url: '/api/deals/5',
-      body: { stage: 'won', probability: 100, close_date: '2026-06-15', organization_id: 1, contact_id: 10, value: 48000 },
+      body: {
+        stage: 'won',
+        probability: 100,
+        close_date: '2026-06-15',
+        organization_id: 1,
+        contact_id: 10,
+        value: 48000,
+      },
     })
   })
 
@@ -115,7 +126,9 @@ describe('DealForm', () => {
 
     await user.selectOptions(field('Organization'), 'Acme Ltd')
     expect(field('Main contact')).toBeEnabled()
-    const options = within(field('Main contact')).getAllByRole('option').map((option) => option.textContent)
+    const options = within(field('Main contact'))
+      .getAllByRole('option')
+      .map((option) => option.textContent)
     expect(options).toEqual(['Choose a contact', 'Ana Silva', 'Bo Chen'])
   })
 
@@ -124,7 +137,11 @@ describe('DealForm', () => {
     expect(field('Main contact')).toHaveValue('10')
     await user.selectOptions(field('Organization'), 'Harbour Logistics')
     expect(field('Main contact')).toHaveValue('')
-    expect(within(field('Main contact')).getAllByRole('option').map((option) => option.textContent)).toEqual(['Choose a contact', 'Sam Lee'])
+    expect(
+      within(field('Main contact'))
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Choose a contact', 'Sam Lee'])
   })
 
   it('RUL-9 an organization with no contacts says so, with a link to add one', async () => {
@@ -149,9 +166,20 @@ describe('DealForm', () => {
   it('TBL-9 shows a refusal from the server next to its field', async () => {
     stubApi(
       () =>
-        new Response(JSON.stringify({ detail: [{ type: 'value_error', loc: ['body', 'contact_id'], msg: 'Choose a contact who works at this organization.' }] }), {
-          status: 422,
-        }),
+        new Response(
+          JSON.stringify({
+            detail: [
+              {
+                type: 'value_error',
+                loc: ['body', 'contact_id'],
+                msg: 'Choose a contact who works at this organization.',
+              },
+            ],
+          }),
+          {
+            status: 422,
+          },
+        ),
     )
     const user = await open({ deal })
     await user.click(screen.getByRole('button', { name: 'Save' }))
@@ -171,5 +199,55 @@ describe('DealForm', () => {
     await open({ organizationId: 1 })
     expect(field('Organization')).toHaveValue('1')
     expect(field('Main contact')).toBeEnabled()
+  })
+
+  it('TBL-9 saves a new deal, says so, closes and hands the deal back', async () => {
+    const sent = stubApi()
+    const onOpenChange = vi.fn()
+    const onSaved = vi.fn()
+    const user = await open({ organizationId: 1, onOpenChange, onSaved })
+    await user.type(field('Name'), 'Route planning')
+    await user.selectOptions(field('Main contact'), 'Bo Chen')
+    await user.type(field('Value'), '1200')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false))
+    expect(sent[0]).toMatchObject({ method: 'POST', url: '/api/deals', body: { contact_id: 11, close_date: null } })
+    expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ name: 'Route planning' }))
+  })
+
+  it('TBL-9 shows a server failure in the form, and forgets it when the dialog is opened again', async () => {
+    stubApi(() => new Response(JSON.stringify({ detail: 'The database is busy.' }), { status: 500 }))
+    function Reopenable() {
+      const [isOpen, setOpen] = useState(true)
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>
+            Reopen
+          </button>
+          <DealForm open={isOpen} onOpenChange={setOpen} deal={deal} />
+        </>
+      )
+    }
+    const user = userEvent.setup()
+    renderWithProviders(<Reopenable />)
+    await screen.findByRole('option', { name: 'Harbour Logistics' })
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('The database is busy.')
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await user.click(screen.getByRole('button', { name: 'Reopen' }))
+    expect(screen.getByRole('dialog')).toBeVisible()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('TBL-9 reports a refusal that names no field of the form', async () => {
+    stubApi(
+      () =>
+        new Response(JSON.stringify({ detail: [{ loc: ['body', 'position'], msg: 'Not that.' }] }), { status: 422 }),
+    )
+    const user = await open({ deal })
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('The request failed (422).')
   })
 })

@@ -31,7 +31,11 @@ export function DeleteDeal({ deal, onClose, onDeleted }: Props) {
       title={`Delete ${deal?.name ?? ''}?`}
       loading={impact.isPending && deal !== null}
       consequence={
-        impact.isError ? impact.error.message : alongside ? `${alongside} will also be deleted. This can't be undone.` : "This can't be undone."
+        impact.isError
+          ? impact.error.message
+          : alongside
+            ? `${alongside} will also be deleted. This can't be undone.`
+            : "This can't be undone."
       }
       pending={remove.isPending}
       error={failure}

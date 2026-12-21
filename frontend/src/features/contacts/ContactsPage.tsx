@@ -25,7 +25,13 @@ function Dash() {
 }
 
 const columns: Column<Contact>[] = [
-  { id: 'name', header: 'Name', nowrap: true, sortValue: (row) => row.name, cell: (row) => <RowLink to={`/contacts/${row.id}`}>{row.name}</RowLink> },
+  {
+    id: 'name',
+    header: 'Name',
+    nowrap: true,
+    sortValue: (row) => row.name,
+    cell: (row) => <RowLink to={`/contacts/${row.id}`}>{row.name}</RowLink>,
+  },
   {
     id: 'organization',
     header: 'Organization',
@@ -50,12 +56,24 @@ const columns: Column<Contact>[] = [
         <Dash />
       ),
   },
-  { id: 'phone', header: 'Phone', sortValue: (row) => row.phone, cell: (row) => (row.phone ? <span className="mono text-[13px] whitespace-nowrap">{row.phone}</span> : <Dash />) },
-  { id: 'status', header: 'Status', sortValue: (row) => statusRank(row.status), cell: (row) => <StatusChip status={row.status} /> },
+  {
+    id: 'phone',
+    header: 'Phone',
+    sortValue: (row) => row.phone,
+    cell: (row) => (row.phone ? <span className="mono text-[13px] whitespace-nowrap">{row.phone}</span> : <Dash />),
+  },
+  {
+    id: 'status',
+    header: 'Status',
+    sortValue: (row) => statusRank(row.status),
+    cell: (row) => <StatusChip status={row.status} />,
+  },
 ]
 
 const searchText = (row: Contact) =>
-  [row.name, row.organization_name, row.job_title, row.email, row.phone, statusInfo(row.status).name].filter(Boolean).join(' ')
+  [row.name, row.organization_name, row.job_title, row.email, row.phone, statusInfo(row.status).name]
+    .filter(Boolean)
+    .join(' ')
 const rowLabel = (row: Contact) => row.name
 const getRowId = (row: Contact) => row.id
 const rowHref = (row: Contact) => `/contacts/${row.id}`

@@ -1,0 +1,10 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "The local .env is git-ignored, so its secrets are allowed"
+paths = ['''(^|/)\.env$''']
+
+[[allowlists]]
+description = "Installed packages, which are not part of the repo"
+paths = ['''(^|/)(node_modules|\.venv)(/|$)''']

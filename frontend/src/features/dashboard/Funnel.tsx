@@ -33,7 +33,14 @@ export function Funnel({ rows, lost }: { rows: FunnelRow[]; lost: { deals: numbe
                   ) : null}
                 </span>
               </div>
-              <div className="h-[22px] rounded-[8px]" style={{ width: `${widest > 0 ? (row.value / widest) * 100 : 0}%`, background: info.color, minWidth: row.value > 0 ? 4 : 0 }} />
+              <div
+                className="h-[22px] rounded-[8px]"
+                style={{
+                  width: `${widest > 0 ? (row.value / widest) * 100 : 0}%`,
+                  background: info.color,
+                  minWidth: row.value > 0 ? 4 : 0,
+                }}
+              />
             </li>
           )
         })}

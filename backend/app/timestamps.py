@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Annotated
 
 from pydantic import PlainSerializer
@@ -11,7 +11,7 @@ from pydantic import PlainSerializer
 def to_utc_naive(value: datetime) -> datetime:
     """Any datetime to naive UTC. A naive value is taken as UTC already."""
     if value.tzinfo is not None:
-        value = value.astimezone(timezone.utc).replace(tzinfo=None)
+        value = value.astimezone(UTC).replace(tzinfo=None)
     return value
 
 
@@ -21,4 +21,3 @@ def iso_z(value: datetime) -> str:
 
 # For response models: the value goes out as `2026-06-15T09:30:00Z`.
 UtcTimestamp = Annotated[datetime, PlainSerializer(iso_z, return_type=str)]
-

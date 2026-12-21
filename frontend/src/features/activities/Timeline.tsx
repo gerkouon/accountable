@@ -22,9 +22,7 @@ type Props = {
 /** A timeline: an icon for each kind, the text, when it happened, and a follow-up line when there is one (DET-6). */
 export function Timeline({ entries, showDeal = false, today, onEdit, onDelete, onDoneChange }: Props) {
   if (entries.length === 0) {
-    return (
-      <EmptyState title="Nothing logged yet.">Log a note, call or email.</EmptyState>
-    )
+    return <EmptyState title="Nothing logged yet.">Log a note, call or email.</EmptyState>
   }
   return (
     <ol aria-label="Timeline entries" className="grid">
@@ -37,7 +35,11 @@ export function Timeline({ entries, showDeal = false, today, onEdit, onDelete, o
             key={entry.id}
             data-kind={entry.kind}
             // The thin line that joins one icon to the next.
-            className={last ? 'relative flex gap-3 pb-1' : 'relative flex gap-3 pb-5 before:absolute before:top-9 before:bottom-1 before:left-[15.5px] before:w-px before:bg-divider'}
+            className={
+              last
+                ? 'relative flex gap-3 pb-1'
+                : 'relative flex gap-3 pb-5 before:absolute before:top-9 before:bottom-1 before:left-[15.5px] before:w-px before:bg-divider'
+            }
           >
             <EntryIcon kind={entry.kind} />
             <div className="min-w-0 flex-1">
@@ -50,7 +52,10 @@ export function Timeline({ entries, showDeal = false, today, onEdit, onDelete, o
                     <span aria-hidden="true">·</span>
                     <span>
                       Deal{' '}
-                      <Link to={`/deals/${entry.deal_id}`} className="font-semibold text-link underline-offset-2 hover:underline">
+                      <Link
+                        to={`/deals/${entry.deal_id}`}
+                        className="font-semibold text-link underline-offset-2 hover:underline"
+                      >
                         {entry.deal_name}
                       </Link>
                     </span>

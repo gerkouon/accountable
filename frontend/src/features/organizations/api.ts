@@ -61,7 +61,11 @@ export function useOrganizations() {
 
 export function useOrganization(id: number) {
   // A bad address such as /organizations/abc never reaches the server: the page shows `not found` by itself.
-  return useQuery({ queryKey: organizationKeys.detail(id), queryFn: () => api.get<OrganizationDetail>(`/organizations/${id}`), enabled: Number.isInteger(id) })
+  return useQuery({
+    queryKey: organizationKeys.detail(id),
+    queryFn: () => api.get<OrganizationDetail>(`/organizations/${id}`),
+    enabled: Number.isInteger(id),
+  })
 }
 
 /** The counts for the delete dialog. They come from the same plan that does the delete (RUL-1). */
@@ -80,7 +84,9 @@ export function useCreateOrganization() {
 }
 
 export function useUpdateOrganization(id: number) {
-  return useMutation({ mutationFn: (input: OrganizationInput) => api.patch<Organization>(`/organizations/${id}`, input) })
+  return useMutation({
+    mutationFn: (input: OrganizationInput) => api.patch<Organization>(`/organizations/${id}`, input),
+  })
 }
 
 export function useDeleteOrganization() {

@@ -30,8 +30,22 @@ const columns: Column<Organization>[] = [
     sortValue: (row) => row.website,
     cell: (row) => (row.website ? <WebsiteLink website={row.website} /> : <Dash />),
   },
-  { id: 'contacts', header: 'Contacts', sortValue: (row) => row.contact_count, cell: (row) => <span className="mono">{row.contact_count}</span>, align: 'right', width: '10%' },
-  { id: 'open_deals', header: 'Open deals', sortValue: (row) => row.open_deal_count, cell: (row) => <span className="mono">{row.open_deal_count}</span>, align: 'right', width: '11%' },
+  {
+    id: 'contacts',
+    header: 'Contacts',
+    sortValue: (row) => row.contact_count,
+    cell: (row) => <span className="mono">{row.contact_count}</span>,
+    align: 'right',
+    width: '10%',
+  },
+  {
+    id: 'open_deals',
+    header: 'Open deals',
+    sortValue: (row) => row.open_deal_count,
+    cell: (row) => <span className="mono">{row.open_deal_count}</span>,
+    align: 'right',
+    width: '11%',
+  },
 ]
 
 function Dash() {
@@ -82,13 +96,20 @@ export function OrganizationsPage() {
         loading={isPending}
         error={error ? { message: error.message, onRetry: () => void refetch() } : null}
         empty={
-          <EmptyState title="No organizations yet" action={<Button onClick={() => setAdding(true)}>Add organization</Button>}>
+          <EmptyState
+            title="No organizations yet"
+            action={<Button onClick={() => setAdding(true)}>Add organization</Button>}
+          >
             Add your first one to start tracking who you work with.
           </EmptyState>
         }
       />
       <OrganizationForm open={adding} onOpenChange={setAdding} />
-      <OrganizationForm open={editing !== null} onOpenChange={(open) => !open && setEditing(null)} organization={editing} />
+      <OrganizationForm
+        open={editing !== null}
+        onOpenChange={(open) => !open && setEditing(null)}
+        organization={editing}
+      />
       <DeleteOrganization organization={deleting} onClose={() => setDeleting(null)} />
     </>
   )

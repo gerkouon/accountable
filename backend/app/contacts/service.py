@@ -39,7 +39,14 @@ def get_detail(conn: Connection, contact_id: int) -> dict[str, Any]:
     """The contact with the deals where they are the main contact, soonest close date first."""
     result = get_contact(conn, contact_id)
     rows = conn.execute(
-        select(deals.c.id, deals.c.name, deals.c.stage, deals.c.value, deals.c.probability, deals.c.close_date)
+        select(
+            deals.c.id,
+            deals.c.name,
+            deals.c.stage,
+            deals.c.value,
+            deals.c.probability,
+            deals.c.close_date,
+        )
         .where(deals.c.contact_id == contact_id)
         .order_by(deals.c.close_date.is_(None), deals.c.close_date, deals.c.id)
     )
@@ -48,7 +55,9 @@ def get_detail(conn: Connection, contact_id: int) -> dict[str, Any]:
 
 
 def _require_organization(conn: Connection, organization_id: int) -> None:
-    exists = conn.execute(select(organizations.c.id).where(organizations.c.id == organization_id)).first()
+    exists = conn.execute(
+        select(organizations.c.id).where(organizations.c.id == organization_id)
+    ).first()
     if exists is None:
         raise FieldInvalid("organization_id", "Choose an organization.")
 
@@ -56,19 +65,27 @@ def _require_organization(conn: Connection, organization_id: int) -> None:
 def create_contact(conn: Connection, values: dict[str, Any], now: datetime) -> dict[str, Any]:
     _require_organization(conn, values["organization_id"])
     moment = now.replace(tzinfo=None)
-    contact_id = conn.execute(insert(contacts).values(**values, created_at=moment, updated_at=moment)).inserted_primary_key[0]
+    contact_id = conn.execute(
+        insert(contacts)
+        .values(**values, created_at=moment, updated_at=moment)
+        .returning(contacts.c.id)
+    ).scalar_one()
     return get_contact(conn, contact_id)
 
 
 def blocking_deals(conn: Connection, contact_id: int) -> list[dict[str, Any]]:
     """The deals where this contact is the main contact, by name."""
     rows = conn.execute(
-        select(deals.c.id, deals.c.name).where(deals.c.contact_id == contact_id).order_by(func.lower(deals.c.name), deals.c.id)
+        select(deals.c.id, deals.c.name)
+        .where(deals.c.contact_id == contact_id)
+        .order_by(func.lower(deals.c.name), deals.c.id)
     )
     return [dict(row._mapping) for row in rows]
 
 
-def update_contact(conn: Connection, contact_id: int, values: dict[str, Any], now: datetime) -> dict[str, Any]:
+def update_contact(
+    conn: Connection, contact_id: int, values: dict[str, Any], now: datetime
+) -> dict[str, Any]:
     current = get_contact(conn, contact_id)
     new_organization = values.get("organization_id", current["organization_id"])
     if new_organization != current["organization_id"]:
@@ -81,7 +98,11 @@ def update_contact(conn: Connection, contact_id: int, values: dict[str, Any], no
                 deals=blocking,
             )
     if values:
-        conn.execute(update(contacts).where(contacts.c.id == contact_id).values(**values, updated_at=now.replace(tzinfo=None)))
+        conn.execute(
+            update(contacts)
+            .where(contacts.c.id == contact_id)
+            .values(**values, updated_at=now.replace(tzinfo=None))
+        )
     return get_contact(conn, contact_id)
 
 
@@ -116,6 +137,10 @@ def make_customer(conn: Connection, contact_id: int, deal_name: str, now: dateti
     status = conn.execute(select(contacts.c.status).where(contacts.c.id == contact_id)).scalar_one()
     if status == "customer":
         return False
-    conn.execute(update(contacts).where(contacts.c.id == contact_id).values(status="customer", updated_at=now.replace(tzinfo=None)))
+    conn.execute(
+        update(contacts)
+        .where(contacts.c.id == contact_id)
+        .values(status="customer", updated_at=now.replace(tzinfo=None))
+    )
     activities.add_became_customer(conn, contact_id, deal_name, now)
     return True

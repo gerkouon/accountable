@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { ApiError } from '../../api/client'
 import { FormDialog } from '../../components/FormDialog'
@@ -40,7 +40,6 @@ export function ContactForm({ open, onOpenChange, contact, organizationId, onSav
   const create = useCreateContact()
   const update = useUpdateContact(contact?.id ?? 0)
   const { data: organizations } = useOrganizations()
-  const [formError, setFormError] = useState<string | null>(null)
 
   const {
     register,
@@ -48,22 +47,21 @@ export function ContactForm({ open, onOpenChange, contact, organizationId, onSav
     reset,
     setError,
     formState: { errors },
-  } = useForm<ContactFormValues>({ resolver: zodResolver(contactSchema), defaultValues: valuesOf(contact, organizationId) })
+  } = useForm<ContactFormValues>({
+    resolver: zodResolver(contactSchema),
+    defaultValues: valuesOf(contact, organizationId),
+  })
 
   // Start from the record's own values each time the dialog opens. The organizations arriving later
   // re-run it, so the chosen option is selected once its choices exist.
   const organizationsLoaded = !!organizations
   useEffect(() => {
-    if (open) {
-      reset(valuesOf(contact, organizationId))
-      setFormError(null)
-    }
+    if (open) reset(valuesOf(contact, organizationId))
   }, [open, contact, organizationId, organizationsLoaded, reset])
 
   const mutation = editing ? update : create
 
   const submit = handleSubmit(async (values) => {
-    setFormError(null)
     try {
       const saved = await mutation.mutateAsync(toContactInput(values))
       toast.success(editing ? 'Contact saved.' : 'Contact added.')
@@ -72,7 +70,9 @@ export function ContactForm({ open, onOpenChange, contact, organizationId, onSav
     } catch (error) {
       if (error instanceof ApiError && error.status === 422) {
         const fields = error.fieldErrors
-        const known = Object.keys(fields).filter((name): name is keyof ContactFormValues => name === 'organization_id' || name in emptyContact)
+        const known = Object.keys(fields).filter(
+          (name): name is keyof ContactFormValues => name === 'organization_id' || name in emptyContact,
+        )
         known.forEach((name) => setError(name, { message: fields[name] }))
         if (known.length > 0) return
       }
@@ -81,7 +81,8 @@ export function ContactForm({ open, onOpenChange, contact, organizationId, onSav
         setError('organization_id', { message: error.detail })
         return
       }
-      setFormError(error instanceof Error ? error.message : 'Something went wrong. Try again.')
+      // A root error is cleared by the next save and by `reset` when the dialog opens again.
+      setError('root', { message: error instanceof Error ? error.message : 'Something went wrong. Try again.' })
     }
   })
 
@@ -93,10 +94,15 @@ export function ContactForm({ open, onOpenChange, contact, organizationId, onSav
       description="Fields marked * are required."
       onSubmit={submit}
       pending={mutation.isPending}
-      error={formError}
+      error={errors.root?.message}
     >
       <TextField label="Name" required autoComplete="off" error={errors.name?.message} {...register('name')} />
-      <SelectField label="Organization" required error={errors.organization_id?.message} {...register('organization_id')}>
+      <SelectField
+        label="Organization"
+        required
+        error={errors.organization_id?.message}
+        {...register('organization_id')}
+      >
         <option value="">Choose an organization</option>
         {(organizations ?? []).map((organization) => (
           <option key={organization.id} value={organization.id}>

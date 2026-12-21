@@ -79,7 +79,11 @@ export function readView(params: URLSearchParams, defaults: TableDefaults): Tabl
 }
 
 /** The address for a changed view. Values equal to the default are left out, so addresses stay short. */
-export function writeView(params: URLSearchParams, patch: Partial<TableView>, defaults: TableDefaults): URLSearchParams {
+export function writeView(
+  params: URLSearchParams,
+  patch: Partial<TableView>,
+  defaults: TableDefaults,
+): URLSearchParams {
   const next = { ...readView(params, defaults), ...patch }
   const result = new URLSearchParams(params)
   const set = (key: string, value: string, fallback: string) => {
@@ -101,7 +105,10 @@ export function writeView(params: URLSearchParams, patch: Partial<TableView>, de
 export function useTableView(defaults: TableDefaults) {
   const [params, setParams] = useSearchParams()
   const { sort: defaultSort, dir: defaultDir, status: defaultStatus } = defaults
-  const stable = useMemo<TableDefaults>(() => ({ sort: defaultSort, dir: defaultDir, status: defaultStatus }), [defaultSort, defaultDir, defaultStatus])
+  const stable = useMemo<TableDefaults>(
+    () => ({ sort: defaultSort, dir: defaultDir, status: defaultStatus }),
+    [defaultSort, defaultDir, defaultStatus],
+  )
   const view = useMemo(() => readView(params, stable), [params, stable])
 
   // `setParams(fn)` hands `fn` the address as of the last redraw, not as of the last write. A click on a

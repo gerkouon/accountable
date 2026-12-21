@@ -9,7 +9,15 @@ function Count({ value }: { value: number }) {
 }
 
 /** TBL-7: All, Lead, Qualified and Customer, with how many contacts each has. */
-export function StatusFilter({ contacts, value, onChange }: { contacts: Contact[]; value: string; onChange: (value: StatusChoice) => void }) {
+export function StatusFilter({
+  contacts,
+  value,
+  onChange,
+}: {
+  contacts: Contact[]
+  value: string
+  onChange: (value: StatusChoice) => void
+}) {
   const countOf = (status: string) => contacts.filter((contact) => contact.status === status).length
   return (
     <SegmentedControl<StatusChoice>
@@ -17,10 +25,21 @@ export function StatusFilter({ contacts, value, onChange }: { contacts: Contact[
       value={(value as StatusChoice) || 'all'}
       onChange={onChange}
       segments={[
-        { value: 'all', label: <>All <Count value={contacts.length} /></> },
+        {
+          value: 'all',
+          label: (
+            <>
+              All <Count value={contacts.length} />
+            </>
+          ),
+        },
         ...STATUSES.map((status) => ({
           value: status.key as StatusChoice,
-          label: <>{status.name} <Count value={countOf(status.key)} /></>,
+          label: (
+            <>
+              {status.name} <Count value={countOf(status.key)} />
+            </>
+          ),
         })),
       ]}
     />

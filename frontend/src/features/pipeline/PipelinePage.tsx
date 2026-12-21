@@ -52,7 +52,11 @@ export function PipelinePage() {
     <div className="flex h-[calc(100vh-80px)] min-h-[480px] flex-col">
       <PageHeader
         title="Pipeline"
-        subtitle={deals ? `${plural(figures.openCount, 'open deal')}, ${formatMoney(figures.openValue)} in play` : 'Deals as cards, one column per stage.'}
+        subtitle={
+          deals
+            ? `${plural(figures.openCount, 'open deal')}, ${formatMoney(figures.openValue)} in play`
+            : 'Deals as cards, one column per stage.'
+        }
         actions={
           <>
             <Stat tone="bg-primary" label="Open value" value={formatMoney(figures.openValue)} />
@@ -66,13 +70,24 @@ export function PipelinePage() {
       {deals ? (
         <DragDropContext
           onDragStart={({ source }) => setOver({ stage: source.droppableId, index: source.index })}
-          onDragUpdate={({ destination }) => setOver(destination ? { stage: destination.droppableId, index: destination.index } : null)}
+          onDragUpdate={({ destination }) =>
+            setOver(destination ? { stage: destination.droppableId, index: destination.index } : null)
+          }
           onDragEnd={onDragEnd}
         >
           {/* The right padding is the page's own margin. It is inside the board, so it still shows at the end of a sideways scroll. */}
           <div className="-mr-8 flex min-h-0 w-max min-w-[calc(100%+2rem)] flex-1 gap-3.5 pr-8 pb-2">
             {STAGES.map((stage) => (
-              <StageColumn key={stage.key} stage={stage} deals={columns[stage.key]} today={today} landedId={landedId} gapIndex={over?.stage === stage.key ? over.index : null} onAdd={setAdding} onOpen={(id) => void navigate(`/deals/${id}`)} />
+              <StageColumn
+                key={stage.key}
+                stage={stage}
+                deals={columns[stage.key]}
+                today={today}
+                landedId={landedId}
+                gapIndex={over?.stage === stage.key ? over.index : null}
+                onAdd={setAdding}
+                onOpen={(id) => void navigate(`/deals/${id}`)}
+              />
             ))}
           </div>
         </DragDropContext>
@@ -92,7 +107,11 @@ export function PipelinePage() {
 
 function Stat({ tone, label, value }: { tone: string; label: string; value: string }) {
   return (
-    <div role="group" aria-label={label} className={cn('flex min-w-[190px] flex-col justify-center rounded-card px-[18px] py-2', tone)}>
+    <div
+      role="group"
+      aria-label={label}
+      className={cn('flex min-w-[190px] flex-col justify-center rounded-card px-[18px] py-2', tone)}
+    >
       <span className="text-[12px] leading-4 font-medium">{label}</span>
       <b className="mono text-[19px] leading-[26px] font-semibold tracking-[-0.02em]">{value}</b>
     </div>

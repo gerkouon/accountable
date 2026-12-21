@@ -24,13 +24,25 @@ export function expectedRevenue(deals: readonly Pick<Deal, 'value' | 'probabilit
 export type ColumnFigures = { count: number; value: number; expected: number }
 
 export function columnFigures(deals: readonly Deal[]): ColumnFigures {
-  return { count: deals.length, value: deals.reduce((sum, deal) => sum + deal.value, 0), expected: expectedRevenue(deals) }
+  return {
+    count: deals.length,
+    value: deals.reduce((sum, deal) => sum + deal.value, 0),
+    expected: expectedRevenue(deals),
+  }
 }
 
 /** PIP-5: the two figures at the top, over the open deals of every open column. Closed columns are left out. */
-export function boardFigures(columns: Record<string, readonly Deal[]>): { openCount: number; openValue: number; expected: number } {
+export function boardFigures(columns: Record<string, readonly Deal[]>): {
+  openCount: number
+  openValue: number
+  expected: number
+} {
   const open = STAGES.filter((stage) => stage.open).flatMap((stage) => columns[stage.key] ?? [])
-  return { openCount: open.length, openValue: open.reduce((sum, deal) => sum + deal.value, 0), expected: expectedRevenue(open) }
+  return {
+    openCount: open.length,
+    openValue: open.reduce((sum, deal) => sum + deal.value, 0),
+    expected: expectedRevenue(open),
+  }
 }
 
 export type Move = { id: number; stage: string; index: number }
@@ -81,12 +93,18 @@ export function applyMove(deals: readonly Deal[], move: Move, rules: MoveRules):
 /** PIP-8: the toast after a move that set a close date or made a customer, such as `Moved to Won. Close date set to 15 Jun 2026. Sam Lee is now a customer.` */
 export function moveMessage(
   stageName: string,
-  result: { close_date_set: boolean; became_customer: boolean; contact_name: string; deal: { close_date: string | null } },
+  result: {
+    close_date_set: boolean
+    became_customer: boolean
+    contact_name: string
+    deal: { close_date: string | null }
+  },
   formatDate: (value: string) => string,
 ): string | null {
   if (!result.close_date_set && !result.became_customer) return null
   const parts = [`Moved to ${stageName}.`]
-  if (result.close_date_set && result.deal.close_date) parts.push(`Close date set to ${formatDate(result.deal.close_date)}.`)
+  if (result.close_date_set && result.deal.close_date)
+    parts.push(`Close date set to ${formatDate(result.deal.close_date)}.`)
   if (result.became_customer) parts.push(`${result.contact_name} is now a customer.`)
   return parts.join(' ')
 }

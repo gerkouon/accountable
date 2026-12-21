@@ -11,7 +11,15 @@ export function ChartTooltip({ title, children }: { title: string; children: Rea
 }
 
 /** The figures of a chart as a table for screen readers. The drawing carries the same numbers for everyone else. */
-export function ChartTable({ caption, head, rows }: { caption: string; head: [string, string]; rows: [string, string][] }) {
+export function ChartTable({
+  caption,
+  head,
+  rows,
+}: {
+  caption: string
+  head: [string, string]
+  rows: [string, string][]
+}) {
   return (
     <table className="sr-only">
       <caption>{caption}</caption>

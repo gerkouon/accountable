@@ -1,7 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect, useMemo, useState } from 'react'
-import { useForm } from 'react-hook-form'
-import { Link } from 'react-router'
+import { useEffect } from 'react'
+import { useForm, type UseFormSetError } from 'react-hook-form'
 import { ApiError } from '../../api/client'
 import { useMeta } from '../../api/meta'
 import { FormDialog } from '../../components/FormDialog'
@@ -10,8 +9,10 @@ import { toast } from '../../lib/toast'
 import { useContacts } from '../contacts/api'
 import { useOrganizations } from '../organizations/api'
 import { useCreateDeal, useUpdateDeal, type Deal } from './api'
+import { MainContactField } from './MainContactField'
 import { dealSchema, emptyDeal, toDealInput, type DealFormValues } from './schema'
 import { STAGES } from './stages'
+import { useFormError } from './useFormError'
 
 type Props = {
   open: boolean
@@ -56,6 +57,15 @@ function startValues(
   }
 }
 
+/** Puts a server's refusal next to the fields it names. False when it names none of the form's fields. */
+function showFieldErrors(error: unknown, setError: UseFormSetError<DealFormValues>): boolean {
+  if (!(error instanceof ApiError) || error.status !== 422) return false
+  const fields = error.fieldErrors
+  const known = Object.keys(fields).filter((name): name is keyof DealFormValues => (FIELDS as string[]).includes(name))
+  known.forEach((name) => setError(name, { message: fields[name] }))
+  return known.length > 0
+}
+
 /** Add and edit, in a dialog (TBL-9). Server refusals show next to their field. */
 export function DealForm({ open, onOpenChange, deal, organizationId, stage, onSaved }: Props) {
   const editing = !!deal
@@ -64,7 +74,7 @@ export function DealForm({ open, onOpenChange, deal, organizationId, stage, onSa
   const update = useUpdateDeal(deal?.id ?? 0)
   const { data: organizations } = useOrganizations()
   const { data: contacts } = useContacts()
-  const [formError, setFormError] = useState<string | null>(null)
+  const [formError, setFormError] = useFormError(open)
 
   const {
     register,
@@ -73,7 +83,7 @@ export function DealForm({ open, onOpenChange, deal, organizationId, stage, onSa
     setError,
     setValue,
     clearErrors,
-    watch,
+    control,
     formState: { errors },
   } = useForm<DealFormValues>({
     resolver: zodResolver(dealSchema),
@@ -84,19 +94,8 @@ export function DealForm({ open, onOpenChange, deal, organizationId, stage, onSa
   // so the chosen options are selected once they exist.
   const choicesLoaded = !!organizations && !!contacts
   useEffect(() => {
-    if (open) {
-      reset(startValues(stages, today, deal, organizationId, stage))
-      setFormError(null)
-    }
+    if (open) reset(startValues(stages, today, deal, organizationId, stage))
   }, [open, deal, organizationId, stage, choicesLoaded, stages, today, reset])
-
-  // The contact select lists only the chosen organization's contacts, and stays off until one is chosen.
-  const chosenOrganization = watch('organization_id')
-  const choices = useMemo(
-    () => (contacts ?? []).filter((contact) => String(contact.organization_id) === chosenOrganization),
-    [contacts, chosenOrganization],
-  )
-  const noContacts = !!chosenOrganization && !!contacts && choices.length === 0
 
   const mutation = editing ? update : create
 
@@ -108,12 +107,7 @@ export function DealForm({ open, onOpenChange, deal, organizationId, stage, onSa
       onOpenChange(false)
       onSaved?.(saved)
     } catch (error) {
-      if (error instanceof ApiError && error.status === 422) {
-        const fields = error.fieldErrors
-        const known = Object.keys(fields).filter((name): name is keyof DealFormValues => (FIELDS as string[]).includes(name))
-        known.forEach((name) => setError(name, { message: fields[name] }))
-        if (known.length > 0) return
-      }
+      if (showFieldErrors(error, setError)) return
       setFormError(error instanceof Error ? error.message : 'Something went wrong. Try again.')
     }
   })
@@ -155,30 +149,12 @@ export function DealForm({ open, onOpenChange, deal, organizationId, stage, onSa
           </option>
         ))}
       </SelectField>
-      <SelectField
-        label="Main contact"
-        required
-        disabled={!chosenOrganization}
+      <MainContactField
+        control={control}
+        registration={register('contact_id')}
+        contacts={contacts}
         error={errors.contact_id?.message}
-        hint={
-          noContacts ? (
-            <>
-              This organization has no contacts yet.{' '}
-              <Link to={`/organizations/${chosenOrganization}`} className="text-link underline underline-offset-2">
-                Add a contact first.
-              </Link>
-            </>
-          ) : undefined
-        }
-        {...register('contact_id')}
-      >
-        <option value="">{chosenOrganization ? 'Choose a contact' : 'Choose an organization first'}</option>
-        {choices.map((contact) => (
-          <option key={contact.id} value={contact.id}>
-            {contact.name}
-          </option>
-        ))}
-      </SelectField>
+      />
       <div className="grid grid-cols-2 gap-4">
         <SelectField label="Stage" required error={errors.stage?.message} {...stageField}>
           {STAGES.map((item) => (

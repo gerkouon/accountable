@@ -36,7 +36,11 @@ export function StageColumn({ stage, deals, today, landedId, gapIndex, onAdd, on
       <header className="px-4 pt-4 pb-3.5" style={{ background: stage.head, color: stage.headInk }}>
         <div className="flex items-center gap-2">
           <h2 className="text-[17px] leading-6 font-semibold">{stage.name}</h2>
-          <span className="mono min-w-[26px] rounded-full px-2 text-center text-[12px] leading-6 font-semibold" style={{ background: stage.pill }} aria-label={`${figures.count} deals`}>
+          <span
+            className="mono min-w-[26px] rounded-full px-2 text-center text-[12px] leading-6 font-semibold"
+            style={{ background: stage.pill }}
+            aria-label={`${figures.count} deals`}
+          >
             {figures.count}
           </span>
           <button
@@ -53,13 +57,11 @@ export function StageColumn({ stage, deals, today, landedId, gapIndex, onAdd, on
           {formatMoney(figures.value)}
         </p>
         <p className="text-[12px] leading-[18px] font-medium">
-          {stage.open ? (
-            `Expected ${formatMoney(figures.expected)}`
-          ) : stage.key === 'won' ? (
-            'Won to date'
-          ) : (
-            'Lost to date'
-          )}
+          {stage.open
+            ? `Expected ${formatMoney(figures.expected)}`
+            : stage.key === 'won'
+              ? 'Won to date'
+              : 'Lost to date'}
         </p>
       </header>
       <Droppable droppableId={stage.key}>
@@ -67,11 +69,21 @@ export function StageColumn({ stage, deals, today, landedId, gapIndex, onAdd, on
           <div
             ref={provided.innerRef}
             {...provided.droppableProps}
-            className={cn('scroll-thin relative min-h-0 flex-1 overflow-y-auto p-3 pb-1 transition-colors duration-100', snapshot.isDraggingOver && 'bg-tint-green')}
+            className={cn(
+              'scroll-thin relative min-h-0 flex-1 overflow-y-auto p-3 pb-1 transition-colors duration-100',
+              snapshot.isDraggingOver && 'bg-tint-green',
+            )}
           >
             {gapIndex !== null ? <LandingGap index={gapIndex} /> : null}
             {deals.map((deal, index) => (
-              <DealCard key={deal.id} deal={deal} index={index} today={today} landed={landedId === deal.id} onOpen={onOpen} />
+              <DealCard
+                key={deal.id}
+                deal={deal}
+                index={index}
+                today={today}
+                landed={landedId === deal.id}
+                onOpen={onOpen}
+              />
             ))}
             {provided.placeholder}
           </div>
@@ -92,8 +104,12 @@ function LandingGap({ index }: { index: number }) {
     const element = gap.current
     const list = element?.parentElement
     if (!element || !list) return
-    const cards = [...list.querySelectorAll<HTMLElement>(':scope > [data-deal]')].filter((card) => getComputedStyle(card).position !== 'fixed')
-    const carried = [...document.querySelectorAll<HTMLElement>('[data-deal]')].find((card) => getComputedStyle(card).position === 'fixed')
+    const cards = [...list.querySelectorAll<HTMLElement>(':scope > [data-deal]')].filter(
+      (card) => getComputedStyle(card).position !== 'fixed',
+    )
+    const carried = [...document.querySelectorAll<HTMLElement>('[data-deal]')].find(
+      (card) => getComputedStyle(card).position === 'fixed',
+    )
     const next = cards[index]
     const last = cards[cards.length - 1]
     element.style.top = `${next ? next.offsetTop : last ? last.offsetTop + last.offsetHeight + 8 : 12}px`

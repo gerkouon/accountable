@@ -14,6 +14,9 @@ Commands are npm scripts in a `package.json` at the repo root, with `frontend/` 
 - `npm run dev` starts the backend and the frontend together
 - `npm test` runs all the tests and fails if any test fails
 - `npm run seed` resets the database to the sample data
+- `npm run check` runs every check (below) and `npm test`. `npm run check:quick` leaves out the end-to-end tests, and `npm run format` fixes the formatting
+
+Checks use Prettier and ESLint for the frontend, ruff and ty for the backend, and gitleaks for secrets. gitleaks is the one tool that npm and uv don't install. TypeScript 7 is the compiler (`tsc`). The `typescript` package name points to TypeScript 6, because `typescript-eslint` can't read TypeScript 7 yet.
 
 `docs/STATUS.md` says how to run the app. `README.md` is the course's own guide, so leave it as it is.
 

@@ -8,7 +8,9 @@ describe('contacts/blocked', () => {
         { id: 1, name: 'Fleet tracking' },
         { id: 2, name: 'Office fit-out' },
       ]),
-    ).toBe('Sam Lee is the main contact on 2 deals: Fleet tracking, Office fit-out. Change the main contact on those deals first.')
+    ).toBe(
+      'Sam Lee is the main contact on 2 deals: Fleet tracking, Office fit-out. Change the main contact on those deals first.',
+    )
   })
 
   it('RUL-3 says "that deal" when there is one', () => {

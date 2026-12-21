@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Annotated
 
@@ -36,7 +36,7 @@ class Settings:
 
     def now(self) -> datetime:
         """The current moment in UTC. In test mode the date is fixed and the time of day is real."""
-        real = datetime.now(timezone.utc)
+        real = datetime.now(UTC)
         if self.fixed_today is None:
             return real
         return datetime.combine(self.fixed_today, real.timetz())
@@ -67,11 +67,15 @@ def load_settings(environ: dict[str, str] | None = None) -> Settings:
         try:
             fixed_today = date.fromisoformat(raw_today)
         except ValueError as error:
-            raise ConfigError(f"ACCOUNTABLE_TODAY must look like 2026-06-15, not {raw_today!r}") from error
+            raise ConfigError(
+                f"ACCOUNTABLE_TODAY must look like 2026-06-15, not {raw_today!r}"
+            ) from error
 
     # Test mode must never open the real database, even if a fixture is wrong (RUN-5).
     if test_mode and same_path(db_path, DEFAULT_DB_PATH):
-        raise ConfigError("Test mode will not open data/accountable.db. Set ACCOUNTABLE_DB to a separate file.")
+        raise ConfigError(
+            "Test mode will not open data/accountable.db. Set ACCOUNTABLE_DB to a separate file."
+        )
 
     return Settings(db_path=db_path, test_mode=test_mode, fixed_today=fixed_today)
 

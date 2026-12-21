@@ -53,7 +53,11 @@ class _DealFields(BaseModel):
     def _value(cls, value: Any) -> int:
         number = _whole(value)
         if number is None:
-            raise ValueError("Enter a value of 0 or more." if value is None else "Enter a whole number of dollars.")
+            raise ValueError(
+                "Enter a value of 0 or more."
+                if value is None
+                else "Enter a whole number of dollars."
+            )
         if number < 0:
             raise ValueError("Enter a value of 0 or more.")
         if number > MAX_VALUE:

@@ -48,7 +48,9 @@ def main(
     ask: Callable[[str], str] = input,
     say: Callable[[str], None] = print,
 ) -> int:
-    parser = argparse.ArgumentParser(prog="npm run seed --", description="Replace all data with the sample data.")
+    parser = argparse.ArgumentParser(
+        prog="npm run seed --", description="Replace all data with the sample data."
+    )
     parser.add_argument("--yes", "-y", action="store_true", help="Skip the question.")
     args = parser.parse_args(argv)
 
@@ -92,12 +94,19 @@ def _print_summary(conn, counts: dict[str, int], say: Callable[[str], None]) -> 
         f"  {counts['contacts']} contacts: {counts.get('contacts_lead', 0)} leads, "
         f"{counts.get('contacts_qualified', 0)} qualified, {counts.get('contacts_customer', 0)} customers"
     )
-    stages = ", ".join(f"{counts.get('deals_' + key, 0)} {key}" for key in ("new", "qualified", "proposal", "negotiation", "won", "lost"))
+    stages = ", ".join(
+        f"{counts.get('deals_' + key, 0)} {key}"
+        for key in ("new", "qualified", "proposal", "negotiation", "won", "lost")
+    )
     say(f"  {counts['deals']} deals: {stages}")
-    say(f"  {counts['activities']} activities: {people} notes, calls and emails, {counts['activities'] - people} entries made by the app")
+    say(
+        f"  {counts['activities']} activities: {people} notes, calls and emails, {counts['activities'] - people} entries made by the app"
+    )
 
     revenue: dict[str, int] = defaultdict(int)
-    for close_date, value in conn.execute(select(tables.deals.c.close_date, tables.deals.c.value).where(tables.deals.c.stage == "won")):
+    for close_date, value in conn.execute(
+        select(tables.deals.c.close_date, tables.deals.c.value).where(tables.deals.c.stage == "won")
+    ):
         revenue[close_date.strftime("%Y-%m")] += value
     say("  Won revenue by month (USD):")
     for month in sorted(revenue):

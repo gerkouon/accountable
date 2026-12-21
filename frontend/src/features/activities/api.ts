@@ -48,7 +48,9 @@ export function useTimeline(about: About) {
 }
 
 export function useLogActivity(about: About) {
-  return useMutation({ mutationFn: (input: ActivityInput) => api.post<TimelineEntry>(`${path(about)}/activities`, input) })
+  return useMutation({
+    mutationFn: (input: ActivityInput) => api.post<TimelineEntry>(`${path(about)}/activities`, input),
+  })
 }
 
 export function useUpdateActivity(id: number) {
@@ -58,7 +60,8 @@ export function useUpdateActivity(id: number) {
 /** The Done checkbox on a follow-up (DET-8). */
 export function useSetFollowUpDone() {
   return useMutation({
-    mutationFn: ({ id, done }: { id: number; done: boolean }) => api.patch<TimelineEntry>(`/activities/${id}`, { follow_up_done: done }),
+    mutationFn: ({ id, done }: { id: number; done: boolean }) =>
+      api.patch<TimelineEntry>(`/activities/${id}`, { follow_up_done: done }),
   })
 }
 

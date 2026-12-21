@@ -25,14 +25,21 @@ export function PipelineStack({ rows }: { rows: PipelineRow[] }) {
               className="relative min-w-1.5 overflow-hidden rounded-[12px]"
               style={{ flex: row.value, background: info.tint }}
             >
-              <i className="absolute inset-y-0 left-0 block" style={{ width: `${row.value > 0 ? (row.expected / row.value) * 100 : 0}%`, background: info.color }} />
+              <i
+                className="absolute inset-y-0 left-0 block"
+                style={{ width: `${row.value > 0 ? (row.expected / row.value) * 100 : 0}%`, background: info.color }}
+              />
             </div>
           )
         })}
       </div>
       <div className="mt-2 flex gap-1 text-[12px] leading-4 text-muted" aria-hidden="true">
         {rows.map((row) => (
-          <span key={row.stage} className="min-w-1.5 overflow-hidden text-ellipsis whitespace-nowrap" style={{ flex: row.value }}>
+          <span
+            key={row.stage}
+            className="min-w-1.5 overflow-hidden text-ellipsis whitespace-nowrap"
+            style={{ flex: row.value }}
+          >
             <b className="font-semibold text-ink">{row.name}</b> {Math.round((row.value / total) * 100)}%
           </span>
         ))}
@@ -42,10 +49,18 @@ export function PipelineStack({ rows }: { rows: PipelineRow[] }) {
       <table className="mt-[18px] w-full border-collapse text-[13px]">
         <thead>
           <tr className="h-6 text-[12px] font-semibold text-muted">
-            <th scope="col" className="text-left font-semibold">Stage</th>
-            <th scope="col" className="w-14 pl-3 text-right font-semibold">Deals</th>
-            <th scope="col" className="w-[132px] pl-3 text-right font-semibold">Value</th>
-            <th scope="col" className="w-[132px] pl-3 text-right font-semibold">Expected</th>
+            <th scope="col" className="text-left font-semibold">
+              Stage
+            </th>
+            <th scope="col" className="w-14 pl-3 text-right font-semibold">
+              Deals
+            </th>
+            <th scope="col" className="w-[132px] pl-3 text-right font-semibold">
+              Value
+            </th>
+            <th scope="col" className="w-[132px] pl-3 text-right font-semibold">
+              Expected
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -53,7 +68,11 @@ export function PipelineStack({ rows }: { rows: PipelineRow[] }) {
             <tr key={row.stage} className={index > 0 ? 'h-[54px] border-t border-divider' : 'h-[54px]'}>
               <th scope="row" className="text-left text-[14px] font-semibold">
                 <span className="flex items-center gap-2.5">
-                  <i aria-hidden="true" className="size-3 flex-none rounded-[4px]" style={{ background: stageInfo(row.stage).color }} />
+                  <i
+                    aria-hidden="true"
+                    className="size-3 flex-none rounded-[4px]"
+                    style={{ background: stageInfo(row.stage).color }}
+                  />
                   {row.name}
                 </span>
               </th>

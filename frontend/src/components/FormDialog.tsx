@@ -21,7 +21,17 @@ type Props = {
  * Add and edit happen in a dialog, and the person stays on the same page (TBL-9). It is 520 px wide on a
  * 40% Midnight backdrop, holds focus, and closes with Escape. Cancel is on the left, Save on the right.
  */
-export function FormDialog({ open, onOpenChange, title, description, onSubmit, submitLabel = 'Save', pending, error, children }: Props) {
+export function FormDialog({
+  open,
+  onOpenChange,
+  title,
+  description,
+  onSubmit,
+  submitLabel = 'Save',
+  pending,
+  error,
+  children,
+}: Props) {
   const returnFocus = useReturnFocus()
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -32,11 +42,18 @@ export function FormDialog({ open, onOpenChange, title, description, onSubmit, s
           className="fixed top-1/2 left-1/2 z-50 max-h-[calc(100vh-48px)] w-[520px] max-w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-panel bg-panel p-6 shadow-lift"
         >
           <Dialog.Title className="type-panel-title">{title}</Dialog.Title>
-          {description ? <Dialog.Description className="mt-1 text-muted">{description}</Dialog.Description> : <Dialog.Description className="sr-only">{title}</Dialog.Description>}
+          {description ? (
+            <Dialog.Description className="mt-1 text-muted">{description}</Dialog.Description>
+          ) : (
+            <Dialog.Description className="sr-only">{title}</Dialog.Description>
+          )}
           <form onSubmit={onSubmit} noValidate className="mt-5 grid gap-4">
             {children}
             {error ? (
-              <p role="alert" className="rounded-input bg-tint-raspberry px-3 py-2.5 text-[13px] leading-[18px] font-medium">
+              <p
+                role="alert"
+                className="rounded-input bg-tint-raspberry px-3 py-2.5 text-[13px] leading-[18px] font-medium"
+              >
                 {error}
               </p>
             ) : null}

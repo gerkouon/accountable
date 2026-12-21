@@ -4,7 +4,7 @@ import {
   tableFeatures,
   useTable,
   type ColumnDef,
-  type SortFn,
+  type Row,
 } from '@tanstack/react-table'
 import { ArrowDown, ArrowUp, ArrowUpDown, Pencil, Search, Trash2 } from 'lucide-react'
 import { useMemo, type ReactNode } from 'react'
@@ -65,8 +65,9 @@ type Props<T> = {
   error?: { message: string; onRetry?: () => void } | null
 }
 
-const sortByValue: SortFn<typeof features, any> = (a, b, columnId) =>
-  compareValues(a.getValue<string | number>(columnId), b.getValue<string | number>(columnId))
+function sortByValue<T extends object>(a: Row<typeof features, T>, b: Row<typeof features, T>, columnId: string) {
+  return compareValues(a.getValue<string | number>(columnId), b.getValue<string | number>(columnId))
+}
 
 /** A table with a count, a search box, sortable headings, and edit and delete buttons on each row (TBL-1 to TBL-6). */
 export function DataTable<T extends object>({
@@ -94,7 +95,10 @@ export function DataTable<T extends object>({
   const navigate = useNavigate()
 
   // Search and filters run in the browser over every row (TBL-5).
-  const visible = useMemo(() => searchRows(filter ? rows.filter(filter) : rows, query, searchText), [rows, filter, query, searchText])
+  const visible = useMemo(
+    () => searchRows(filter ? rows.filter(filter) : rows, query, searchText),
+    [rows, filter, query, searchText],
+  )
 
   const columnDefs = useMemo<ColumnDef<typeof features, T>[]>(
     () =>
@@ -136,7 +140,11 @@ export function DataTable<T extends object>({
     <Panel className="overflow-clip p-0">
       <div className="flex flex-wrap items-center gap-3 px-6 pt-5 pb-4">
         <div className="relative w-[320px] max-w-full">
-          <Search size={16} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
+          <Search
+            size={16}
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted"
+          />
           <input
             type="search"
             value={query}
@@ -163,11 +171,7 @@ export function DataTable<T extends object>({
         empty
       ) : visible.length === 0 ? (
         <EmptyState title="No matches">
-          {query.trim() ? (
-            <>{`Nothing matches "${query.trim()}".`}</>
-          ) : (
-            <>Nothing matches the current filter.</>
-          )}
+          {query.trim() ? <>{`Nothing matches "${query.trim()}".`}</> : <>Nothing matches the current filter.</>}
           <div className="mt-3">
             <Button
               variant="quiet"
@@ -197,7 +201,15 @@ export function DataTable<T extends object>({
                     <th
                       key={header.id}
                       scope="col"
-                      aria-sort={sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : column.sortValue ? 'none' : undefined}
+                      aria-sort={
+                        sorted === 'asc'
+                          ? 'ascending'
+                          : sorted === 'desc'
+                            ? 'descending'
+                            : column.sortValue
+                              ? 'none'
+                              : undefined
+                      }
                       style={{ width: column.width }}
                       className="sticky top-0 z-10 h-9 bg-panel px-3 py-0 align-middle whitespace-nowrap shadow-[inset_0_-1px_0_var(--color-divider)] first:pl-6"
                     >
@@ -219,7 +231,11 @@ export function DataTable<T extends object>({
                           ) : sorted === 'desc' ? (
                             <ArrowDown size={14} aria-hidden="true" />
                           ) : (
-                            <ArrowUpDown size={14} aria-hidden="true" className="opacity-0 group-hover:opacity-70 group-focus-visible:opacity-70" />
+                            <ArrowUpDown
+                              size={14}
+                              aria-hidden="true"
+                              className="opacity-0 group-hover:opacity-70 group-focus-visible:opacity-70"
+                            />
                           )}
                         </button>
                       ) : (
@@ -228,7 +244,10 @@ export function DataTable<T extends object>({
                     </th>
                   )
                 })}
-                <th scope="col" className="sticky top-0 z-10 h-9 w-[88px] bg-panel pr-6 pl-3 shadow-[inset_0_-1px_0_var(--color-divider)]">
+                <th
+                  scope="col"
+                  className="sticky top-0 z-10 h-9 w-[88px] bg-panel pr-6 pl-3 shadow-[inset_0_-1px_0_var(--color-divider)]"
+                >
                   <span className="sr-only">Actions</span>
                 </th>
               </tr>
@@ -246,10 +265,20 @@ export function DataTable<T extends object>({
                     if ((event.target as HTMLElement).closest('a, button')) return
                     void navigate(rowHref(row))
                   }}
-                  className={cn('h-[52px] cursor-pointer transition-colors duration-100 hover:bg-page', index > 0 && 'shadow-[inset_0_1px_0_var(--color-divider)]')}
+                  className={cn(
+                    'h-[52px] cursor-pointer transition-colors duration-100 hover:bg-page',
+                    index > 0 && 'shadow-[inset_0_1px_0_var(--color-divider)]',
+                  )}
                 >
                   {columns.map((column) => (
-                    <td key={column.id} className={cn('px-3 py-0 align-middle first:pl-6', column.align === 'right' && 'text-right', column.nowrap && 'whitespace-nowrap')}>
+                    <td
+                      key={column.id}
+                      className={cn(
+                        'px-3 py-0 align-middle first:pl-6',
+                        column.align === 'right' && 'text-right',
+                        column.nowrap && 'whitespace-nowrap',
+                      )}
+                    >
                       {column.cell(row)}
                     </td>
                   ))}

@@ -99,8 +99,13 @@ activities = Table(
         "kind != 'stage_move' OR (deal_id IS NOT NULL AND from_stage IS NOT NULL AND to_stage IS NOT NULL)",
         name="ck_activities_stage_move",
     ),
-    CheckConstraint("kind != 'became_customer' OR contact_id IS NOT NULL", name="ck_activities_became_customer"),
-    CheckConstraint("follow_up_done = 0 OR follow_up_date IS NOT NULL", name="ck_activities_done_needs_follow_up"),
+    CheckConstraint(
+        "kind != 'became_customer' OR contact_id IS NOT NULL", name="ck_activities_became_customer"
+    ),
+    CheckConstraint(
+        "follow_up_done = 0 OR follow_up_date IS NOT NULL",
+        name="ck_activities_done_needs_follow_up",
+    ),
     Index("ix_activities_contact", "contact_id", "occurred_at"),
     Index("ix_activities_deal", "deal_id", "occurred_at"),
     Index("ix_activities_follow_up", "follow_up_date"),

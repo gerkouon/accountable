@@ -33,8 +33,8 @@ describe('api/queryClient', () => {
     await vi.waitFor(() => expect(gone.queryFn).toHaveBeenCalledTimes(1))
     await vi.waitFor(() => expect(goneImpact.queryFn).toHaveBeenCalledTimes(1))
 
-    await new MutationObserver(client, {
-      mutationFn: async (_id: number) => undefined,
+    await new MutationObserver<undefined, Error, number>(client, {
+      mutationFn: async () => undefined,
       meta: forgets((id: number) => ['things', id]),
     }).mutate(1)
 

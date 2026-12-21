@@ -74,10 +74,14 @@ function OrganizationView({ organization }: { organization: OrganizationDetail }
             Details
           </h2>
           <dl className="grid gap-4">
-            <Detail label="Website">{organization.website ? <WebsiteLink website={organization.website} /> : <Empty />}</Detail>
+            <Detail label="Website">
+              {organization.website ? <WebsiteLink website={organization.website} /> : <Empty />}
+            </Detail>
             <Detail label="Industry">{organization.industry ?? <Empty />}</Detail>
             <Detail label="Added">{formatDate(organization.created_at)}</Detail>
-            <Detail label="Notes">{organization.notes ? <span className="whitespace-pre-wrap">{organization.notes}</span> : <Empty />}</Detail>
+            <Detail label="Notes">
+              {organization.notes ? <span className="whitespace-pre-wrap">{organization.notes}</span> : <Empty />}
+            </Detail>
           </dl>
         </Panel>
         <div className="col-span-8 grid gap-5">
@@ -89,7 +93,11 @@ function OrganizationView({ organization }: { organization: OrganizationDetail }
                 </h2>
                 <p className="type-caption text-muted">{plural(organization.contacts.length, 'contact')}</p>
               </div>
-              <Button variant="quiet" icon={<Plus size={16} aria-hidden="true" />} onClick={() => setAddingContact(true)}>
+              <Button
+                variant="quiet"
+                icon={<Plus size={16} aria-hidden="true" />}
+                onClick={() => setAddingContact(true)}
+              >
                 Add contact
               </Button>
             </div>
@@ -143,10 +151,18 @@ function ContactsList({ contacts }: { contacts: OrganizationContact[] }) {
     <table className="w-full border-collapse text-left">
       <thead>
         <tr className="type-th text-muted">
-          <th scope="col" className="h-8 pr-4 font-semibold">Name</th>
-          <th scope="col" className="h-8 pr-4 font-semibold">Job title</th>
-          <th scope="col" className="h-8 pr-4 font-semibold">Email</th>
-          <th scope="col" className="h-8 font-semibold">Status</th>
+          <th scope="col" className="h-8 pr-4 font-semibold">
+            Name
+          </th>
+          <th scope="col" className="h-8 pr-4 font-semibold">
+            Job title
+          </th>
+          <th scope="col" className="h-8 pr-4 font-semibold">
+            Email
+          </th>
+          <th scope="col" className="h-8 font-semibold">
+            Status
+          </th>
         </tr>
       </thead>
       <tbody>
@@ -176,10 +192,18 @@ function DealsList({ deals }: { deals: OrganizationDeal[] }) {
     <table className="w-full border-collapse text-left">
       <thead>
         <tr className="type-th text-muted">
-          <th scope="col" className="h-8 pr-4 font-semibold">Name</th>
-          <th scope="col" className="h-8 pr-4 font-semibold">Stage</th>
-          <th scope="col" className="h-8 pr-4 text-right font-semibold">Value</th>
-          <th scope="col" className="h-8 pl-4 font-semibold">Close date</th>
+          <th scope="col" className="h-8 pr-4 font-semibold">
+            Name
+          </th>
+          <th scope="col" className="h-8 pr-4 font-semibold">
+            Stage
+          </th>
+          <th scope="col" className="h-8 pr-4 text-right font-semibold">
+            Value
+          </th>
+          <th scope="col" className="h-8 pl-4 font-semibold">
+            Close date
+          </th>
         </tr>
       </thead>
       <tbody>

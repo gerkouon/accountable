@@ -24,5 +24,7 @@ def month_window(today: date, months: int) -> list[Month]:
         year, index = divmod(current - back, 12)
         month = index + 1
         last_day = calendar.monthrange(year, month)[1]
-        window.append(Month(f"{year}-{month:02d}", date(year, month, 1), date(year, month, last_day)))
+        window.append(
+            Month(f"{year}-{month:02d}", date(year, month, 1), date(year, month, last_day))
+        )
     return window

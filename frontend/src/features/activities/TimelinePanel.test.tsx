@@ -6,8 +6,18 @@ import type { TimelineEntry } from './api'
 import { TimelinePanel } from './TimelinePanel'
 
 const entry = (id: number, description: string, day: number): TimelineEntry => ({
-  id, description, kind: 'call', occurred_at: new Date(2026, 5, day, 14, 5).toISOString(), follow_up_date: '2026-06-20',
-  follow_up_done: false, contact_id: 7, deal_id: null, deal_name: null, from_stage: null, to_stage: null, editable: true,
+  id,
+  description,
+  kind: 'call',
+  occurred_at: new Date(2026, 5, day, 14, 5).toISOString(),
+  follow_up_date: '2026-06-20',
+  follow_up_done: false,
+  contact_id: 7,
+  deal_id: null,
+  deal_name: null,
+  from_stage: null,
+  to_stage: null,
+  editable: true,
 })
 
 /** A timeline of two follow-ups. Each save is held until the test answers it, and the list shows what was saved. */

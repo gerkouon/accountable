@@ -19,7 +19,14 @@ function contact(id: number, status: string): Contact {
   }
 }
 
-const CONTACTS = [contact(1, 'lead'), contact(2, 'lead'), contact(3, 'qualified'), contact(4, 'customer'), contact(5, 'customer'), contact(6, 'customer')]
+const CONTACTS = [
+  contact(1, 'lead'),
+  contact(2, 'lead'),
+  contact(3, 'qualified'),
+  contact(4, 'customer'),
+  contact(5, 'customer'),
+  contact(6, 'customer'),
+]
 
 describe('StatusFilter', () => {
   it('TBL-7 offers All, Lead, Qualified and Customer, each with how many contacts it has', () => {

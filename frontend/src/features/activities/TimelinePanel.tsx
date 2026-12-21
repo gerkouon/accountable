@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { ApiError } from '../../api/client'
 import { useMeta } from '../../api/meta'
 import { Button } from '../../components/Button'
@@ -34,16 +34,20 @@ export function TimelinePanel({ about, showDeal = false, className }: Props) {
   // A tick shows at once, held in plain state so the checkbox doesn't snap back while the server answers. Each one stays
   // until the refreshed list agrees with it, so the old value never flashes back, and goes if its save fails.
   const [pendingDone, setPendingDone] = useState<ReadonlyMap<number, boolean>>(new Map())
-  const forget = (ids: number[]) => setPendingDone((current) => new Map([...current].filter(([id]) => !ids.includes(id))))
-  useEffect(() => {
-    if (setDone.isPending) return
-    const settled = [...pendingDone].filter(([id, done]) => {
-      const current = data?.find((entry) => entry.id === id)
-      return !current || current.follow_up_done === done
-    })
-    if (settled.length > 0) forget(settled.map(([id]) => id))
-  }, [data, pendingDone, setDone.isPending])
-  const entries = (data ?? []).map((entry) => ({ ...entry, follow_up_done: pendingDone.get(entry.id) ?? entry.follow_up_done }))
+  const forget = (ids: number[]) =>
+    setPendingDone((current) => new Map([...current].filter(([id]) => !ids.includes(id))))
+  // Adjusted while rendering, as React advises for state that follows other data. It ends once nothing is left to drop.
+  const settled = setDone.isPending
+    ? []
+    : [...pendingDone].filter(([id, done]) => {
+        const current = data?.find((entry) => entry.id === id)
+        return !current || current.follow_up_done === done
+      })
+  if (settled.length > 0) forget(settled.map(([id]) => id))
+  const entries = (data ?? []).map((entry) => ({
+    ...entry,
+    follow_up_done: pendingDone.get(entry.id) ?? entry.follow_up_done,
+  }))
 
   // `mutateAsync`, not `mutate` with `onError`: that callback only runs for the latest tick, and would lose an earlier failure.
   const changeDone = async (entry: TimelineEntry, done: boolean) => {
@@ -108,7 +112,9 @@ export function TimelinePanel({ about, showDeal = false, className }: Props) {
             toast.success('Activity deleted.')
             setDeleting(null)
           } catch (failure) {
-            setDeleteError(failure instanceof ApiError ? failure.detail : 'The activity could not be deleted. Try again.')
+            setDeleteError(
+              failure instanceof ApiError ? failure.detail : 'The activity could not be deleted. Try again.',
+            )
           }
         }}
       />

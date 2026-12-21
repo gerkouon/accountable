@@ -89,6 +89,8 @@ test('TBL-4 the search and the sort live in the address, and Back returns to the
   await page.goto('/organizations')
   await page.getByRole('button', { name: 'Industry' }).click()
   await expect(page).toHaveURL(/\/organizations\?sort=industry$/)
+  // The address changes just before the table redraws, and a click reverses what the table shows.
+  await expect(page.getByRole('columnheader', { name: 'Industry' })).toHaveAttribute('aria-sort', 'ascending')
   await page.getByRole('button', { name: 'Industry' }).click()
   await expect(page).toHaveURL(/sort=industry&dir=desc$/)
 

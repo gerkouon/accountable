@@ -27,7 +27,14 @@ export function RevenueLine({ rows }: Props) {
         <ComposedChart data={rows} margin={{ top: 36, right: 20, bottom: 0, left: 0 }}>
           <CartesianGrid vertical={false} stroke={GRID} />
           {/* A band scale puts each point in the middle of its month, over the month's name and the bar chart beside it (mockup 2). */}
-          <XAxis dataKey="label" scale="band" tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: AXIS }} tickMargin={10} />
+          <XAxis
+            dataKey="label"
+            scale="band"
+            tickLine={false}
+            axisLine={false}
+            tick={{ fontSize: 12, fill: AXIS }}
+            tickMargin={10}
+          />
           <YAxis
             width={52}
             tickLine={false}
@@ -49,7 +56,15 @@ export function RevenueLine({ rows }: Props) {
               )
             }}
           />
-          <Area dataKey="revenue" type="linear" stroke="none" fill={TINT} fillOpacity={1} isAnimationActive={false} activeDot={false} />
+          <Area
+            dataKey="revenue"
+            type="linear"
+            stroke="none"
+            fill={TINT}
+            fillOpacity={1}
+            isAnimationActive={false}
+            activeDot={false}
+          />
           <Line
             dataKey="revenue"
             type="linear"
@@ -59,14 +74,39 @@ export function RevenueLine({ rows }: Props) {
             strokeLinecap="round"
             isAnimationActive={false}
             dot={({ cx, cy, index, payload }) => (
-              <circle key={index} cx={cx} cy={cy} r={6} fill={LINE} stroke="#fff" strokeWidth={3} data-point={(payload as MonthRow | undefined)?.month} />
+              <circle
+                key={index}
+                cx={cx}
+                cy={cy}
+                r={6}
+                fill={LINE}
+                stroke="#fff"
+                strokeWidth={3}
+                data-point={(payload as MonthRow | undefined)?.month}
+              />
             )}
             activeDot={{ r: 7, fill: LINE, stroke: '#fff', strokeWidth: 3 }}
             label={({ x, y, index }: { x?: number | string; y?: number | string; index?: number }) => {
-              if (x === undefined || y === undefined || index === undefined || index >= values.length || !printed.has(index)) return <g key={index} />
+              if (
+                x === undefined ||
+                y === undefined ||
+                index === undefined ||
+                index >= values.length ||
+                !printed.has(index)
+              )
+                return <g key={index} />
               const at = labelAt(Number(x), Number(y), labelPlace(values, index))
               return (
-                <text key={index} x={at.x} y={at.y} textAnchor={at.anchor} fontSize={12} fontWeight={600} fill="#073B4C" fontFamily="var(--font-mono)">
+                <text
+                  key={index}
+                  x={at.x}
+                  y={at.y}
+                  textAnchor={at.anchor}
+                  fontSize={12}
+                  fontWeight={600}
+                  fill="#073B4C"
+                  fontFamily="var(--font-mono)"
+                >
                   USD {formatAmount(values[index])}
                 </text>
               )
@@ -74,7 +114,11 @@ export function RevenueLine({ rows }: Props) {
           />
         </ComposedChart>
       </ResponsiveContainer>
-      <ChartTable caption="Revenue won by month" head={['Month', 'Revenue']} rows={rows.map((row) => [row.long, formatMoney(row.revenue)])} />
+      <ChartTable
+        caption="Revenue won by month"
+        head={['Month', 'Revenue']}
+        rows={rows.map((row) => [row.long, formatMoney(row.revenue)])}
+      />
     </div>
   )
 }

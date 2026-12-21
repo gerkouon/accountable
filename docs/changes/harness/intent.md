@@ -1,0 +1,22 @@
+# Intent: one command that checks everything
+
+## What
+
+`npm run check` runs every check and fails if any of them fails:
+
+- Prettier and ESLint for the frontend, with the recommended TypeScript, React Hooks and accessibility rules
+- `ruff format` and `ruff check` for the backend
+- a cyclomatic complexity of at most 15 per function (ESLint `complexity`, ruff `C901`)
+- tsc for the frontend and ty for the backend
+- gitleaks across the repo, allowing the git-ignored `.env`
+- `npm test`, with unit test coverage of at least 80%
+
+`npm run check:quick` is the same without the end-to-end tests. `npm run format` fixes the formatting.
+
+## Why
+
+So that a person or a coding agent can tell with one command whether the work is good enough, and the same rules apply every time.
+
+## Limits
+
+Fix what the checks find without weakening any rule. If a rule doesn't suit the project, ask first.

@@ -8,6 +8,12 @@ export function nameMonths(byMonth: readonly MonthFigures[], today: string): Mon
   const names = new Map(monthWindow(today, byMonth.length).map((bucket) => [bucket.key, bucket]))
   return byMonth.map((figures) => {
     const bucket = names.get(figures.month)
-    return { ...figures, label: bucket?.label ?? figures.month, initial: bucket?.initial ?? figures.month.slice(-2), long: bucket?.long ?? figures.month, partial: bucket?.partial ?? false }
+    return {
+      ...figures,
+      label: bucket?.label ?? figures.month,
+      initial: bucket?.initial ?? figures.month.slice(-2),
+      long: bucket?.long ?? figures.month,
+      partial: bucket?.partial ?? false,
+    }
   })
 }

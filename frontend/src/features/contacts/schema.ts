@@ -18,7 +18,14 @@ export const contactSchema = z.object({
 
 export type ContactFormValues = z.infer<typeof contactSchema>
 
-export const emptyContact: ContactFormValues = { name: '', organization_id: '', job_title: '', email: '', phone: '', status: 'lead' }
+export const emptyContact: ContactFormValues = {
+  name: '',
+  organization_id: '',
+  job_title: '',
+  email: '',
+  phone: '',
+  status: 'lead',
+}
 
 /** Empty text is saved as nothing. */
 export function toContactInput(values: ContactFormValues): ContactInput {

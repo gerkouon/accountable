@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { ApiError } from '../../api/client'
 import { metaQueryKey, useMeta } from '../../api/meta'
@@ -56,19 +56,21 @@ export function ActivityForm({ open, onOpenChange, about, entry }: Props) {
     formState: { errors, dirtyFields },
   } = useForm<ActivityFormValues>({ resolver: zodResolver(schema), defaultValues: startValues(now, entry) })
 
-  // The time the form opened with. A time that is still the same isn't sent again, so an edit doesn't shift its seconds.
-  const [startedAt, setStartedAt] = useState(() => startValues(now, entry).occurred_at)
+  // A refusal belongs to the visit it happened on, so each time the dialog opens or closes it starts without one.
+  const [wasOpen, setWasOpen] = useState(open)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    setFormError(null)
+  }
+
+  // An effect event reads `now` without depending on it: the time shouldn't change under a person who is typing.
+  const fillForm = useEffectEvent(() => reset(startValues(now, entry)))
   useEffect(() => {
-    if (open) {
-      const values = startValues(now, entry)
-      reset(values)
-      setStartedAt(values.occurred_at)
-      setFormError(null)
-      // The app may have been open for hours, so ask the server what time it is now. It arrives below.
-      if (!entry) void queryClient.refetchQueries({ queryKey: metaQueryKey })
-    }
-    // `now` is left out on purpose: the time shouldn't change under a person who is typing.
-  }, [open, entry, reset, queryClient])
+    if (!open) return
+    fillForm()
+    // The app may have been open for hours, so ask the server what time it is now. It arrives below.
+    if (!entry) void queryClient.refetchQueries({ queryKey: metaQueryKey })
+  }, [open, entry, queryClient])
 
   // A new activity's time follows the server's clock until the person touches the field.
   useEffect(() => {
@@ -80,13 +82,16 @@ export function ActivityForm({ open, onOpenChange, about, entry }: Props) {
   const submit = handleSubmit(async (values) => {
     setFormError(null)
     try {
-      await mutation.mutateAsync(toActivityInput(values, editing ? startedAt : undefined))
+      // An edit doesn't send a time that is still the entry's own, so it doesn't shift its seconds.
+      await mutation.mutateAsync(toActivityInput(values, entry ? toDateTimeInput(entry.occurred_at) : undefined))
       toast.success(editing ? 'Activity saved.' : 'Activity logged.')
       onOpenChange(false)
     } catch (error) {
       if (error instanceof ApiError && error.status === 422) {
         const fields = error.fieldErrors
-        const known = Object.keys(fields).filter((name): name is keyof ActivityFormValues => (FIELDS as string[]).includes(name))
+        const known = Object.keys(fields).filter((name): name is keyof ActivityFormValues =>
+          (FIELDS as string[]).includes(name),
+        )
         known.forEach((name) => setError(name, { message: fields[name] }))
         if (known.length > 0) return
       }
@@ -111,9 +116,21 @@ export function ActivityForm({ open, onOpenChange, about, entry }: Props) {
           </option>
         ))}
       </SelectField>
-      <TextArea label="Description" required rows={4} error={errors.description?.message} {...register('description')} />
+      <TextArea
+        label="Description"
+        required
+        rows={4}
+        error={errors.description?.message}
+        {...register('description')}
+      />
       <div className="grid grid-cols-2 gap-4">
-        <TextField label="When" required type="datetime-local" error={errors.occurred_at?.message} {...register('occurred_at')} />
+        <TextField
+          label="When"
+          required
+          type="datetime-local"
+          error={errors.occurred_at?.message}
+          {...register('occurred_at')}
+        />
         <DateField label="Follow-up date" error={errors.follow_up_date?.message} {...register('follow_up_date')} />
       </div>
     </FormDialog>

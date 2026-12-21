@@ -36,7 +36,9 @@ export function useMoveDeal() {
 
   return useMutation({
     mutationFn: (move: Move) => {
-      const send = sending.current.then(() => api.post<MoveResult>(`/deals/${move.id}/move`, { stage: move.stage, index: move.index }))
+      const send = sending.current.then(() =>
+        api.post<MoveResult>(`/deals/${move.id}/move`, { stage: move.stage, index: move.index }),
+      )
       sending.current = send.catch(() => undefined)
       return send
     },

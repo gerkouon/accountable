@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 
 from test_deals import TODAY, entries, make_deal, problems, setup, status_of
+from tests.conftest import fastapi_app
 
 
 def move(client: TestClient, deal: dict, stage: str, index: int):
@@ -23,7 +24,10 @@ def positions(client: TestClient, stage: str) -> list[int]:
 def board(client: TestClient):
     """Four deals in New, from the top: D, C, B, A (each new deal lands on top)."""
     org, contact = setup(client)
-    deals = {name: make_deal(client, org["id"], contact["id"], name=name) for name in ("A", "B", "C", "D")}
+    deals = {
+        name: make_deal(client, org["id"], contact["id"], name=name)
+        for name in ("A", "B", "C", "D")
+    }
     assert column(client, "new") == ["D", "C", "B", "A"]
     return org, contact, deals
 
@@ -65,14 +69,20 @@ def test_pip3_the_order_is_kept(client: TestClient):
     assert column(client, "new") == ["B", "D", "C", "A"]
 
 
-def test_pip3_a_move_within_a_column_adds_no_entry_and_leaves_a_hand_set_probability_alone(client: TestClient):
+def test_pip3_a_move_within_a_column_adds_no_entry_and_leaves_a_hand_set_probability_alone(
+    client: TestClient,
+):
     org, contact = setup(client)
     deal = make_deal(client, org["id"], contact["id"], stage="proposal", probability=33)
     make_deal(client, org["id"], contact["id"], name="Other", stage="proposal")
     result = move(client, deal, "proposal", 0).json()
     assert result["deal"]["probability"] == 33
-    assert (result["stage_changed"], result["close_date_set"], result["became_customer"]) == (False, False, False)
-    assert entries(client.app.state.engine, deal_id=deal["id"]) == []
+    assert (result["stage_changed"], result["close_date_set"], result["became_customer"]) == (
+        False,
+        False,
+        False,
+    )
+    assert entries(fastapi_app(client).state.engine, deal_id=deal["id"]) == []
 
 
 # --- Across columns ------------------------------------------------------------------------------
@@ -102,13 +112,15 @@ def test_pip3_across_columns_both_are_numbered_from_zero_with_no_gaps(client: Te
     assert positions(client, "new") == [0, 1]
 
 
-def test_rul6_dragging_to_another_stage_applies_the_usual_probability_and_records_the_move(client: TestClient):
+def test_rul6_dragging_to_another_stage_applies_the_usual_probability_and_records_the_move(
+    client: TestClient,
+):
     org, contact = setup(client)
     deal = make_deal(client, org["id"], contact["id"], stage="proposal", probability=55)
     result = move(client, deal, "negotiation", 0).json()
     assert result["deal"]["probability"] == 70 and result["stage_changed"] is True
     assert (result["close_date_set"], result["became_customer"]) == (False, False)
-    moves = entries(client.app.state.engine, deal_id=deal["id"])
+    moves = entries(fastapi_app(client).state.engine, deal_id=deal["id"])
     assert [e.description for e in moves] == ["Moved from Proposal to Negotiation"]
 
 
@@ -121,9 +133,15 @@ def test_pip8_a_move_to_won_sets_the_date_and_makes_the_customer_and_says_so(cli
     result = move(client, deal, "won", 0).json()
     assert result["deal"]["close_date"] == TODAY  # the expected date becomes the actual one
     assert result["deal"]["probability"] == 100
-    assert result["close_date_set"] is True and result["became_customer"] is True and result["contact_name"] == "Ana Silva"
+    assert (
+        result["close_date_set"] is True
+        and result["became_customer"] is True
+        and result["contact_name"] == "Ana Silva"
+    )
     assert status_of(client, contact["id"]) == "customer"
-    assert [e.kind for e in entries(client.app.state.engine, contact_id=contact["id"])] == ["became_customer"]
+    assert [
+        e.kind for e in entries(fastapi_app(client).state.engine, contact_id=contact["id"])
+    ] == ["became_customer"]
 
 
 def test_pip8_a_second_won_deal_for_the_same_contact_sets_no_customer_flag(client: TestClient):
@@ -133,7 +151,14 @@ def test_pip8_a_second_won_deal_for_the_same_contact_sets_no_customer_flag(clien
     assert move(client, first, "won", 0).json()["became_customer"] is True
     again = move(client, second, "won", 0).json()
     assert again["became_customer"] is False and again["close_date_set"] is True
-    assert len(entries(client.app.state.engine, contact_id=contact["id"], kind="became_customer")) == 1
+    assert (
+        len(
+            entries(
+                fastapi_app(client).state.engine, contact_id=contact["id"], kind="became_customer"
+            )
+        )
+        == 1
+    )
 
 
 def test_pip8_a_move_to_lost_sets_the_date_and_no_customer(client: TestClient):
@@ -157,7 +182,9 @@ def test_rul7_a_move_out_of_won_undoes_nothing(client: TestClient):
 # --- Refusals ------------------------------------------------------------------------------------
 
 
-def test_pip3_a_move_to_an_unknown_stage_or_a_negative_index_is_refused_and_a_missing_deal_is_404(client: TestClient):
+def test_pip3_a_move_to_an_unknown_stage_or_a_negative_index_is_refused_and_a_missing_deal_is_404(
+    client: TestClient,
+):
     org, contact = setup(client)
     deal = make_deal(client, org["id"], contact["id"])
     assert problems(move(client, deal, "hot", 0)) == {"stage": "Choose a stage."}
@@ -174,10 +201,14 @@ def test_pip7_a_failed_move_changes_nothing(client: TestClient):
     assert client.get("/api/deals").json() == before
 
 
-def test_pip1_the_sample_data_columns_stay_numbered_without_gaps_after_moves(seeded_client: TestClient):
+def test_pip1_the_sample_data_columns_stay_numbered_without_gaps_after_moves(
+    seeded_client: TestClient,
+):
     deals = seeded_client.get("/api/deals").json()
     proposal = next(d for d in deals if d["stage"] == "proposal")
     move(seeded_client, proposal, "negotiation", 2)
     move(seeded_client, proposal, "won", 0)
     for stage in ("new", "qualified", "proposal", "negotiation", "won", "lost"):
-        assert positions(seeded_client, stage) == list(range(len(positions(seeded_client, stage)))), stage
+        assert positions(seeded_client, stage) == list(
+            range(len(positions(seeded_client, stage)))
+        ), stage

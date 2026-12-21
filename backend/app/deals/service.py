@@ -21,14 +21,22 @@ from app.tables import contacts, deals, organizations
 
 def _joined():
     return (
-        select(deals, organizations.c.name.label("organization_name"), contacts.c.name.label("contact_name"))
+        select(
+            deals,
+            organizations.c.name.label("organization_name"),
+            contacts.c.name.label("contact_name"),
+        )
         .join(organizations, organizations.c.id == deals.c.organization_id)
         .join(contacts, contacts.c.id == deals.c.contact_id)
     )
 
 
 def list_deals(conn: Connection) -> list[dict[str, Any]]:
-    rows = conn.execute(_joined().order_by(deals.c.close_date.is_(None), deals.c.close_date, func.lower(deals.c.name), deals.c.id))
+    rows = conn.execute(
+        _joined().order_by(
+            deals.c.close_date.is_(None), deals.c.close_date, func.lower(deals.c.name), deals.c.id
+        )
+    )
     return [dict(row._mapping) for row in rows]
 
 
@@ -51,7 +59,11 @@ def _column(conn: Connection, stage: str, *, without: int | None = None) -> list
 
 def _write_order(conn: Connection, ids: list[int]) -> None:
     """Number the deals 0, 1, 2 ... in the order given. Rows that already have their number are left alone."""
-    current = dict(conn.execute(select(deals.c.id, deals.c.position).where(deals.c.id.in_(ids))).all()) if ids else {}
+    current = (
+        dict(conn.execute(select(deals.c.id, deals.c.position).where(deals.c.id.in_(ids))).all())
+        if ids
+        else {}
+    )
     for position, deal_id in enumerate(ids):
         if current.get(deal_id) != position:
             conn.execute(update(deals).where(deals.c.id == deal_id).values(position=position))
@@ -119,31 +131,54 @@ def change_stage(
 
     if record_move:
         activities.add_stage_move(
-            conn, deal_id, old_stage, new_stage, f"Moved from {stage_name(old_stage)} to {stage_name(new_stage)}", now
+            conn,
+            deal_id,
+            old_stage,
+            new_stage,
+            f"Moved from {stage_name(old_stage)} to {stage_name(new_stage)}",
+            now,
         )
-    became_customer = new_stage == "won" and contacts_service.make_customer(conn, deal["contact_id"], deal["name"], now)
+    became_customer = new_stage == "won" and contacts_service.make_customer(
+        conn, deal["contact_id"], deal["name"], now
+    )
     return StageChange(close_date_set=close_date_set, became_customer=became_customer)
 
 
 # --- Create, edit, delete ------------------------------------------------------------------------
 
 
-def _check_contact(conn: Connection, organization_id: int, contact_id: int, *, message: str) -> None:
+def _check_contact(
+    conn: Connection, organization_id: int, contact_id: int, *, message: str
+) -> None:
     """The organization exists, and the main contact works there (RUL-9)."""
-    if conn.execute(select(organizations.c.id).where(organizations.c.id == organization_id)).first() is None:
+    if (
+        conn.execute(
+            select(organizations.c.id).where(organizations.c.id == organization_id)
+        ).first()
+        is None
+    ):
         raise FieldInvalid("organization_id", "Choose an organization.")
-    row = conn.execute(select(contacts.c.organization_id).where(contacts.c.id == contact_id)).first()
+    row = conn.execute(
+        select(contacts.c.organization_id).where(contacts.c.id == contact_id)
+    ).first()
     if row is None or row.organization_id != organization_id:
         raise FieldInvalid("contact_id", message)
 
 
-def create_deal(conn: Connection, values: dict[str, Any], now: datetime, today: date) -> dict[str, Any]:
+def create_deal(
+    conn: Connection, values: dict[str, Any], now: datetime, today: date
+) -> dict[str, Any]:
     """A new deal starts at New, the table's default, and goes to its stage through `change_stage`.
 
     So a deal created at Won follows the same rules as a move (spec 1.1, concern 3): usual probability, a close date of
     today if blank, and its contact made a customer. Only a deal created at Won or Lost gets a `Moved from New to ...` entry.
     """
-    _check_contact(conn, values["organization_id"], values["contact_id"], message="Choose a contact who works at this organization.")
+    _check_contact(
+        conn,
+        values["organization_id"],
+        values["contact_id"],
+        message="Choose a contact who works at this organization.",
+    )
     values = dict(values)
     stage = values.pop("stage")
     probability = values.pop("probability", None)
@@ -151,23 +186,43 @@ def create_deal(conn: Connection, values: dict[str, Any], now: datetime, today: 
     moment = now.replace(tzinfo=None)
 
     deal_id = conn.execute(
-        insert(deals).values(**values, probability=usual_probability("new"), position=0, created_at=moment, updated_at=moment)
-    ).inserted_primary_key[0]
+        insert(deals)
+        .values(
+            **values,
+            probability=usual_probability("new"),
+            position=0,
+            created_at=moment,
+            updated_at=moment,
+        )
+        .returning(deals.c.id)
+    ).scalar_one()
 
     if stage == "new":
-        sent = {key: value for key, value in (("probability", probability), ("close_date", close_date)) if value is not None}
+        sent = {
+            key: value
+            for key, value in (("probability", probability), ("close_date", close_date))
+            if value is not None
+        }
         if sent:
             conn.execute(update(deals).where(deals.c.id == deal_id).values(**sent))
     else:
         change_stage(
-            conn, deal_id, stage, probability=probability, close_date=close_date, now=now, today=today,
+            conn,
+            deal_id,
+            stage,
+            probability=probability,
+            close_date=close_date,
+            now=now,
+            today=today,
             record_move=stage in CLOSED_STAGE_KEYS,
         )
     _place(conn, stage, deal_id, 0)
     return get_deal(conn, deal_id)
 
 
-def update_deal(conn: Connection, deal_id: int, values: dict[str, Any], now: datetime, today: date) -> dict[str, Any]:
+def update_deal(
+    conn: Connection, deal_id: int, values: dict[str, Any], now: datetime, today: date
+) -> dict[str, Any]:
     """Save what was sent. A stage change goes through `change_stage`, and the deal lands at the top of its new column (call 6)."""
     values = dict(values)
     current = get_deal(conn, deal_id)
@@ -189,7 +244,11 @@ def update_deal(conn: Connection, deal_id: int, values: dict[str, Any], now: dat
     probability_sent = "probability" in values
     close_date_sent = "close_date" in values
 
-    plain = {key: values[key] for key in ("name", "organization_id", "contact_id", "value") if key in values}
+    plain = {
+        key: values[key]
+        for key in ("name", "organization_id", "contact_id", "value")
+        if key in values
+    }
     if not changing_stage:
         if probability_sent:
             plain["probability"] = values["probability"]
@@ -198,7 +257,11 @@ def update_deal(conn: Connection, deal_id: int, values: dict[str, Any], now: dat
             blank_at_closed = values["close_date"] is None and current["stage"] in CLOSED_STAGE_KEYS
             plain["close_date"] = today if blank_at_closed else values["close_date"]
     if plain:
-        conn.execute(update(deals).where(deals.c.id == deal_id).values(**plain, updated_at=now.replace(tzinfo=None)))
+        conn.execute(
+            update(deals)
+            .where(deals.c.id == deal_id)
+            .values(**plain, updated_at=now.replace(tzinfo=None))
+        )
 
     if changing_stage:
         change_stage(
@@ -233,7 +296,9 @@ def delete_deal(conn: Connection, deal_id: int) -> None:
 # --- Move (the pipeline) -------------------------------------------------------------------------
 
 
-def move_deal(conn: Connection, deal_id: int, stage: str, index: int, now: datetime, today: date) -> dict[str, Any]:
+def move_deal(
+    conn: Connection, deal_id: int, stage: str, index: int, now: datetime, today: date
+) -> dict[str, Any]:
     """Drop a card at `index` in a column. Dragging to another stage applies RUL-6 with the usual probability.
 
     Within one column only the order changes: no entry, and a probability set by hand is left alone.
@@ -242,7 +307,9 @@ def move_deal(conn: Connection, deal_id: int, stage: str, index: int, now: datet
     old_stage = deal["stage"]
     change = StageChange(close_date_set=False, became_customer=False)
     if stage != old_stage:
-        change = change_stage(conn, deal_id, stage, probability=None, close_date=None, now=now, today=today)
+        change = change_stage(
+            conn, deal_id, stage, probability=None, close_date=None, now=now, today=today
+        )
         renumber(conn, old_stage)
     _place(conn, stage, deal_id, index)
     return {

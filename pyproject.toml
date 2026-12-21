@@ -13,6 +13,9 @@ dependencies = [
 dev = [
     "httpx2>=2.18.1",
     "pytest",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.8",
+    "ty>=1.5.0",
 ]
 
 [build-system]
@@ -25,3 +28,22 @@ module-name = "app"
 
 [tool.pytest.ini_options]
 testpaths = ["backend/tests"]
+
+[tool.ruff.lint]
+extend-select = ["C901"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15
+
+[tool.ruff]
+line-length = 100
+src = ["backend", "backend/tests"] # where first-party imports live, for import sorting
+
+[tool.coverage.run]
+source = ["app"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+skip_covered = true

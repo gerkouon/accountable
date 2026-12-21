@@ -7,6 +7,7 @@ from datetime import date
 from pathlib import Path
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine
 
@@ -16,6 +17,12 @@ from app.main import create_app
 FIXED_TODAY = "2026-06-15"
 TODAY = date(2026, 6, 15)
 BASE_URL = "http://127.0.0.1"  # the app answers to this computer's names only
+
+
+def fastapi_app(client: TestClient) -> FastAPI:
+    """The app behind a test client. `client.app` is typed as any ASGI app."""
+    assert isinstance(client.app, FastAPI)
+    return client.app
 
 
 @pytest.fixture(autouse=True)
@@ -51,7 +58,7 @@ def client(empty_client: TestClient) -> TestClient:
 
 @pytest.fixture
 def engine(seeded_client: TestClient) -> Engine:
-    return seeded_client.app.state.engine
+    return fastapi_app(seeded_client).state.engine
 
 
 @pytest.fixture

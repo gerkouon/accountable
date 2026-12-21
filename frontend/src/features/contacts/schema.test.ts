@@ -47,7 +47,14 @@ describe('contacts/schema', () => {
   })
 
   it('TBL-9 sends empty text as nothing, the organization as a number, and trims the rest', () => {
-    const parsed = contactSchema.parse({ name: ' Ana ', organization_id: '3', job_title: ' Buyer ', email: '', phone: '', status: 'qualified' })
+    const parsed = contactSchema.parse({
+      name: ' Ana ',
+      organization_id: '3',
+      job_title: ' Buyer ',
+      email: '',
+      phone: '',
+      status: 'qualified',
+    })
     expect(toContactInput(parsed)).toEqual({
       name: 'Ana',
       organization_id: 3,

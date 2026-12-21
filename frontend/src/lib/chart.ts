@@ -32,7 +32,12 @@ export function labelPlace(values: readonly number[], index: number): LabelPlace
 }
 
 /** The text position for a label, `gap` pixels from the point at (x, y). */
-export function labelAt(x: number, y: number, place: LabelPlace, gap = 16): { x: number; y: number; anchor: 'start' | 'middle' | 'end' } {
+export function labelAt(
+  x: number,
+  y: number,
+  place: LabelPlace,
+  gap = 16,
+): { x: number; y: number; anchor: 'start' | 'middle' | 'end' } {
   if (place === 'down') return { x, y: y + gap + 10, anchor: 'middle' }
   if (place === 'upleft') return { x: x - 10, y: y - gap + 4, anchor: 'end' }
   if (place === 'upright') return { x: x + 10, y: y - gap + 4, anchor: 'start' }

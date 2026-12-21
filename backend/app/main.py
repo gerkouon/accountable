@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -12,17 +12,16 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
 
 from app import meta, testing
-from app.config import Settings, load_settings
-from app.db import make_engine
 from app.activities.router import router as activities_router
+from app.config import Settings, load_settings
 from app.contacts.router import router as contacts_router
 from app.dashboard.router import router as dashboard_router
+from app.db import make_engine
 from app.deals.router import router as deals_router
 from app.errors import FieldInvalid, NotFound, RuleBroken
 from app.organizations.router import router as organizations_router
 from app.seed.generate import reset
 from app.tables import create_tables
-
 
 # The names this computer goes by. A request under any other name is a web page trying to reach the app (DNS rebinding).
 ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
@@ -36,7 +35,13 @@ def _create_with_sample_data(settings: Settings) -> None:
     path = settings.db_path
     building = path.with_name(f"{path.name}.new")
     # SQLite would read the log of a deleted or half-built database into the new one.
-    for name in (building.name, f"{building.name}-wal", f"{building.name}-shm", f"{path.name}-wal", f"{path.name}-shm"):
+    for name in (
+        building.name,
+        f"{building.name}-wal",
+        f"{building.name}-shm",
+        f"{path.name}-wal",
+        f"{path.name}-shm",
+    ):
         path.with_name(name).unlink(missing_ok=True)
     engine = make_engine(building)
     try:
@@ -58,7 +63,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     create_tables(engine)
 
     @asynccontextmanager
-    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
         yield
         engine.dispose()
 
@@ -84,8 +89,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.exception_handler(RequestValidationError)
     async def _invalid(_request: Request, error: RequestValidationError) -> JSONResponse:
         # FastAPI's usual 422 shape, with pydantic's "Value error, " prefix taken off the messages.
-        problems = [{**item, "msg": str(item.get("msg", "")).removeprefix("Value error, ")} for item in error.errors()]
-        return JSONResponse(status_code=422, content={"detail": jsonable_encoder(problems, custom_encoder={Exception: str})})
+        problems = [
+            {**item, "msg": str(item.get("msg", "")).removeprefix("Value error, ")}
+            for item in error.errors()
+        ]
+        return JSONResponse(
+            status_code=422,
+            content={"detail": jsonable_encoder(problems, custom_encoder={Exception: str})},
+        )
 
     app.include_router(meta.router)
     app.include_router(organizations_router)

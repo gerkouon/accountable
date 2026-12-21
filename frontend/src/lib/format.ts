@@ -2,7 +2,12 @@
 
 import { DAYS_LONG, DAYS_SHORT, MONTHS_LONG, MONTHS_SHORT, daysBetween, parseDate, weekday } from './dates'
 
-const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', currencyDisplay: 'code', maximumFractionDigits: 0 })
+const money = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  currencyDisplay: 'code',
+  maximumFractionDigits: 0,
+})
 const grouped = new Intl.NumberFormat('en-US')
 
 /** `USD 48,000`. Every amount shows its currency. */

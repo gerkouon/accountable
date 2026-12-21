@@ -1,16 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId } from 'react'
 import { useForm } from 'react-hook-form'
 import { ApiError } from '../../api/client'
 import { FormDialog } from '../../components/FormDialog'
 import { TextArea, TextField } from '../../components/fields'
 import { toast } from '../../lib/toast'
-import {
-  useCreateOrganization,
-  useOrganizations,
-  useUpdateOrganization,
-  type Organization,
-} from './api'
+import { useCreateOrganization, useOrganizations, useUpdateOrganization, type Organization } from './api'
 import { emptyOrganization, organizationSchema, toOrganizationInput, type OrganizationFormValues } from './schema'
 
 type Props = {
@@ -39,7 +34,6 @@ export function OrganizationForm({ open, onOpenChange, organization, onSaved }: 
   const update = useUpdateOrganization(organization?.id ?? 0)
   const { data: all } = useOrganizations()
   const listId = useId()
-  const [formError, setFormError] = useState<string | null>(null)
 
   const {
     register,
@@ -54,19 +48,17 @@ export function OrganizationForm({ open, onOpenChange, organization, onSaved }: 
 
   // Start from the record's own values each time the dialog opens.
   useEffect(() => {
-    if (open) {
-      reset(valuesOf(organization))
-      setFormError(null)
-    }
+    if (open) reset(valuesOf(organization))
   }, [open, organization, reset])
 
   // The form suggests industries already in use (spec 1.2).
-  const industries = [...new Set((all ?? []).map((item) => item.industry).filter((value): value is string => !!value))].sort((a, b) => a.localeCompare(b))
+  const industries = [
+    ...new Set((all ?? []).map((item) => item.industry).filter((value): value is string => !!value)),
+  ].sort((a, b) => a.localeCompare(b))
 
   const mutation = editing ? update : create
 
   const submit = handleSubmit(async (values) => {
-    setFormError(null)
     try {
       const saved = await mutation.mutateAsync(toOrganizationInput(values))
       toast.success(editing ? 'Organization saved.' : 'Organization added.')
@@ -75,11 +67,14 @@ export function OrganizationForm({ open, onOpenChange, organization, onSaved }: 
     } catch (error) {
       if (error instanceof ApiError && error.status === 422) {
         const fields = error.fieldErrors
-        const known = Object.keys(fields).filter((name): name is keyof OrganizationFormValues => name in emptyOrganization)
+        const known = Object.keys(fields).filter(
+          (name): name is keyof OrganizationFormValues => name in emptyOrganization,
+        )
         known.forEach((name) => setError(name, { message: fields[name] }))
         if (known.length > 0) return
       }
-      setFormError(error instanceof Error ? error.message : 'Something went wrong. Try again.')
+      // A root error is cleared by the next save and by `reset` when the dialog opens again.
+      setError('root', { message: error instanceof Error ? error.message : 'Something went wrong. Try again.' })
     }
   })
 
@@ -91,11 +86,23 @@ export function OrganizationForm({ open, onOpenChange, organization, onSaved }: 
       description="Fields marked * are required."
       onSubmit={submit}
       pending={mutation.isPending}
-      error={formError}
+      error={errors.root?.message}
     >
       <TextField label="Name" required autoComplete="off" error={errors.name?.message} {...register('name')} />
-      <TextField label="Website" placeholder="example.com" autoComplete="off" error={errors.website?.message} {...register('website')} />
-      <TextField label="Industry" list={listId} autoComplete="off" error={errors.industry?.message} {...register('industry')} />
+      <TextField
+        label="Website"
+        placeholder="example.com"
+        autoComplete="off"
+        error={errors.website?.message}
+        {...register('website')}
+      />
+      <TextField
+        label="Industry"
+        list={listId}
+        autoComplete="off"
+        error={errors.industry?.message}
+        {...register('industry')}
+      />
       <datalist id={listId}>
         {industries.map((industry) => (
           <option key={industry} value={industry} />

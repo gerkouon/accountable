@@ -6,7 +6,15 @@ import { ConfirmDelete } from './ConfirmDelete'
 function setup(props: Partial<Parameters<typeof ConfirmDelete>[0]> = {}) {
   const onConfirm = vi.fn()
   const onOpenChange = vi.fn()
-  render(<ConfirmDelete open onOpenChange={onOpenChange} title="Delete Harbour Logistics?" onConfirm={onConfirm} {...props} />)
+  render(
+    <ConfirmDelete
+      open
+      onOpenChange={onOpenChange}
+      title="Delete Harbour Logistics?"
+      onConfirm={onConfirm}
+      {...props}
+    />,
+  )
   return { onConfirm, onOpenChange }
 }
 
@@ -46,7 +54,8 @@ describe('ConfirmDelete', () => {
   it('RUL-3 the blocked variant names the deals and has no delete button', () => {
     setup({
       title: 'Delete Sam Lee?',
-      blocked: 'Sam Lee is the main contact of Fleet tracking and Office fit-out. Choose another main contact on those deals first.',
+      blocked:
+        'Sam Lee is the main contact of Fleet tracking and Office fit-out. Choose another main contact on those deals first.',
     })
     expect(screen.getByText(/main contact of Fleet tracking and Office fit-out/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()

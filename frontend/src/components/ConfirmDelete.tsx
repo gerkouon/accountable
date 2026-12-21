@@ -21,13 +21,26 @@ type Props = {
 }
 
 /** Deleting asks first, and says what will happen to the records linked to this one (RUL-1 to RUL-3). */
-export function ConfirmDelete({ open, onOpenChange, title, consequence, loading, blocked, pending, error, onConfirm }: Props) {
+export function ConfirmDelete({
+  open,
+  onOpenChange,
+  title,
+  consequence,
+  loading,
+  blocked,
+  pending,
+  error,
+  onConfirm,
+}: Props) {
   const returnFocus = useReturnFocus()
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-ink/40" />
-        <Dialog.Content {...returnFocus} className="fixed top-1/2 left-1/2 z-50 w-[520px] max-w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 rounded-panel bg-panel p-6 shadow-lift">
+        <Dialog.Content
+          {...returnFocus}
+          className="fixed top-1/2 left-1/2 z-50 w-[520px] max-w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 rounded-panel bg-panel p-6 shadow-lift"
+        >
           <Dialog.Title className="type-panel-title">{title}</Dialog.Title>
           <Dialog.Description asChild>
             <div className="mt-2 text-muted">
@@ -44,7 +57,10 @@ export function ConfirmDelete({ open, onOpenChange, title, consequence, loading,
             </div>
           </Dialog.Description>
           {error ? (
-            <p role="alert" className="mt-4 rounded-input bg-tint-raspberry px-3 py-2.5 text-[13px] leading-[18px] font-medium text-ink">
+            <p
+              role="alert"
+              className="mt-4 rounded-input bg-tint-raspberry px-3 py-2.5 text-[13px] leading-[18px] font-medium text-ink"
+            >
               {error}
             </p>
           ) : null}

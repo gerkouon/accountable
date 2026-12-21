@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TEST_META, renderWithProviders } from '../test/render'
+import { json, stubApi } from '../test/stubApi'
 import { AppShell } from './AppShell'
 
 function Shell({ home = <h1>Dashboard</h1> }) {
@@ -18,7 +19,10 @@ function Shell({ home = <h1>Dashboard</h1> }) {
 
 describe('AppShell', () => {
   beforeEach(() => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(TEST_META), { status: 200 })))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify(TEST_META), { status: 200 })),
+    )
   })
   afterEach(() => vi.unstubAllGlobals())
 
@@ -44,7 +48,10 @@ describe('AppShell', () => {
     const { client } = renderWithProviders(<Shell home={<input aria-label="Note" />} />)
     await user.type(await screen.findByRole('textbox', { name: 'Note' }), 'half typed')
 
-    vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('Failed to fetch'))))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Promise.reject(new TypeError('Failed to fetch'))),
+    )
     await act(async () => {
       await client.refetchQueries({ queryKey: ['meta'] })
       await new Promise((resolve) => setTimeout(resolve, 20)) // the page hears of the failure a moment later
@@ -56,8 +63,28 @@ describe('AppShell', () => {
   })
 
   it('QUA-6 says so, in plain words, when the server is unreachable', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('Failed to fetch'))))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Promise.reject(new TypeError('Failed to fetch'))),
+    )
     renderWithProviders(<Shell />)
-    expect(await screen.findByText("Can't reach the Accountable server. Check that it is running, then reload.")).toBeInTheDocument()
+    expect(
+      await screen.findByText("Can't reach the Accountable server. Check that it is running, then reload."),
+    ).toBeInTheDocument()
+  })
+})
+
+describe('AppShell retry', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('QUA-6 Try again loads the page once the server answers', async () => {
+    let working = false
+    stubApi(() => (working ? json(TEST_META) : json({ detail: 'The database is busy.' }, 500)))
+    const user = userEvent.setup()
+    renderWithProviders(<Shell />)
+    expect(await screen.findByRole('alert')).toHaveTextContent('The database is busy.')
+    working = true
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument()
   })
 })

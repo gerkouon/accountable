@@ -2,7 +2,16 @@ import { act, renderHook } from '@testing-library/react'
 import { createElement, type ReactNode } from 'react'
 import { MemoryRouter, useLocation } from 'react-router'
 import { describe, expect, it } from 'vitest'
-import { compareValues, matchesSearch, orderRank, readView, searchRows, sortKey, useTableView, writeView } from './table'
+import {
+  compareValues,
+  matchesSearch,
+  orderRank,
+  readView,
+  searchRows,
+  sortKey,
+  useTableView,
+  writeView,
+} from './table'
 
 describe('lib/table: search', () => {
   it('TBL-2 ignores case', () => {
@@ -65,7 +74,14 @@ describe('lib/table: sort values', () => {
   it('TBL-3 ranks stages and statuses in their own order, not alphabetically', () => {
     const stage = orderRank(['new', 'qualified', 'proposal', 'negotiation', 'won', 'lost'])
     const names = ['won', 'new', 'lost', 'proposal', 'qualified', 'negotiation']
-    expect([...names].sort((a, b) => stage(a) - stage(b))).toEqual(['new', 'qualified', 'proposal', 'negotiation', 'won', 'lost'])
+    expect([...names].sort((a, b) => stage(a) - stage(b))).toEqual([
+      'new',
+      'qualified',
+      'proposal',
+      'negotiation',
+      'won',
+      'lost',
+    ])
     const status = orderRank(['lead', 'qualified', 'customer'])
     expect(status('customer')).toBeGreaterThan(status('lead'))
     expect(status('unknown')).toBe(3)
@@ -102,7 +118,11 @@ describe('lib/table: state kept in the address', () => {
   })
 
   it('TBL-4 drops an empty search and a status of all', () => {
-    const params = writeView(new URLSearchParams('q=sam&status=customer'), { q: '  ', status: 'all' }, { ...defaults, status: 'all' })
+    const params = writeView(
+      new URLSearchParams('q=sam&status=customer'),
+      { q: '  ', status: 'all' },
+      { ...defaults, status: 'all' },
+    )
     expect(params.toString()).toBe('')
   })
 
@@ -114,7 +134,8 @@ describe('lib/table: state kept in the address', () => {
 
 describe('lib/table: changes made in quick succession', () => {
   const defaults = { sort: 'name', dir: 'asc', status: 'all' } as const
-  const wrapper = ({ children }: { children: ReactNode }) => createElement(MemoryRouter, { initialEntries: ['/contacts'] }, children)
+  const wrapper = ({ children }: { children: ReactNode }) =>
+    createElement(MemoryRouter, { initialEntries: ['/contacts'] }, children)
   const setup = () => renderHook(() => ({ table: useTableView(defaults), location: useLocation() }), { wrapper })
   const addressView = (search: string) => readView(new URLSearchParams(search), defaults)
 
@@ -135,7 +156,12 @@ describe('lib/table: changes made in quick succession', () => {
       result.current.table.setSort('value', 'desc')
       result.current.table.setStatus('lead')
     })
-    expect(addressView(result.current.location.search)).toEqual({ q: 'harbour', sort: 'value', dir: 'desc', status: 'lead' })
+    expect(addressView(result.current.location.search)).toEqual({
+      q: 'harbour',
+      sort: 'value',
+      dir: 'desc',
+      status: 'lead',
+    })
   })
 
   it('TBL-7 a change after the page has redrawn still builds on what the address holds now', () => {

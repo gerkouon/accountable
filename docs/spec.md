@@ -202,7 +202,7 @@ backend/tests/      pytest
 frontend/src/       api/, components/, lib/, styles/, test/,
                     and features/ with one folder for each business area, pipeline/ included
 e2e/                Playwright Test, helpers, fixtures
-scripts/            test-all.mjs
+scripts/            test-all.mjs, check.mjs, run-all.mjs
 data/               the database and its backup (ignored by git)
 ```
 
@@ -488,4 +488,6 @@ All three layers from `docs/TECH_STACK.md`, each using its own database. `npm te
 - **pytest** (`backend/tests/`, through FastAPI's test client): the rules in 1.3 in every path, move ordering, delete counts, the funnel and month buckets, the follow-up lists, the sample data and the seed command.
 - **Vitest** (beside the code in `frontend/src/`): formatting, late and overdue, pipeline totals and reordering, search and sort, form checks and components. `backend/tests/late_cases.json` holds the late cases that pytest and Vitest share.
 - **Playwright Test** (`e2e/`), with the installed Chrome, one worker, and a reset before each test. A shared fixture fails any test that logs a console error or warning, has a page error or a failed request, or calls a host other than this computer. It covers each section, the delete rules, the seed command, empty and error states, keyboard use and accessibility, and saves screenshots of every screen.
+- **Coverage:** the unit tests alone (pytest, and Vitest) cover at least 80% of the backend and of the frontend: lines and branches, and on the frontend statements and functions too. `npm test` fails below that.
+- **Checks:** `npm run check` runs Prettier and ESLint (recommended TypeScript, React Hooks and accessibility rules) on the frontend, `ruff format` and `ruff check` on the backend, a cyclomatic complexity limit of 15 per function on both, tsc, ty, gitleaks on the history and the files (a local `.env` is allowed), and `npm test`. It runs them all even when one fails. `npm run check:quick` leaves out the end-to-end tests. `npm run format` fixes the formatting.
 - **Look at it by eye:** passing tests is necessary but not enough. After they pass, someone uses the changed screens in a real browser as a salesperson would, at 1280 by 720 and 1440 by 900, and checks the console and the brand.

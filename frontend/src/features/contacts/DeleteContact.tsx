@@ -37,7 +37,11 @@ export function DeleteContact({ contact, onClose, onDeleted }: Props) {
       loading={impact.isPending && contact !== null}
       blocked={contact && blocking.length > 0 ? blockedDeleteText(contact.name, blocking) : undefined}
       consequence={
-        impact.isError ? impact.error.message : alongside ? `${alongside} will also be deleted. This can't be undone.` : "This can't be undone."
+        impact.isError
+          ? impact.error.message
+          : alongside
+            ? `${alongside} will also be deleted. This can't be undone.`
+            : "This can't be undone."
       }
       pending={remove.isPending}
       error={failure}

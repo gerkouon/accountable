@@ -32,5 +32,8 @@ def get_meta(request: Request) -> MetaOut:
     return MetaOut(
         today=settings.today(),
         now=settings.now(),
-        stages=[StageOut(key=s.key, name=s.name, usual_probability=s.usual_probability, open=s.open) for s in STAGES],
+        stages=[
+            StageOut(key=s.key, name=s.name, usual_probability=s.usual_probability, open=s.open)
+            for s in STAGES
+        ],
     )

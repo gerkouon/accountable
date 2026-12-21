@@ -21,10 +21,15 @@ export function Toaster() {
             'animate-[toast-in_0.18s_ease-out]',
           )}
         >
-          {item.kind === 'error' ? <span aria-hidden="true" className="mt-1 size-2.5 flex-none rounded-full bg-highlight" /> : null}
+          {item.kind === 'error' ? (
+            <span aria-hidden="true" className="mt-1 size-2.5 flex-none rounded-full bg-highlight" />
+          ) : null}
           <Toast.Description className="min-w-0 flex-1">{item.message}</Toast.Description>
           {item.kind === 'error' ? (
-            <Toast.Close aria-label="Close" className="-mr-1 grid size-5 flex-none place-items-center rounded text-ink-on-dark hover:text-white">
+            <Toast.Close
+              aria-label="Close"
+              className="-mr-1 grid size-5 flex-none place-items-center rounded text-ink-on-dark hover:text-white"
+            >
               <X size={16} aria-hidden="true" />
             </Toast.Close>
           ) : null}

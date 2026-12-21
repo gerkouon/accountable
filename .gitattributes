@@ -1,0 +1,2 @@
+# LF on every system, so the formatters agree on Windows, Mac and Linux.
+* text=auto eol=lf

@@ -22,9 +22,34 @@ const base: TimelineEntry = {
 
 const entries: TimelineEntry[] = [
   base,
-  { ...base, id: 2, kind: 'stage_move', description: 'Moved from Proposal to Negotiation', contact_id: null, deal_id: 5, deal_name: 'Fleet tracking', from_stage: 'proposal', to_stage: 'negotiation', editable: false },
-  { ...base, id: 3, kind: 'became_customer', description: 'Became a customer when Fleet tracking was won', editable: false },
-  { ...base, id: 4, kind: 'email', description: 'Sent the revised quote', contact_id: null, deal_id: 5, deal_name: 'Fleet tracking' },
+  {
+    ...base,
+    id: 2,
+    kind: 'stage_move',
+    description: 'Moved from Proposal to Negotiation',
+    contact_id: null,
+    deal_id: 5,
+    deal_name: 'Fleet tracking',
+    from_stage: 'proposal',
+    to_stage: 'negotiation',
+    editable: false,
+  },
+  {
+    ...base,
+    id: 3,
+    kind: 'became_customer',
+    description: 'Became a customer when Fleet tracking was won',
+    editable: false,
+  },
+  {
+    ...base,
+    id: 4,
+    kind: 'email',
+    description: 'Sent the revised quote',
+    contact_id: null,
+    deal_id: 5,
+    deal_name: 'Fleet tracking',
+  },
 ]
 
 function show(props: Partial<React.ComponentProps<typeof Timeline>> = {}) {
@@ -66,7 +91,9 @@ describe('Timeline', () => {
     show({ showDeal: true })
     const link = within(item('Sent the revised quote')).getByRole('link', { name: 'Fleet tracking' })
     expect(link).toHaveAttribute('href', '/deals/5')
-    expect(within(item('Moved from Proposal to Negotiation')).getByRole('link', { name: 'Fleet tracking' })).toHaveAttribute('href', '/deals/5')
+    expect(
+      within(item('Moved from Proposal to Negotiation')).getByRole('link', { name: 'Fleet tracking' }),
+    ).toHaveAttribute('href', '/deals/5')
     // The contact's own entries name no deal.
     expect(within(item('Talked through the quote')).queryByRole('link')).toBeNull()
   })
@@ -78,14 +105,21 @@ describe('Timeline', () => {
 
   it('DET-6 shows the entries in the order given, and the timeline is a list', () => {
     show()
-    const texts = within(screen.getByRole('list', { name: 'Timeline entries' })).getAllByRole('listitem').map((li) => li.textContent ?? '')
+    const texts = within(screen.getByRole('list', { name: 'Timeline entries' }))
+      .getAllByRole('listitem')
+      .map((li) => li.textContent ?? '')
     expect(texts[0]).toContain('Talked through the quote')
     expect(texts[3]).toContain('Sent the revised quote')
   })
 
   it('DET-6 a follow-up shows its date, a due chip and a Done checkbox', async () => {
     const user = userEvent.setup()
-    const handlers = show({ entries: [{ ...base, follow_up_date: '2026-06-06' }, { ...base, id: 9, description: 'Later', follow_up_date: '2026-06-16' }] })
+    const handlers = show({
+      entries: [
+        { ...base, follow_up_date: '2026-06-06' },
+        { ...base, id: 9, description: 'Later', follow_up_date: '2026-06-16' },
+      ],
+    })
     const overdue = within(item('Talked through the quote'))
     expect(overdue.getByText('6 Jun 2026')).toBeVisible()
     expect(overdue.getByText('9 days overdue')).toBeVisible()

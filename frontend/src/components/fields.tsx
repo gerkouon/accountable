@@ -1,5 +1,11 @@
 import { ChevronDown } from 'lucide-react'
-import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
+import {
+  useId,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from 'react'
 import { cn } from '../lib/cn'
 
 /** Inputs have an outline on all four sides, because the field has to be visible (spec 2.6, QUA-3). */
@@ -50,7 +56,15 @@ function describedBy(id: string, error?: string, hint?: ReactNode) {
 
 type CommonProps = { label: string; error?: string; hint?: ReactNode; required?: boolean }
 
-export function TextField({ label, error, hint, required, className, id, ...rest }: CommonProps & InputHTMLAttributes<HTMLInputElement>) {
+export function TextField({
+  label,
+  error,
+  hint,
+  required,
+  className,
+  id,
+  ...rest
+}: CommonProps & InputHTMLAttributes<HTMLInputElement>) {
   const generated = useId()
   const fieldId = id ?? generated
   return (
@@ -72,7 +86,16 @@ export function DateField(props: CommonProps & Omit<InputHTMLAttributes<HTMLInpu
   return <TextField type="date" {...props} />
 }
 
-export function TextArea({ label, error, hint, required, className, id, rows = 4, ...rest }: CommonProps & TextareaHTMLAttributes<HTMLTextAreaElement>) {
+export function TextArea({
+  label,
+  error,
+  hint,
+  required,
+  className,
+  id,
+  rows = 4,
+  ...rest
+}: CommonProps & TextareaHTMLAttributes<HTMLTextAreaElement>) {
   const generated = useId()
   const fieldId = id ?? generated
   return (
@@ -91,7 +114,16 @@ export function TextArea({ label, error, hint, required, className, id, rows = 4
 }
 
 /** A native select, styled to the brand. Reliable, accessible and simple to test (spec 2.5). */
-export function SelectField({ label, error, hint, required, className, id, children, ...rest }: CommonProps & SelectHTMLAttributes<HTMLSelectElement>) {
+export function SelectField({
+  label,
+  error,
+  hint,
+  required,
+  className,
+  id,
+  children,
+  ...rest
+}: CommonProps & SelectHTMLAttributes<HTMLSelectElement>) {
   const generated = useId()
   const fieldId = id ?? generated
   return (
@@ -107,7 +139,11 @@ export function SelectField({ label, error, hint, required, className, id, child
         >
           {children}
         </select>
-        <ChevronDown size={16} aria-hidden="true" className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted" />
+        <ChevronDown
+          size={16}
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted"
+        />
       </div>
     </FieldFrame>
   )

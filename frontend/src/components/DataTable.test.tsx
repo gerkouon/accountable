@@ -16,7 +16,12 @@ const ROWS: Row[] = [
 ]
 
 const columns: Column<Row>[] = [
-  { id: 'name', header: 'Name', sortValue: (row) => row.name, cell: (row) => <RowLink to={`/things/${row.id}`}>{row.name}</RowLink> },
+  {
+    id: 'name',
+    header: 'Name',
+    sortValue: (row) => row.name,
+    cell: (row) => <RowLink to={`/things/${row.id}`}>{row.name}</RowLink>,
+  },
   { id: 'amount', header: 'Amount', sortValue: (row) => row.amount, cell: (row) => row.amount ?? '–', align: 'right' },
   { id: 'due', header: 'Due', sortValue: (row) => row.due, cell: (row) => row.due ?? '–' },
 ]
@@ -38,7 +43,15 @@ type HarnessProps = {
 }
 
 /** The page keeps the search and sort state, like the real pages do through the address. */
-function Harness({ rows = ROWS, onEdit = () => {}, onDelete = () => {}, initialQuery = '', initialStage = 'all', loading, error }: HarnessProps) {
+function Harness({
+  rows = ROWS,
+  onEdit = () => {},
+  onDelete = () => {},
+  initialQuery = '',
+  initialStage = 'all',
+  loading,
+  error,
+}: HarnessProps) {
   const [query, setQuery] = useState(initialQuery)
   const [stage, setStage] = useState(initialStage)
   const [sort, setSort] = useState<{ id: string; dir: SortDir }>({ id: 'name', dir: 'asc' })

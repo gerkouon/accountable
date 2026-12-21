@@ -17,12 +17,17 @@ export function activitySchema(now: string, readAt?: number) {
   const serverNow = () => new Date(now).getTime() + (readAt ? Date.now() - readAt : 0)
   return z.object({
     kind: z.enum(['note', 'call', 'email'], 'Choose a type.'),
-    description: z.string().trim().min(1, 'Enter a description.').max(2000, 'Description can be up to 2,000 characters.'),
+    description: z
+      .string()
+      .trim()
+      .min(1, 'Enter a description.')
+      .max(2000, 'Description can be up to 2,000 characters.'),
     // What a `datetime-local` field holds: the viewer's own time, to the minute.
     occurred_at: z.string().superRefine((value, context) => {
       const utc = fromDateTimeInput(value)
       if (!utc) return context.addIssue({ code: 'custom', message: 'Choose when it happened.' })
-      if (new Date(utc).getTime() > serverNow()) context.addIssue({ code: 'custom', message: "Choose a time that isn't in the future." })
+      if (new Date(utc).getTime() > serverNow())
+        context.addIssue({ code: 'custom', message: "Choose a time that isn't in the future." })
     }),
     follow_up_date: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/, 'Enter a valid date.'),
   })

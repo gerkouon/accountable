@@ -42,7 +42,11 @@ export function useDeals() {
 }
 
 export function useDeal(id: number) {
-  return useQuery({ queryKey: dealKeys.detail(id), queryFn: () => api.get<Deal>(`/deals/${id}`), enabled: Number.isInteger(id) })
+  return useQuery({
+    queryKey: dealKeys.detail(id),
+    queryFn: () => api.get<Deal>(`/deals/${id}`),
+    enabled: Number.isInteger(id),
+  })
 }
 
 /** The activities and stage moves that go with a deal (RUL-2). */

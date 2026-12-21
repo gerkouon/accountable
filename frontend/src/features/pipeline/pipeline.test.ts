@@ -1,11 +1,23 @@
 import { describe, expect, it } from 'vitest'
 import type { Deal } from '../deals/api'
 import { formatDate } from '../../lib/format'
-import { applyMove, boardFigures, columnFigures, expectedRevenue, groupByStage, moveMessage, type MoveRules } from './pipeline'
+import {
+  applyMove,
+  boardFigures,
+  columnFigures,
+  expectedRevenue,
+  groupByStage,
+  moveMessage,
+  type MoveRules,
+} from './pipeline'
 
 const TODAY = '2026-06-15'
 const USUAL: Record<string, number> = { new: 5, qualified: 20, proposal: 40, negotiation: 70, won: 100, lost: 0 }
-const rules: MoveRules = { usualProbability: (stage) => USUAL[stage], isClosed: (stage) => stage === 'won' || stage === 'lost', today: TODAY }
+const rules: MoveRules = {
+  usualProbability: (stage) => USUAL[stage],
+  isClosed: (stage) => stage === 'won' || stage === 'lost',
+  today: TODAY,
+}
 
 let nextId = 1
 function deal(stage: string, position: number, extra: Partial<Deal> = {}): Deal {
@@ -71,6 +83,10 @@ describe('figures (PIP-5)', () => {
     expect(columnFigures(columns.proposal)).toEqual({ count: 0, value: 0, expected: 0 })
   })
 
+  it('PIP-5 counts a missing column as empty', () => {
+    expect(boardFigures({})).toEqual({ openCount: 0, openValue: 0, expected: 0 })
+  })
+
   it('counts open deals only in the two figures at the top', () => {
     expect(boardFigures(columns)).toEqual({ openCount: 3, openValue: 16_000, expected: 100 + 800 + 7000 })
   })
@@ -97,9 +113,21 @@ describe('applyMove (PIP-3)', () => {
 
   it('moves a card up, to the top, and to the bottom', () => {
     const { new0, new1, new2, all } = build()
-    expect(column(applyMove(all, { id: new2.id, stage: 'new', index: 1 }, rules), 'new')).toEqual([new0.id, new2.id, new1.id])
-    expect(column(applyMove(all, { id: new2.id, stage: 'new', index: 0 }, rules), 'new')).toEqual([new2.id, new0.id, new1.id])
-    expect(column(applyMove(all, { id: new0.id, stage: 'new', index: 99 }, rules), 'new')).toEqual([new1.id, new2.id, new0.id])
+    expect(column(applyMove(all, { id: new2.id, stage: 'new', index: 1 }, rules), 'new')).toEqual([
+      new0.id,
+      new2.id,
+      new1.id,
+    ])
+    expect(column(applyMove(all, { id: new2.id, stage: 'new', index: 0 }, rules), 'new')).toEqual([
+      new2.id,
+      new0.id,
+      new1.id,
+    ])
+    expect(column(applyMove(all, { id: new0.id, stage: 'new', index: 99 }, rules), 'new')).toEqual([
+      new1.id,
+      new2.id,
+      new0.id,
+    ])
   })
 
   it('changes only the order inside a column: no new stage, no change to a probability set by hand', () => {
@@ -123,13 +151,19 @@ describe('applyMove (PIP-3)', () => {
 
   it('puts a card at the end when the index is past it, and into an empty column', () => {
     const { new0, q0, q1, all } = build()
-    expect(column(applyMove(all, { id: new0.id, stage: 'qualified', index: 50 }, rules), 'qualified')).toEqual([q0.id, q1.id, new0.id])
+    expect(column(applyMove(all, { id: new0.id, stage: 'qualified', index: 50 }, rules), 'qualified')).toEqual([
+      q0.id,
+      q1.id,
+      new0.id,
+    ])
     expect(column(applyMove(all, { id: new0.id, stage: 'proposal', index: 0 }, rules), 'proposal')).toEqual([new0.id])
   })
 
   it('gives a card that changes stage the new stage’s usual probability (RUL-6)', () => {
     const { new0, all } = build()
-    const moved = applyMove(all, { id: new0.id, stage: 'negotiation', index: 0 }, rules).find((item) => item.id === new0.id)!
+    const moved = applyMove(all, { id: new0.id, stage: 'negotiation', index: 0 }, rules).find(
+      (item) => item.id === new0.id,
+    )!
     expect([moved.stage, moved.probability, moved.close_date]).toEqual(['negotiation', 70, '2026-09-01'])
   })
 
@@ -166,10 +200,17 @@ describe('applyMove (PIP-3)', () => {
 })
 
 describe('moveMessage (PIP-8)', () => {
-  const result = (close_date_set: boolean, became_customer: boolean) => ({ close_date_set, became_customer, contact_name: 'Sam Lee', deal: { close_date: TODAY } })
+  const result = (close_date_set: boolean, became_customer: boolean) => ({
+    close_date_set,
+    became_customer,
+    contact_name: 'Sam Lee',
+    deal: { close_date: TODAY },
+  })
 
   it('says the close date and the new customer', () => {
-    expect(moveMessage('Won', result(true, true), formatDate)).toBe('Moved to Won. Close date set to 15 Jun 2026. Sam Lee is now a customer.')
+    expect(moveMessage('Won', result(true, true), formatDate)).toBe(
+      'Moved to Won. Close date set to 15 Jun 2026. Sam Lee is now a customer.',
+    )
   })
 
   it('says only what happened', () => {

@@ -26,7 +26,9 @@ class _ActivityFields(BaseModel):
     @field_validator("description", check_fields=False)
     @classmethod
     def _description(cls, value: Any) -> str:
-        return required_text(value, missing="Enter a description.", label="Description", max_length=2000)
+        return required_text(
+            value, missing="Enter a description.", label="Description", max_length=2000
+        )
 
     @field_validator("occurred_at", mode="wrap", check_fields=False)
     @classmethod
@@ -70,7 +72,9 @@ class ActivityUpdate(_ActivityFields):
     @classmethod
     def _not_blank(cls, value: Any, info: Any) -> Any:
         if value is None:
-            raise ValueError("Choose a type." if info.field_name == "kind" else "Enter a description.")
+            raise ValueError(
+                "Choose a type." if info.field_name == "kind" else "Enter a description."
+            )
         return value
 
     @field_validator("follow_up_done")

@@ -34,10 +34,13 @@ export function DealCard({ deal, index, today, landed, onOpen }: Props) {
         // While it is carried the card tilts a little. The drop animation sets its own transform, so it is left alone.
         const carried = snapshot.isDragging && !snapshot.isDropAnimating
         return (
-          <article
+          <div
             ref={provided.innerRef}
             {...provided.draggableProps}
             {...provided.dragHandleProps}
+            // The drag handle brings these too. They are written out because a card is a button: it opens its deal.
+            role="button"
+            tabIndex={0}
             data-deal={deal.id}
             data-stage={deal.stage}
             onClick={open}
@@ -60,7 +63,12 @@ export function DealCard({ deal, index, today, landed, onOpen }: Props) {
               <Money value={deal.value} className="text-[14px] font-semibold tracking-[-0.02em]" />
               <ProbabilityRing value={deal.probability} />
             </div>
-            <div className={cn('mt-2 flex items-center gap-1.5 text-[12px] leading-5', late ? 'font-semibold text-alert' : 'text-muted')}>
+            <div
+              className={cn(
+                'mt-2 flex items-center gap-1.5 text-[12px] leading-5',
+                late ? 'font-semibold text-alert' : 'text-muted',
+              )}
+            >
               <CalendarIcon size={13} aria-hidden="true" className="flex-none" />
               <span>{deal.close_date ? formatDate(deal.close_date) : 'No close date'}</span>
               {late ? (
@@ -69,7 +77,7 @@ export function DealCard({ deal, index, today, landed, onOpen }: Props) {
                 </span>
               ) : null}
             </div>
-          </article>
+          </div>
         )
       }}
     </Draggable>

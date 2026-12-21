@@ -45,7 +45,13 @@ const rowHref = (row: Deal) => `/deals/${row.id}`
 const rowLabel = (row: Deal) => row.name
 // TBL-2: the organization and the contact are searchable on a deal.
 const searchText = (row: Deal) =>
-  [row.name, row.organization_name, row.contact_name, stageName(row.stage), row.close_date ? formatDate(row.close_date) : ''].join(' ')
+  [
+    row.name,
+    row.organization_name,
+    row.contact_name,
+    stageName(row.stage),
+    row.close_date ? formatDate(row.close_date) : '',
+  ].join(' ')
 
 export function DealsPage() {
   const { today } = useMeta()
@@ -56,7 +62,12 @@ export function DealsPage() {
   const [deleting, setDeleting] = useState<Deal | null>(null)
 
   const columns: Column<Deal>[] = [
-    { id: 'name', header: 'Name', sortValue: (row) => row.name, cell: (row) => <RowLink to={rowHref(row)}>{row.name}</RowLink> },
+    {
+      id: 'name',
+      header: 'Name',
+      sortValue: (row) => row.name,
+      cell: (row) => <RowLink to={rowHref(row)}>{row.name}</RowLink>,
+    },
     {
       id: 'organization',
       header: 'Organization',
@@ -78,8 +89,19 @@ export function DealsPage() {
         </Link>
       ),
     },
-    { id: 'stage', header: 'Stage', sortValue: (row) => stageRank(row.stage), cell: (row) => <StageChip stage={row.stage} /> },
-    { id: 'value', header: 'Value', align: 'right', sortValue: (row) => row.value, cell: (row) => <Money value={row.value} /> },
+    {
+      id: 'stage',
+      header: 'Stage',
+      sortValue: (row) => stageRank(row.stage),
+      cell: (row) => <StageChip stage={row.stage} />,
+    },
+    {
+      id: 'value',
+      header: 'Value',
+      align: 'right',
+      sortValue: (row) => row.value,
+      cell: (row) => <Money value={row.value} />,
+    },
     {
       id: 'probability',
       header: 'Probability',
@@ -87,7 +109,12 @@ export function DealsPage() {
       sortValue: (row) => row.probability,
       cell: (row) => <span className="mono text-[13px]">{row.probability}%</span>,
     },
-    { id: 'close_date', header: 'Close date', sortValue: (row) => row.close_date, cell: (row) => <CloseDate deal={row} today={today} /> },
+    {
+      id: 'close_date',
+      header: 'Close date',
+      sortValue: (row) => row.close_date,
+      cell: (row) => <CloseDate deal={row} today={today} />,
+    },
   ]
 
   return (

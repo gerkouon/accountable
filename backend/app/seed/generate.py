@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import calendar
 import random
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 
@@ -41,11 +42,11 @@ class Draws:
     def unit(self) -> float:
         return self._random.random()
 
-    def int(self, low: int, high: int) -> int:
+    def between(self, low: int, high: int) -> int:
         draw = self.unit()
         return low + int(draw * (high - low + 1)) if high >= low else low
 
-    def pick(self, options):
+    def pick[T](self, options: Sequence[T]) -> T:
         return options[int(self.unit() * len(options))]
 
 
@@ -102,7 +103,7 @@ def build_dataset(today: date, now: datetime | None = None) -> Dataset:
 
     # --- Organizations, contacts and deals -----------------------------------------------------
     for org_index, org in enumerate(data.ORGANIZATIONS, start=1):
-        org_created = _stamp(today - timedelta(days=draws.int(380, 520)), 9, 0)
+        org_created = _stamp(today - timedelta(days=draws.between(380, 520)), 9, 0)
         out.organizations.append(
             {
                 "id": org_index,
@@ -120,8 +121,8 @@ def build_dataset(today: date, now: datetime | None = None) -> Dataset:
             contact_ids.append(contact_id)
             first, last = contact.name.split()[0], contact.name.split()[-1]
             domain = org.website or f"{_slug(org.name)}.example"
-            phone_number = (contact_id * 2 + draws.int(0, 1)) % 100
-            created = org_created + timedelta(days=draws.int(0, 20))
+            phone_number = (contact_id * 2 + draws.between(0, 1)) % 100
+            created = org_created + timedelta(days=draws.between(0, 20))
             out.contacts.append(
                 {
                     "id": contact_id,
@@ -142,26 +143,30 @@ def build_dataset(today: date, now: datetime | None = None) -> Dataset:
             close = _close_date(deal, today)
             is_open = deal.stage in OPEN_STAGE_KEYS
             end_ago = 1 if is_open else max(1, (today - close).days)
-            deals.append(_Deal(deal_id, deal, org, contact_id, org.contacts[deal.contact].name, end_ago))
+            deals.append(
+                _Deal(deal_id, deal, org, contact_id, org.contacts[deal.contact].name, end_ago)
+            )
 
             # The history is built backwards from the final stage, so it always agrees with it.
             path = deal.path if deal.path is not None else ("nqpg" if deal.stage == "won" else "")
             visited = [STAGE_LETTERS[letter] for letter in path] + [deal.stage]
-            last_date = close if not is_open else today - timedelta(days=draws.int(2, 24))
+            last_date = close if not is_open else today - timedelta(days=draws.between(2, 24))
             moves: list[tuple[str, str, datetime]] = []
             move_date = last_date
             for index in range(len(visited) - 1, 0, -1):
-                moved_at = _stamp(move_date, draws.int(8, 16), draws.int(0, 11) * 5)
+                moved_at = _stamp(move_date, draws.between(8, 16), draws.between(0, 11) * 5)
                 moves.append((visited[index - 1], visited[index], moved_at))
-                move_date = move_date - timedelta(days=draws.int(4, 26))
+                move_date = move_date - timedelta(days=draws.between(4, 26))
             moves.reverse()
 
             if moves:
-                created = _stamp(moves[0][2].date() - timedelta(days=draws.int(2, 14)), 9, 30)
+                created = _stamp(moves[0][2].date() - timedelta(days=draws.between(2, 14)), 9, 30)
             else:
-                created = _stamp(today - timedelta(days=draws.int(3, 60)), 9, 30)
+                created = _stamp(today - timedelta(days=draws.between(3, 60)), 9, 30)
             updated = moves[-1][2] if moves else created
-            probability = deal.probability if deal.probability is not None else usual_probability(deal.stage)
+            probability = (
+                deal.probability if deal.probability is not None else usual_probability(deal.stage)
+            )
             out.deals.append(
                 {
                     "id": deal_id,
@@ -248,42 +253,145 @@ def _order_columns(out: Dataset) -> None:
         by_stage.setdefault(deal["stage"], []).append(deal)
     for stage, group in by_stage.items():
         if stage in OPEN_STAGE_KEYS:
-            group.sort(key=lambda d: (d["close_date"] is None, d["close_date"] or date.max, d["id"]))
+            group.sort(
+                key=lambda d: (d["close_date"] is None, d["close_date"] or date.max, d["id"])
+            )
         else:
             group.sort(key=lambda d: (-(d["close_date"] or date.min).toordinal(), d["id"]))
         for position, deal in enumerate(group):
             deal["position"] = position
 
 
-def _add_human_activities(out: Dataset, deals: list[_Deal], today: date, draws: Draws) -> None:
-    contacts_by_id = {c["id"]: c for c in out.contacts}
-    org_name_by_contact = {c["id"]: data.ORGANIZATIONS[c["organization_id"] - 1].name for c in out.contacts}
-    open_deals = [d for d in deals if d.seed.stage in OPEN_STAGE_KEYS]
-    active_deals = [
-        d
-        for d in deals
-        if d.seed.stage in OPEN_STAGE_KEYS
-        or (d.seed.stage == "won" and d.seed.when[1] <= 4)
-        or (d.seed.stage == "lost" and d.seed.when[1] <= 150)
-    ]
-    harbour = [d for d in deals if d.org.name == "Harbour Logistics"]
-    harbour_contacts = [c for c in out.contacts if c["organization_id"] == 1]
+def _phase_for(stage: str, roll: float) -> str:
+    """Which set of texts suits a deal at this stage."""
+    if stage in ("new", "qualified"):
+        return "early"
+    if stage == "proposal":
+        return "mid" if roll < 0.7 else "early"
+    if stage == "negotiation":
+        return "late" if roll < 0.6 else "mid"
+    if stage == "won":
+        return "late" if roll < 0.4 else ("won" if roll < 0.8 else "mid")
+    return "mid" if roll < 0.5 else "lost"
 
-    def words(contact_id: int, deal: _Deal | None) -> dict[str, str]:
-        contact = contacts_by_id[contact_id]
+
+def _kind_for(roll: float) -> str:
+    return "call" if roll < 0.4 else ("email" if roll < 0.75 else "note")
+
+
+@dataclass
+class _History:
+    """Writes the notes, calls and emails. Each method takes its draws in a fixed order (SEED-8)."""
+
+    out: Dataset
+    today: date
+    draws: Draws
+    used_texts: dict[tuple[str, int], set[str]] = field(default_factory=dict)
+
+    def about_deal(self, deal: _Deal, follow_up: int | None = None, done: bool = False) -> None:
+        phase = _phase_for(deal.seed.stage, self.draws.unit())
+        kind = _kind_for(self.draws.unit())
+        roll = self.draws.unit()
+        who = self._words(deal.contact_id, deal)
+        if follow_up is not None:
+            kind = "call" if roll < 0.5 else "email"
+            text = self._fresh(data.FOLLOW_UP_TEXTS, who, ("deal", deal.id))
+            days_logged_before = self.draws.between(2, 15) if done else self.draws.between(1, 12)
+            ago = max(0, -follow_up) + days_logged_before
+        else:
+            text = self._fresh(data.DEAL_TEXTS[phase][kind], who, ("deal", deal.id))
+            after_close = phase in ("won", "lost") and deal.end_ago > 1
+            if after_close:
+                ago = max(1, min(deal.end_ago - 1, int(roll * deal.end_ago)))
+            else:
+                ago = min(175, deal.end_ago + int(roll**1.4 * 70))
+        self.add(kind, text, ago, deal=deal, follow_up=follow_up, done=done)
+
+    def about_contact(
+        self, contact_id: int, follow_up: int | None = None, done: bool = False
+    ) -> None:
+        kind = _kind_for(self.draws.unit())
+        roll = self.draws.unit()
+        who = self._words(contact_id, None)
+        if follow_up is not None:
+            text = self._fresh(data.FOLLOW_UP_TEXTS, who, ("contact", contact_id))
+            ago = max(0, -follow_up) + self.draws.between(2, 14)
+            kind = "call" if kind == "note" else kind
+        else:
+            status = self._contact(contact_id)["status"]
+            pool = data.CONTACT_TEXTS["customer" if status == "customer" else "prospect"]
+            text = self._fresh(pool[kind], who, ("contact", contact_id))
+            ago = 1 + int(roll**1.5 * 174)
+        self.add(kind, text, ago, contact_id=contact_id, follow_up=follow_up, done=done)
+
+    def about_either(
+        self,
+        pool: list[_Deal],
+        *,
+        deal_share: float,
+        follow_up: int | None = None,
+        done: bool = False,
+    ) -> None:
+        """An entry on a deal from the pool, or on any contact."""
+        use_deal = self.draws.unit() < deal_share
+        deal = self.draws.pick(pool)
+        contact = self.draws.pick(self.out.contacts)
+        if use_deal:
+            self.about_deal(deal, follow_up, done)
+        else:
+            self.about_contact(contact["id"], follow_up, done)
+
+    def add(
+        self,
+        kind: str,
+        text: str,
+        ago: int,
+        *,
+        deal: _Deal | None = None,
+        contact_id: int | None = None,
+        follow_up: int | None = None,
+        done: bool = False,
+    ) -> None:
+        when = _stamp(
+            self.today - timedelta(days=ago),
+            self.draws.between(8, 17),
+            self.draws.between(0, 11) * 5,
+        )
+        follow_up_date = None if follow_up is None else self.today + timedelta(days=follow_up)
+        self.out.activities.append(
+            _activity(
+                kind,
+                contact_id=None if deal else contact_id,
+                deal_id=deal.id if deal else None,
+                description=text,
+                occurred_at=when,
+                follow_up_date=follow_up_date,
+                follow_up_done=done,
+            )
+        )
+
+    def mark_used(self, parent: tuple[str, int], text: str) -> None:
+        self.used_texts.setdefault(parent, set()).add(text)
+
+    def logged_count(self) -> int:
+        return sum(1 for a in self.out.activities if a["kind"] in ("note", "call", "email"))
+
+    def _contact(self, contact_id: int) -> dict:
+        return self.out.contacts[contact_id - 1]  # ids count from 1 in list order
+
+    def _words(self, contact_id: int, deal: _Deal | None) -> dict[str, str]:
+        contact = self._contact(contact_id)
         return {
             "first": contact["name"].split()[0],
-            "org": org_name_by_contact[contact_id],
+            "org": data.ORGANIZATIONS[contact["organization_id"] - 1].name,
             "deal": deal.seed.name if deal else "the next step",
         }
 
-    used: dict[tuple[str, int], set[str]] = {}
-
-    def fresh(options: list[str], who: dict[str, str], parent: tuple[str, int]) -> str:
+    def _fresh(self, options: Sequence[str], who: dict[str, str], parent: tuple[str, int]) -> str:
         """One draw, like every other choice. A text already on this deal or contact is skipped for the next one in the list,
         so a timeline doesn't say the same thing twice. The draws, and so every other record, are unchanged."""
-        taken = used.setdefault(parent, set())
-        start = int(draws.unit() * len(options))
+        taken = self.used_texts.setdefault(parent, set())
+        start = int(self.draws.unit() * len(options))
         text = ""
         for step in range(len(options)):
             text = options[(start + step) % len(options)].format(**who)
@@ -292,108 +400,58 @@ def _add_human_activities(out: Dataset, deals: list[_Deal], today: date, draws: 
         taken.add(text)
         return text
 
-    def phase_for(deal: _Deal) -> str:
-        roll = draws.unit()
-        stage = deal.seed.stage
-        if stage in ("new", "qualified"):
-            return "early"
-        if stage == "proposal":
-            return "mid" if roll < 0.7 else "early"
-        if stage == "negotiation":
-            return "late" if roll < 0.6 else "mid"
-        if stage == "won":
-            return "late" if roll < 0.4 else ("won" if roll < 0.8 else "mid")
-        return "mid" if roll < 0.5 else "lost"
 
-    def kind_for() -> str:
-        roll = draws.unit()
-        return "call" if roll < 0.4 else ("email" if roll < 0.75 else "note")
+def _is_recently_active(deal: _Deal) -> bool:
+    """Open, or closed recently enough to still have entries in the last six months."""
+    stage = deal.seed.stage
+    if stage in OPEN_STAGE_KEYS:
+        return True
+    if stage == "won":
+        return deal.seed.when[1] <= 4  # months ago
+    return deal.seed.when[1] <= 150  # days ago
 
-    def add(kind: str, text: str, ago: int, *, deal: _Deal | None = None, contact_id: int | None = None,
-            follow_up: int | None = None, done: bool = False) -> None:
-        when = _stamp(today - timedelta(days=ago), draws.int(8, 17), draws.int(0, 11) * 5)
-        out.activities.append(
-            _activity(
-                kind,
-                contact_id=None if deal else contact_id,
-                deal_id=deal.id if deal else None,
-                description=text,
-                occurred_at=when,
-                follow_up_date=today + timedelta(days=follow_up) if follow_up is not None else None,
-                follow_up_done=done,
-            )
-        )
 
-    def deal_activity(deal: _Deal, follow_up: int | None = None, done: bool = False, harbour_boost: bool = False) -> None:
-        phase = phase_for(deal)
-        kind = kind_for()
-        roll = draws.unit()
-        who = words(deal.contact_id, deal)
-        if follow_up is not None:
-            kind = "call" if roll < 0.5 else "email"
-            text = fresh(data.FOLLOW_UP_TEXTS, who, ("deal", deal.id))
-            if follow_up < 0:
-                ago = -follow_up + (draws.int(2, 15) if done else draws.int(1, 12))
-            else:
-                ago = draws.int(2, 15) if done else draws.int(1, 12)
-        else:
-            text = fresh(data.DEAL_TEXTS[phase][kind], who, ("deal", deal.id))
-            after_close = phase in ("won", "lost") and deal.end_ago > 1
-            if after_close:
-                ago = max(1, min(deal.end_ago - 1, int(roll * deal.end_ago)))
-            else:
-                ago = min(175, deal.end_ago + int(roll**1.4 * 70))
-        add(kind, text, ago, deal=deal, follow_up=follow_up, done=done)
+def _add_fixed_overdue_follow_up(history: _History, deals: list[_Deal]) -> None:
+    """The fixed example: an overdue follow-up on Sam Lee's deal Office fit-out (SEED-7)."""
+    name, text, days = data.FIXED_OVERDUE_FOLLOW_UP
+    deal = next(d for d in deals if d.seed.name == name)
+    history.add("email", text, days + 3, deal=deal, follow_up=-days)
+    history.mark_used(("deal", deal.id), text)
 
-    def contact_activity(contact_id: int, follow_up: int | None = None, done: bool = False) -> None:
-        kind = kind_for()
-        roll = draws.unit()
-        who = words(contact_id, None)
-        if follow_up is not None:
-            text = fresh(data.FOLLOW_UP_TEXTS, who, ("contact", contact_id))
-            ago = (-follow_up if follow_up < 0 else 0) + draws.int(2, 14)
-            kind = "call" if kind == "note" else kind
-        else:
-            pool = data.CONTACT_TEXTS["customer" if contacts_by_id[contact_id]["status"] == "customer" else "prospect"]
-            text = fresh(pool[kind], who, ("contact", contact_id))
-            ago = 1 + int(roll**1.5 * 174)
-        add(kind, text, ago, contact_id=contact_id, follow_up=follow_up, done=done)
 
-    def any_entity(pool: list[_Deal], *, deal_share: float, follow_up: int | None = None, done: bool = False) -> None:
-        use_deal = draws.unit() < deal_share
-        chosen_deal = draws.pick(pool)
-        chosen_contact = draws.pick(out.contacts)
-        if use_deal:
-            deal_activity(chosen_deal, follow_up, done)
-        else:
-            contact_activity(chosen_contact["id"], follow_up, done)
-
-    # The fixed example: an overdue follow-up on Sam Lee's deal Office fit-out (SEED-7).
-    fixed_name, fixed_text, fixed_days = data.FIXED_OVERDUE_FOLLOW_UP
-    fixed_deal = next(d for d in deals if d.seed.name == fixed_name)
-    add("email", fixed_text, fixed_days + 3, deal=fixed_deal, follow_up=-fixed_days)
-    used.setdefault(("deal", fixed_deal.id), set()).add(fixed_text)
-
-    # Follow-ups: overdue, due soon, done, and further out (SEED-5).
+def _add_follow_ups(history: _History, open_deals: list[_Deal]) -> None:
+    """Follow-ups: overdue, due soon, done, and further out (SEED-5)."""
     for days in OVERDUE_DAYS[1:]:
-        any_entity(open_deals, deal_share=0.7, follow_up=-days)
+        history.about_either(open_deals, deal_share=0.7, follow_up=-days)
     for days in SOON_DAYS:
-        any_entity(open_deals, deal_share=0.6, follow_up=days)
+        history.about_either(open_deals, deal_share=0.6, follow_up=days)
     for days in DONE_DAYS:
-        any_entity(open_deals, deal_share=0.6, follow_up=days, done=True)
+        history.about_either(open_deals, deal_share=0.6, follow_up=days, done=True)
     for days in FAR_DAYS:
-        any_entity(open_deals, deal_share=0.6, follow_up=days)
+        history.about_either(open_deals, deal_share=0.6, follow_up=days)
 
-    # Harbour Logistics gets a long history, for the delete dialog and the timelines (SEED-7).
+
+def _add_harbour_history(history: _History, deals: list[_Deal]) -> None:
+    """Harbour Logistics gets a long history, for the delete dialog and the timelines (SEED-7)."""
+    harbour_deals = [d for d in deals if d.org.name == "Harbour Logistics"]
+    harbour_contacts = [c for c in history.out.contacts if c["organization_id"] == 1]
     for index in range(9):
         if index % 3 == 0:
-            contact_activity(harbour_contacts[index // 3 % len(harbour_contacts)]["id"])
+            history.about_contact(harbour_contacts[index // 3 % len(harbour_contacts)]["id"])
         else:
-            deal_activity(harbour[index % len(harbour)])
+            history.about_deal(harbour_deals[index % len(harbour_deals)])
+
+
+def _add_human_activities(out: Dataset, deals: list[_Deal], today: date, draws: Draws) -> None:
+    history = _History(out, today, draws)
+    _add_fixed_overdue_follow_up(history, deals)
+    _add_follow_ups(history, [d for d in deals if d.seed.stage in OPEN_STAGE_KEYS])
+    _add_harbour_history(history, deals)
 
     # The rest, spread over the last six months.
-    while sum(1 for a in out.activities if a["kind"] in ("note", "call", "email")) < HUMAN_ACTIVITIES:
-        any_entity(active_deals, deal_share=0.65)
+    active_deals = [d for d in deals if _is_recently_active(d)]
+    while history.logged_count() < HUMAN_ACTIVITIES:
+        history.about_either(active_deals, deal_share=0.65)
 
 
 def reset(conn: Connection, today: date, now: datetime | None = None) -> dict[str, int]:
@@ -418,8 +476,12 @@ def summarize(conn: Connection) -> dict[str, int]:
         ("activities", tables.activities),
     ):
         counts[name] = conn.execute(select(func.count()).select_from(table)).scalar_one()
-    for stage, count in conn.execute(select(tables.deals.c.stage, func.count()).group_by(tables.deals.c.stage)):
+    for stage, count in conn.execute(
+        select(tables.deals.c.stage, func.count()).group_by(tables.deals.c.stage)
+    ):
         counts[f"deals_{stage}"] = count
-    for status, count in conn.execute(select(tables.contacts.c.status, func.count()).group_by(tables.contacts.c.status)):
+    for status, count in conn.execute(
+        select(tables.contacts.c.status, func.count()).group_by(tables.contacts.c.status)
+    ):
         counts[f"contacts_{status}"] = count
     return counts

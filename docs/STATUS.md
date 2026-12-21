@@ -8,6 +8,15 @@ The MVP is built. It followed `docs/changes/mvp/plan.md`, one phase at a time. `
 
 `AGENTS.md` points to the coding guidelines in `docs/STANDARDS.md`, and `docs/REVIEW.md` checks each change against them.
 
+## Checks (the `harness` change)
+
+`npm run check` runs Prettier, ESLint, `ruff format`, `ruff check`, tsc, ty, gitleaks (history and files) and `npm test` with coverage. `npm run check:quick` leaves out the end-to-end tests, and `npm run format` fixes the formatting. No rule is turned off or suppressed. See `docs/changes/harness/`.
+
+- **Last full run:** every step passed. pytest 223 (99% coverage), Vitest 350 (statements 99%, branches 95%, functions 99%, lines 100%), Playwright 142.
+- **Fixed:** the whole code base is formatted. `DealForm` and the seed's activity writer were over the complexity limit and are split. Forms and the timeline no longer set state inside an effect. A pipeline card is a `div` with the button role it already had. 49 type errors in the backend are gone.
+- **A test that was already failing:** `TBL-4` on the organizations table failed on the commit before this change too. It clicked a heading twice, and the second click could land before the table had redrawn. It now waits for the first sort to show.
+- **One small change in behaviour:** an error at the foot of the deal form now stays until the dialog is reopened. Before, a background refresh of the lists could clear it.
+
 ## Where the build is
 
 | Phase | State |
@@ -169,8 +178,12 @@ npm install        # once
 npm run dev        # the app: API on 127.0.0.1:8000, web on localhost:5173. Ctrl+C stops both.
 npm run seed       # replace all data with the sample data (asks first; add -- --yes to skip the question)
 npm test           # pytest, then Vitest, then Playwright. Runs all three, and exits with an error if any test fails.
+npm run check      # every check and every test. Runs them all, and exits with an error if any failed.
+npm run check:quick  # the same without the end-to-end tests
+npm run format     # fix the formatting
 ```
 
+- `npm run check` also needs [gitleaks](https://github.com/gitleaks/gitleaks): `scoop install gitleaks` on Windows, `brew install gitleaks` on Mac.
 - The first `uv run` downloads Python 3.12 if it is missing, so it needs internet once. After that the app needs none.
 - **First start:** with no `data/accountable.db`, the app creates it and loads the sample data. A database that exists but is empty stays empty.
 - **Every change** is saved at once to `data/accountable.db`, so it survives a reload and a restart. To start again, delete the `data/` folder, or run `npm run seed`.

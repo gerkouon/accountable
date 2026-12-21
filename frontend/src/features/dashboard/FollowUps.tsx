@@ -38,8 +38,15 @@ export function FollowUps({ items, today }: { items: FollowUp[]; today: string }
         const Icon = KIND_ICON[item.kind as keyof typeof KIND_ICON] ?? StickyNote
         const done = ticked.has(item.id)
         return (
-          <li key={item.id} className="grid grid-cols-[26px_1fr_auto] items-center gap-3.5 rounded-card bg-page px-3.5 py-[15px]">
-            <DoneCheckbox checked={done} onChange={(checked) => void tick(item, checked)} label={`${done ? 'Mark not done' : 'Mark done'}: ${item.description}`} />
+          <li
+            key={item.id}
+            className="grid grid-cols-[26px_1fr_auto] items-center gap-3.5 rounded-card bg-page px-3.5 py-[15px]"
+          >
+            <DoneCheckbox
+              checked={done}
+              onChange={(checked) => void tick(item, checked)}
+              label={`${done ? 'Mark not done' : 'Mark done'}: ${item.description}`}
+            />
             <div className="min-w-0">
               <p className="font-semibold">{item.description}</p>
               <p className="mt-0.5 flex items-center gap-1.5 text-[12px] leading-4 text-muted">

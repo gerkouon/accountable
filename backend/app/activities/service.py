@@ -20,15 +20,23 @@ from app.timestamps import to_utc_naive
 
 def _about(contact_ids: Sequence[int], deal_ids: Sequence[int]) -> ColumnElement[bool]:
     """Every activity on these contacts or these deals, system entries included."""
-    return or_(activities.c.contact_id.in_(list(contact_ids)), activities.c.deal_id.in_(list(deal_ids)))
+    return or_(
+        activities.c.contact_id.in_(list(contact_ids)), activities.c.deal_id.in_(list(deal_ids))
+    )
 
 
-def count_for(conn: Connection, *, contact_ids: Sequence[int] = (), deal_ids: Sequence[int] = ()) -> int:
+def count_for(
+    conn: Connection, *, contact_ids: Sequence[int] = (), deal_ids: Sequence[int] = ()
+) -> int:
     """How many activities `delete_for` would remove. It shares `_about`, so the two can't disagree."""
-    return conn.execute(select(func.count()).select_from(activities).where(_about(contact_ids, deal_ids))).scalar_one()
+    return conn.execute(
+        select(func.count()).select_from(activities).where(_about(contact_ids, deal_ids))
+    ).scalar_one()
 
 
-def delete_for(conn: Connection, *, contact_ids: Sequence[int] = (), deal_ids: Sequence[int] = ()) -> int:
+def delete_for(
+    conn: Connection, *, contact_ids: Sequence[int] = (), deal_ids: Sequence[int] = ()
+) -> int:
     """Delete every activity on these contacts and deals. Returns how many went."""
     return conn.execute(delete(activities).where(_about(contact_ids, deal_ids))).rowcount
 
@@ -47,7 +55,9 @@ def add_became_customer(conn: Connection, contact_id: int, deal_name: str, now: 
     )
 
 
-def add_stage_move(conn: Connection, deal_id: int, from_stage: str, to_stage: str, description: str, now: datetime) -> None:
+def add_stage_move(
+    conn: Connection, deal_id: int, from_stage: str, to_stage: str, description: str, now: datetime
+) -> None:
     """The system entry on a deal's timeline when its stage changes (RUL-6), such as `Moved from Proposal to Negotiation`.
 
     The caller words the entry, because this area knows no stage names.
@@ -98,7 +108,13 @@ def contact_timeline(conn: Connection, contact_id: int) -> list[dict[str, Any]]:
     if conn.execute(select(contacts.c.id).where(contacts.c.id == contact_id)).first() is None:
         raise NotFound("Contact not found")
     their_deals = select(deals.c.id).where(deals.c.contact_id == contact_id)
-    rows = conn.execute(_newest_first(_entries().where(or_(activities.c.contact_id == contact_id, activities.c.deal_id.in_(their_deals)))))
+    rows = conn.execute(
+        _newest_first(
+            _entries().where(
+                or_(activities.c.contact_id == contact_id, activities.c.deal_id.in_(their_deals))
+            )
+        )
+    )
     return [_entry(row) for row in rows]
 
 
@@ -154,15 +170,20 @@ def follow_ups(conn: Connection, today: date) -> list[dict[str, Any]]:
 
 def count_overdue(conn: Connection, today: date) -> int:
     """How many follow-ups not done are due before today (DSH-2). The list above shows these too, all of them."""
-    query = select(func.count()).select_from(activities).where(
-        activities.c.follow_up_date < today, activities.c.follow_up_done.is_(False)
+    query = (
+        select(func.count())
+        .select_from(activities)
+        .where(activities.c.follow_up_date < today, activities.c.follow_up_done.is_(False))
     )
     return conn.execute(query).scalar_one()
 
 
 def recent(conn: Connection) -> list[dict[str, Any]]:
     """DSH-7: the latest entries of any kind, the ones the app wrote included. Newest first."""
-    return [dict(row._mapping) for row in conn.execute(_newest_first(_about_entries()).limit(RECENT_COUNT))]
+    return [
+        dict(row._mapping)
+        for row in conn.execute(_newest_first(_about_entries()).limit(RECENT_COUNT))
+    ]
 
 
 # --- Writing: log, edit, delete ---------------------------------------------------------------------
@@ -177,20 +198,32 @@ def _not_in_the_future(when: datetime, now: datetime) -> datetime:
 
 
 def log_activity(
-    conn: Connection, *, contact_id: int | None = None, deal_id: int | None = None, values: dict[str, Any], now: datetime
+    conn: Connection,
+    *,
+    contact_id: int | None = None,
+    deal_id: int | None = None,
+    values: dict[str, Any],
+    now: datetime,
 ) -> dict[str, Any]:
     """Log a note, call or email on one contact or one deal, and on nothing else (spec 1.2: "about")."""
     if (contact_id is None) == (deal_id is None):
         raise ValueError("An activity is about one contact or one deal")
-    if contact_id is not None and conn.execute(select(contacts.c.id).where(contacts.c.id == contact_id)).first() is None:
+    if (
+        contact_id is not None
+        and conn.execute(select(contacts.c.id).where(contacts.c.id == contact_id)).first() is None
+    ):
         raise NotFound("Contact not found")
-    if deal_id is not None and conn.execute(select(deals.c.id).where(deals.c.id == deal_id)).first() is None:
+    if (
+        deal_id is not None
+        and conn.execute(select(deals.c.id).where(deals.c.id == deal_id)).first() is None
+    ):
         raise NotFound("Deal not found")
 
     when = values.get("occurred_at")
     follow_up_date: date | None = values.get("follow_up_date")
     activity_id = conn.execute(
-        insert(activities).values(
+        insert(activities)
+        .values(
             kind=values["kind"],
             contact_id=contact_id,
             deal_id=deal_id,
@@ -200,7 +233,8 @@ def log_activity(
             follow_up_done=False,
             created_at=to_utc_naive(now),
         )
-    ).inserted_primary_key[0]
+        .returning(activities.c.id)
+    ).scalar_one()
     return get_entry(conn, activity_id)
 
 
@@ -210,7 +244,9 @@ def _only_logged(entry: dict[str, Any]) -> None:
         raise RuleBroken("Entries the app wrote can't be edited or deleted.")
 
 
-def update_activity(conn: Connection, activity_id: int, values: dict[str, Any], now: datetime) -> dict[str, Any]:
+def update_activity(
+    conn: Connection, activity_id: int, values: dict[str, Any], now: datetime
+) -> dict[str, Any]:
     """Save what was sent. Clearing the follow-up date clears done, and done needs a follow-up date (spec 1.2)."""
     current = get_entry(conn, activity_id)
     _only_logged(current)
@@ -218,7 +254,9 @@ def update_activity(conn: Connection, activity_id: int, values: dict[str, Any], 
     if "occurred_at" in values:
         changes["occurred_at"] = _not_in_the_future(values["occurred_at"], now)
 
-    follow_up_date = values["follow_up_date"] if "follow_up_date" in values else current["follow_up_date"]
+    follow_up_date = (
+        values["follow_up_date"] if "follow_up_date" in values else current["follow_up_date"]
+    )
     done = values["follow_up_done"] if "follow_up_done" in values else current["follow_up_done"]
     if follow_up_date is None:
         if values.get("follow_up_done"):

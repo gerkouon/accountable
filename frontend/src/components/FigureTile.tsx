@@ -30,7 +30,11 @@ export function FigureTile({ tone, title, icon, children, caption, corner, class
   return (
     <section
       aria-label={title}
-      className={cn('relative flex min-h-[164px] flex-col overflow-hidden rounded-panel px-6 pt-[22px] pb-5 text-ink shadow-panel', look.fill, className)}
+      className={cn(
+        'relative flex min-h-[164px] flex-col overflow-hidden rounded-panel px-6 pt-[22px] pb-5 text-ink shadow-panel',
+        look.fill,
+        className,
+      )}
     >
       <div className="flex items-center justify-between text-[15px] leading-5 font-semibold">
         <h2>{title}</h2>

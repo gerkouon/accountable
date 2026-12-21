@@ -13,10 +13,12 @@ from sqlalchemy import Connection, Engine, create_engine, event
 def make_engine(path: Path) -> Engine:
     """An engine for the SQLite file: foreign keys on, WAL, and a wait when the file is busy."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    engine = create_engine(f"sqlite:///{path.as_posix()}", connect_args={"check_same_thread": False, "timeout": 5})
+    engine = create_engine(
+        f"sqlite:///{path.as_posix()}", connect_args={"check_same_thread": False, "timeout": 5}
+    )
 
     @event.listens_for(engine, "connect")
-    def _on_connect(dbapi_connection, _record):  # noqa: ANN001
+    def _on_connect(dbapi_connection, _record):
         # Take over transaction control from the driver so BEGIN and COMMIT happen when SQLAlchemy says.
         dbapi_connection.isolation_level = None
         cursor = dbapi_connection.cursor()
@@ -26,7 +28,7 @@ def make_engine(path: Path) -> Engine:
         cursor.close()
 
     @event.listens_for(engine, "begin")
-    def _on_begin(connection):  # noqa: ANN001
+    def _on_begin(connection):
         connection.exec_driver_sql(connection.get_execution_options().get("begin_with", "BEGIN"))
 
     return engine

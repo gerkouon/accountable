@@ -47,7 +47,13 @@ export function DashboardPage() {
           />
         }
       />
-      {data ? <Figures data={data} today={meta.today} /> : error ? <ErrorState message={error.message} onRetry={() => void refetch()} /> : <Loading />}
+      {data ? (
+        <Figures data={data} today={meta.today} />
+      ) : error ? (
+        <ErrorState message={error.message} onRetry={() => void refetch()} />
+      ) : (
+        <Loading />
+      )}
     </>
   )
 }
@@ -74,10 +80,20 @@ function Figures({ data, today }: { data: Dashboard; today: string }) {
   return (
     <div className="grid gap-5">
       <div className="grid grid-cols-4 gap-5">
-        <FigureTile tone="green" title="Open pipeline" icon={<Layers size={20} />} caption={plural(tiles.open_count, 'open deal')}>
+        <FigureTile
+          tone="green"
+          title="Open pipeline"
+          icon={<Layers size={20} />}
+          caption={plural(tiles.open_count, 'open deal')}
+        >
           <Figure value={tiles.open_value} />
         </FigureTile>
-        <FigureTile tone="gold" title="Expected revenue" icon={<Target size={20} />} caption="Value times chance of close">
+        <FigureTile
+          tone="gold"
+          title="Expected revenue"
+          icon={<Target size={20} />}
+          caption="Value times chance of close"
+        >
           <Figure value={tiles.expected_revenue} />
         </FigureTile>
         <FigureTile
@@ -118,11 +134,17 @@ function Figures({ data, today }: { data: Dashboard; today: string }) {
         </Panel>
 
         <Panel className="col-span-5">
-          <PanelHead title="Open pipeline by stage" caption="Wider means more value. The solid part is expected revenue." />
+          <PanelHead
+            title="Open pipeline by stage"
+            caption="Wider means more value. The solid part is expected revenue."
+          />
           <PipelineStack rows={data.pipeline} />
         </Panel>
         <Panel className="col-span-7">
-          <PanelHead title="Sales funnel" caption="Value of all deals that reached each stage. The percentage is the share carried on from the stage before." />
+          <PanelHead
+            title="Sales funnel"
+            caption="Value of all deals that reached each stage. The percentage is the share carried on from the stage before."
+          />
           <Funnel rows={data.funnel} lost={data.lost} />
         </Panel>
 

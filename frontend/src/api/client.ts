@@ -75,7 +75,11 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
       throw new ApiError(0, UNREACHABLE_MESSAGE, parsed)
     }
     const detail = (parsed as { detail?: unknown } | null)?.detail
-    throw new ApiError(response.status, typeof detail === 'string' ? detail : `The request failed (${response.status}).`, parsed)
+    throw new ApiError(
+      response.status,
+      typeof detail === 'string' ? detail : `The request failed (${response.status}).`,
+      parsed,
+    )
   }
   return parsed as T
 }

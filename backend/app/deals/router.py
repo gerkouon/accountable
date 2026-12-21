@@ -5,7 +5,14 @@ from fastapi import APIRouter, Response
 from app.config import Now, Today
 from app.db import Conn
 from app.deals import service
-from app.deals.schemas import DealCreate, DealDeleteImpact, DealMove, DealOut, DealUpdate, MoveResult
+from app.deals.schemas import (
+    DealCreate,
+    DealDeleteImpact,
+    DealMove,
+    DealOut,
+    DealUpdate,
+    MoveResult,
+)
 
 router = APIRouter(prefix="/api/deals", tags=["deals"])
 

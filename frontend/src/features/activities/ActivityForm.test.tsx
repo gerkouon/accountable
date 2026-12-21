@@ -46,8 +46,18 @@ describe('ActivityForm', () => {
     const sent = stubApi((call) => (call.method === 'PATCH' ? new Response('{}', { status: 200 }) : undefined))
     const user = userEvent.setup()
     const entry: TimelineEntry = {
-      id: 3, kind: 'call', description: 'First call', occurred_at: new Date(2026, 5, 10, 14, 5).toISOString(), follow_up_date: null,
-      follow_up_done: false, contact_id: 7, deal_id: null, deal_name: null, from_stage: null, to_stage: null, editable: true,
+      id: 3,
+      kind: 'call',
+      description: 'First call',
+      occurred_at: new Date(2026, 5, 10, 14, 5).toISOString(),
+      follow_up_date: null,
+      follow_up_done: false,
+      contact_id: 7,
+      deal_id: null,
+      deal_name: null,
+      from_stage: null,
+      to_stage: null,
+      editable: true,
     }
     renderWithProviders(
       <ReadTenMinutesAgo>
@@ -95,7 +105,10 @@ describe('ActivityForm', () => {
     const tomorrow = new Date(TEST_META.now)
     tomorrow.setDate(tomorrow.getDate() + 1)
     await user.clear(field('When'))
-    await user.type(field('When'), `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}T09:00`)
+    await user.type(
+      field('When'),
+      `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}T09:00`,
+    )
     await user.click(screen.getByRole('button', { name: 'Save' }))
     expect(await screen.findByText("Choose a time that isn't in the future.")).toBeVisible()
     expect(field('When')).toHaveAttribute('aria-invalid', 'true')
@@ -120,7 +133,11 @@ describe('ActivityForm', () => {
     await user.type(field('Follow-up date'), '2026-06-22')
     await user.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(sent).toHaveLength(1))
-    expect(sent[0]).toMatchObject({ method: 'POST', url: '/api/deals/5/activities', body: { kind: 'email', description: 'Sent the quote', follow_up_date: '2026-06-22' } })
+    expect(sent[0]).toMatchObject({
+      method: 'POST',
+      url: '/api/deals/5/activities',
+      body: { kind: 'email', description: 'Sent the quote', follow_up_date: '2026-06-22' },
+    })
     expect(typeof sent[0].body.occurred_at).toBe('string')
   })
 
@@ -128,8 +145,18 @@ describe('ActivityForm', () => {
     const sent = stubApi((call) => (call.method === 'PATCH' ? new Response('{}', { status: 200 }) : undefined))
     const user = userEvent.setup()
     const entry: TimelineEntry = {
-      id: 3, kind: 'call', description: 'First call', occurred_at: new Date(2026, 5, 10, 14, 5, 42).toISOString(), follow_up_date: '2026-06-20',
-      follow_up_done: false, contact_id: 7, deal_id: null, deal_name: null, from_stage: null, to_stage: null, editable: true,
+      id: 3,
+      kind: 'call',
+      description: 'First call',
+      occurred_at: new Date(2026, 5, 10, 14, 5, 42).toISOString(),
+      follow_up_date: '2026-06-20',
+      follow_up_done: false,
+      contact_id: 7,
+      deal_id: null,
+      deal_name: null,
+      from_stage: null,
+      to_stage: null,
+      editable: true,
     }
     renderWithProviders(<ActivityForm open onOpenChange={() => {}} entry={entry} />)
     expect(screen.getByRole('dialog', { name: 'Edit activity' })).toBeVisible()
@@ -150,9 +177,16 @@ describe('ActivityForm', () => {
   it('DET-5 shows a refusal from the server next to its field', async () => {
     stubApi(
       () =>
-        new Response(JSON.stringify({ detail: [{ type: 'value_error', loc: ['body', 'occurred_at'], msg: "Choose a time that isn't in the future." }] }), {
-          status: 422,
-        }),
+        new Response(
+          JSON.stringify({
+            detail: [
+              { type: 'value_error', loc: ['body', 'occurred_at'], msg: "Choose a time that isn't in the future." },
+            ],
+          }),
+          {
+            status: 422,
+          },
+        ),
     )
     const user = userEvent.setup()
     renderWithProviders(<ActivityForm open onOpenChange={() => {}} about={{ type: 'contact', id: 7 }} />)
