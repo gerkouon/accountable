@@ -11,8 +11,7 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   retries: 0,
-  // CI keeps a report to upload when a run fails.
-  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : [['list']],
+  reporter: [['list']],
   use: {
     baseURL: `http://localhost:${WEB_PORT}`,
     channel: 'chrome', // the installed Google Chrome

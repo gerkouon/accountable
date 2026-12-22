@@ -18,7 +18,7 @@ Commands are npm scripts in a `package.json` at the repo root, with `frontend/` 
 
 Checks use Prettier and ESLint for the frontend, ruff and ty for the backend, and gitleaks for secrets. gitleaks is the one tool that npm and uv don't install. TypeScript 7 is the compiler (`tsc`). The `typescript` package name points to TypeScript 6, because `typescript-eslint` can't read TypeScript 7 yet.
 
-GitHub Actions runs `npm run check` on every push (`.github/workflows/ci.yml`). lefthook, installed by npm, runs the git pre-commit hook. The coding agent's hooks are set in `.claude/settings.json`, and their scripts are in `scripts/`.
+GitHub Actions runs `npm run check:quick` on every push (`.github/workflows/ci.yml`), so the end-to-end tests are not run there. lefthook, installed by npm, runs the git pre-commit hook. The coding agent's hooks are set in `.claude/settings.json`, and their scripts are in `scripts/`.
 
 `docs/STATUS.md` says how to run the app. `README.md` is the course's own guide, so leave it as it is.
 
