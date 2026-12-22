@@ -11,6 +11,7 @@ from sqlalchemy import Engine, select
 from app import tables
 from app.activities import service
 from test_deals import TODAY, entries, make_deal, problems, setup
+from tests.conftest import SAM
 
 
 def now_of(client: TestClient) -> str:
@@ -170,7 +171,7 @@ def test_det5_an_activity_is_about_one_record_and_the_body_cannot_name_another(
     with engine.begin() as conn:
         for parents in ({}, {"contact_id": contact["id"], "deal_id": deal["id"]}):
             with pytest.raises(ValueError):
-                service.log_activity(conn, values=values, now=now, **parents)
+                service.log_activity(conn, values=values, now=now, person=SAM, **parents)
     assert entries(engine, kind="note") == []
 
 

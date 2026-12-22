@@ -19,6 +19,7 @@ const ana: Contact = {
   phone: '+44 20 7946 0000',
   status: 'customer',
   created_at: '2026-01-05T09:00:00Z',
+  added_by: 'Sam Lee',
   updated_at: '2026-01-05T09:00:00Z',
 }
 const bo: Contact = {
@@ -248,6 +249,12 @@ describe('ContactPage', () => {
     expect(screen.getByText('Main contact on 3 deals')).toBeVisible()
     expect(within(screen.getByRole('row', { name: /Fleet tracking/ })).getByText('Late')).toBeVisible()
     expect(within(screen.getByRole('row', { name: /Depot sensors/ })).queryByText('Late')).toBeNull()
+  })
+
+  it('AUTH-9 shows who added the contact, and on which day', async () => {
+    stubApi(one({ ...detail, added_by: 'Sample data' }))
+    renderRecord()
+    expect(await screen.findByText(/^Added \d+ \w+ \d{4} by Sample data\.$/)).toBeVisible()
   })
 
   it('DET-2 says what is not set and that there are no deals', async () => {

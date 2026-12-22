@@ -52,6 +52,8 @@ function dashboard(months: Months = 6, patch: Partial<Dashboard> = {}): Dashboar
         deal_id: null,
         subject: 'Sam Lee',
         organization: 'Acme Ltd',
+        created_at: '2026-06-05T09:00:00Z',
+        added_by: 'Sam Lee',
       },
       {
         id: 2,
@@ -62,6 +64,8 @@ function dashboard(months: Months = 6, patch: Partial<Dashboard> = {}): Dashboar
         deal_id: 5,
         subject: 'Fleet tracking',
         organization: 'Acme Ltd',
+        created_at: '2026-06-05T09:00:00Z',
+        added_by: 'Sam Lee',
       },
     ],
     recent: [
@@ -69,21 +73,25 @@ function dashboard(months: Months = 6, patch: Partial<Dashboard> = {}): Dashboar
         id: 11,
         kind: 'call',
         description: 'Talked about prices',
-        occurred_at: new Date(2026, 5, 15, 9, 12).toISOString(),
+        occurred_at: '2026-06-15T07:12:00Z', // 09:12 for the team
         contact_id: 7,
         deal_id: null,
         subject: 'Sam Lee',
         organization: 'Acme Ltd',
+        created_at: '2026-06-05T09:00:00Z',
+        added_by: 'Sam Lee',
       },
       {
         id: 12,
         kind: 'stage_move',
         description: 'Moved from New to Qualified',
-        occurred_at: new Date(2026, 5, 14, 16, 40).toISOString(),
+        occurred_at: '2026-06-14T14:40:00Z', // 16:40 for the team
         contact_id: null,
         deal_id: 5,
         subject: 'Fleet tracking',
         organization: 'Acme Ltd',
+        created_at: '2026-06-05T09:00:00Z',
+        added_by: 'Sam Lee',
       },
     ],
     ...patch,
@@ -239,6 +247,16 @@ describe('DashboardPage', () => {
     expect(rows[1]).toHaveTextContent('50%')
     expect(within(rows[1]).getByLabelText('50 percent carried on from the stage before')).toBeInTheDocument()
     expect(screen.getByText('Lost: USD 96,000 across 1 deal')).toBeInTheDocument()
+  })
+
+  it('AUTH-9 follow-ups and recent activity say who added each one', async () => {
+    serve()
+    renderWithProviders(<DashboardPage />)
+    await loaded()
+    for (const name of ['Follow-ups', 'Recent activity']) {
+      const rows = within(screen.getByRole('list', { name })).getAllByRole('listitem')
+      for (const row of rows) expect(within(row).getByText('Added 5 Jun 2026 by Sam Lee.')).toBeInTheDocument()
+    }
   })
 
   it('DSH-6 lists follow-ups with a link to what each is about and how late it is', async () => {

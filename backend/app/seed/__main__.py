@@ -1,5 +1,6 @@
-"""`npm run seed`: replace all data with the sample data (RUN-4).
+"""`npm run seed`: replace all data in the local SQLite file with the sample data (RUN-4).
 
+It never touches Supabase: with `DATABASE_URL` set it says so and changes nothing.
 It copies the current database to `<name>.backup.db` first, with SQLite's own backup interface, which is
 safe on a live database. In a terminal it asks for a yes. `--yes` skips the question, and so does
 running with no terminal. The reload is one transaction, so it works while the app is running.
@@ -18,9 +19,9 @@ from sqlalchemy import select
 
 from app import tables
 from app.config import load_settings
-from app.db import make_engine
+from app.db import make_engine, transaction
+from app.migrate import upgrade
 from app.seed.generate import reset
-from app.tables import create_tables
 
 
 def backup_path(db_path: Path) -> Path:
@@ -55,6 +56,12 @@ def main(
     args = parser.parse_args(argv)
 
     settings = load_settings()
+    if settings.database_url:
+        say(
+            "DATABASE_URL is set, and npm run seed only works on the local SQLite file. "
+            "Nothing was changed."
+        )
+        return 1
     db_path = settings.db_path
     interactive = sys.stdin.isatty() if is_terminal is None else is_terminal()
 
@@ -74,8 +81,8 @@ def main(
 
     engine = make_engine(db_path)
     try:
-        create_tables(engine)
-        with engine.begin() as conn:
+        with transaction(engine, writes=True) as conn:
+            upgrade(conn)
             counts = reset(conn, settings.today(), settings.now())
             say(f"Loaded the sample data into {db_path}")
             _print_summary(conn, counts, say)

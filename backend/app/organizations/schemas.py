@@ -5,6 +5,7 @@ from typing import Any
 
 from pydantic import BaseModel, field_validator
 
+from app.auth.names import AddedBy
 from app.timestamps import UtcTimestamp
 from app.validation import WEB_ADDRESS, optional_text, required_text, trimmed
 
@@ -60,6 +61,7 @@ class OrganizationOut(BaseModel):
     notes: str | None
     created_at: UtcTimestamp
     updated_at: UtcTimestamp
+    added_by: AddedBy
     contact_count: int
     open_deal_count: int
 

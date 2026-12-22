@@ -1,18 +1,24 @@
-"""Settings, read from the environment when `create_app()` runs (plan, calls 2 to 4 and 17)."""
+"""Settings, read from the environment and `.env` when `create_app()` runs (RUN-7)."""
 
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Annotated
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from dotenv import dotenv_values
 from fastapi import Depends, Request
 
 # backend/app/config.py -> the repo root is two folders up from `app`.
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DB_PATH = REPO_ROOT / "data" / "accountable.db"
+ENV_FILE = REPO_ROOT / ".env"
+DEFAULT_TIME_ZONE = "Europe/Berlin"
+BERLIN = ZoneInfo(DEFAULT_TIME_ZONE)
 
 
 class ConfigError(RuntimeError):
@@ -29,55 +35,101 @@ class Settings:
     db_path: Path
     test_mode: bool = False
     fixed_today: date | None = None
+    time_zone: ZoneInfo = BERLIN
+    database_url: str | None = field(default=None, repr=False)  # it holds the password
+    supabase_url: str | None = None
+    supabase_publishable_key: str | None = None
+    render_host: str | None = None  # the onrender.com name, set by Render
 
     def today(self) -> date:
-        """Today's date. The server owns it, and the browser reads it from /api/meta."""
-        return self.fixed_today or date.today()
+        """Today's date in the team time zone (RUN-8). The browser reads it from /api/meta."""
+        return self.fixed_today or datetime.now(self.time_zone).date()
 
     def now(self) -> datetime:
         """The current moment in UTC. In test mode the date is fixed and the time of day is real."""
-        real = datetime.now(UTC)
         if self.fixed_today is None:
-            return real
-        return datetime.combine(self.fixed_today, real.timetz())
+            return datetime.now(UTC)
+        # The fixed date is the team's date, so the time of day is the team's too.
+        time_of_day = datetime.now(self.time_zone).timetz()
+        return datetime.combine(self.fixed_today, time_of_day).astimezone(UTC)
+
+    def missing_sign_in_settings(self) -> list[str]:
+        """The names of the settings a normal run needs and doesn't have (RUN-1)."""
+        wanted = {
+            "SUPABASE_URL": self.supabase_url,
+            "SUPABASE_PUBLISHABLE_KEY": self.supabase_publishable_key,
+        }
+        return [name for name, value in wanted.items() if not value]
 
 
 def _flag(value: str | None) -> bool:
     return (value or "").strip().lower() in {"1", "true", "yes"}
 
 
-def load_settings(environ: dict[str, str] | None = None) -> Settings:
-    env = os.environ if environ is None else environ
-    test_mode = _flag(env.get("ACCOUNTABLE_TEST_MODE"))
+def _text(env: Mapping[str, str], name: str) -> str | None:
+    return env.get(name, "").strip() or None
 
-    raw_db = (env.get("ACCOUNTABLE_DB") or "").strip()
-    if raw_db:
-        db_path = Path(raw_db)
-        if not db_path.is_absolute():
-            # A relative path counts from the repo root, so it means the same from any folder.
-            db_path = REPO_ROOT / db_path
-    else:
-        db_path = DEFAULT_DB_PATH
-    db_path = db_path.resolve()
 
-    # ACCOUNTABLE_TODAY is honoured only in test mode.
-    fixed_today = None
-    raw_today = (env.get("ACCOUNTABLE_TODAY") or "").strip()
-    if test_mode and raw_today:
-        try:
-            fixed_today = date.fromisoformat(raw_today)
-        except ValueError as error:
-            raise ConfigError(
-                f"ACCOUNTABLE_TODAY must look like 2026-06-15, not {raw_today!r}"
-            ) from error
+def _database_path(raw: str | None) -> Path:
+    if raw is None:
+        return DEFAULT_DB_PATH.resolve()
+    path = Path(raw)
+    # A relative path counts from the repo root, so it means the same from any folder.
+    return (path if path.is_absolute() else REPO_ROOT / path).resolve()
 
+
+def _time_zone(name: str | None) -> ZoneInfo:
+    try:
+        return ZoneInfo(name or DEFAULT_TIME_ZONE)
+    except (ZoneInfoNotFoundError, ValueError) as error:
+        raise ConfigError(f"ACCOUNTABLE_TIME_ZONE is not a time zone: {name!r}") from error
+
+
+def _fixed_today(raw: str | None) -> date | None:
+    if raw is None:
+        return None
+    try:
+        return date.fromisoformat(raw)
+    except ValueError as error:
+        raise ConfigError(f"ACCOUNTABLE_TODAY must look like 2026-06-15, not {raw!r}") from error
+
+
+def load_settings(
+    environ: Mapping[str, str] | None = None, env_file: Path | None = None
+) -> Settings:
+    """Read the settings. With no arguments they come from the environment and the repo's `.env`.
+
+    A value in the environment wins over one in the file. Test mode never reads the file, and never
+    uses the database or sign-in settings, so a test can't reach Supabase (RUN-5).
+    """
+    if environ is None:
+        environ, env_file = os.environ, ENV_FILE
+    test_mode = _flag(environ.get("ACCOUNTABLE_TEST_MODE"))
+
+    env = dict(environ)
+    if env_file and not test_mode:
+        from_file = {name: value for name, value in dotenv_values(env_file).items() if value}
+        env = {**from_file, **env}
+
+    db_path = _database_path(_text(env, "ACCOUNTABLE_DB"))
     # Test mode must never open the real database, even if a fixture is wrong (RUN-5).
     if test_mode and same_path(db_path, DEFAULT_DB_PATH):
         raise ConfigError(
             "Test mode will not open data/accountable.db. Set ACCOUNTABLE_DB to a separate file."
         )
 
-    return Settings(db_path=db_path, test_mode=test_mode, fixed_today=fixed_today)
+    supabase_url = None if test_mode else _text(env, "SUPABASE_URL")
+    return Settings(
+        db_path=db_path,
+        test_mode=test_mode,
+        # ACCOUNTABLE_TODAY is honoured only in test mode.
+        fixed_today=_fixed_today(_text(env, "ACCOUNTABLE_TODAY")) if test_mode else None,
+        time_zone=_time_zone(_text(env, "ACCOUNTABLE_TIME_ZONE")),
+        database_url=None if test_mode else _text(env, "DATABASE_URL"),
+        supabase_url=supabase_url.rstrip("/") if supabase_url else None,
+        supabase_publishable_key=None if test_mode else _text(env, "SUPABASE_PUBLISHABLE_KEY"),
+        render_host=_text(env, "RENDER_EXTERNAL_HOSTNAME"),
+    )
 
 
 def _now(request: Request) -> datetime:

@@ -5,6 +5,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.auth.names import AddedBy
 from app.tables import CONTACT_STATUSES
 from app.timestamps import UtcTimestamp
 from app.validation import EMAIL_ADDRESS, optional_text, required_text, trimmed
@@ -83,6 +84,7 @@ class ContactOut(BaseModel):
     status: str
     created_at: UtcTimestamp
     updated_at: UtcTimestamp
+    added_by: AddedBy
 
 
 class ContactDeal(BaseModel):

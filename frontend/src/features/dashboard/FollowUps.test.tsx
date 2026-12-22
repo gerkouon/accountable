@@ -14,6 +14,8 @@ const item = (id: number, description: string): FollowUp => ({
   deal_id: null,
   subject: 'Sam Lee',
   organization: 'Acme Ltd',
+  created_at: '2026-06-05T09:00:00Z',
+  added_by: 'Sam Lee',
 })
 
 /** Holds every save until the test answers it, so two can be on their way at once. */

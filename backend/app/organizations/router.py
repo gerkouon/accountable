@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Response
 
+from app.auth.person import Person
 from app.config import Now
 from app.db import Conn
 from app.organizations import service
@@ -22,8 +23,8 @@ def list_organizations(conn: Conn):
 
 
 @router.post("", response_model=OrganizationOut, status_code=201)
-def create_organization(body: OrganizationCreate, conn: Conn, now: Now):
-    return service.create_organization(conn, body.model_dump(), now)
+def create_organization(body: OrganizationCreate, conn: Conn, now: Now, person: Person):
+    return service.create_organization(conn, body.model_dump(), now, person)
 
 
 @router.get("/{organization_id}", response_model=OrganizationDetail)
@@ -32,9 +33,11 @@ def get_organization(organization_id: int, conn: Conn):
 
 
 @router.patch("/{organization_id}", response_model=OrganizationOut)
-def update_organization(organization_id: int, body: OrganizationUpdate, conn: Conn, now: Now):
+def update_organization(
+    organization_id: int, body: OrganizationUpdate, conn: Conn, now: Now, person: Person
+):
     values = body.model_dump(include=body.model_fields_set)
-    return service.update_organization(conn, organization_id, values, now)
+    return service.update_organization(conn, organization_id, values, now, person)
 
 
 @router.delete("/{organization_id}", status_code=204)

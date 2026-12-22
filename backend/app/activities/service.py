@@ -41,7 +41,9 @@ def delete_for(
     return conn.execute(delete(activities).where(_about(contact_ids, deal_ids))).rowcount
 
 
-def add_became_customer(conn: Connection, contact_id: int, deal_name: str, now: datetime) -> None:
+def add_became_customer(
+    conn: Connection, contact_id: int, deal_name: str, now: datetime, person: str
+) -> None:
     """The system entry on a contact's timeline when a won deal makes them a customer (RUL-6). Read-only afterwards."""
     moment = now.replace(tzinfo=None)
     conn.execute(
@@ -51,12 +53,20 @@ def add_became_customer(conn: Connection, contact_id: int, deal_name: str, now: 
             description=f"Became a customer when {deal_name} was won",
             occurred_at=moment,
             created_at=moment,
+            created_by=person,
+            updated_by=person,
         )
     )
 
 
 def add_stage_move(
-    conn: Connection, deal_id: int, from_stage: str, to_stage: str, description: str, now: datetime
+    conn: Connection,
+    deal_id: int,
+    from_stage: str,
+    to_stage: str,
+    description: str,
+    now: datetime,
+    person: str,
 ) -> None:
     """The system entry on a deal's timeline when its stage changes (RUL-6), such as `Moved from Proposal to Negotiation`.
 
@@ -72,6 +82,8 @@ def add_stage_move(
             to_stage=to_stage,
             occurred_at=moment,
             created_at=moment,
+            created_by=person,
+            updated_by=person,
         )
     )
 
@@ -139,6 +151,8 @@ def _about_entries():
         activities.c.kind,
         activities.c.description,
         activities.c.occurred_at,
+        activities.c.created_at,
+        activities.c.created_by,
         activities.c.follow_up_date,
         activities.c.contact_id,
         activities.c.deal_id,
@@ -204,6 +218,7 @@ def log_activity(
     deal_id: int | None = None,
     values: dict[str, Any],
     now: datetime,
+    person: str,
 ) -> dict[str, Any]:
     """Log a note, call or email on one contact or one deal, and on nothing else (spec 1.2: "about")."""
     if (contact_id is None) == (deal_id is None):
@@ -232,6 +247,8 @@ def log_activity(
             follow_up_date=follow_up_date,
             follow_up_done=False,
             created_at=to_utc_naive(now),
+            created_by=person,
+            updated_by=person,
         )
         .returning(activities.c.id)
     ).scalar_one()
@@ -245,7 +262,7 @@ def _only_logged(entry: dict[str, Any]) -> None:
 
 
 def update_activity(
-    conn: Connection, activity_id: int, values: dict[str, Any], now: datetime
+    conn: Connection, activity_id: int, values: dict[str, Any], now: datetime, person: str
 ) -> dict[str, Any]:
     """Save what was sent. Clearing the follow-up date clears done, and done needs a follow-up date (spec 1.2)."""
     current = get_entry(conn, activity_id)
@@ -266,7 +283,11 @@ def update_activity(
         changes.update(follow_up_date=follow_up_date, follow_up_done=done)
 
     if changes:
-        conn.execute(update(activities).where(activities.c.id == activity_id).values(**changes))
+        conn.execute(
+            update(activities)
+            .where(activities.c.id == activity_id)
+            .values(**changes, updated_by=person)
+        )
     return get_entry(conn, activity_id)
 
 

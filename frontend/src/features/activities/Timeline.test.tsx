@@ -9,7 +9,7 @@ const base: TimelineEntry = {
   id: 1,
   kind: 'call',
   description: 'Talked through the quote',
-  occurred_at: new Date(2026, 5, 10, 14, 5).toISOString(),
+  occurred_at: '2026-06-10T12:05:00Z', // 14:05 for the team
   follow_up_date: null,
   follow_up_done: false,
   contact_id: 7,
@@ -18,6 +18,8 @@ const base: TimelineEntry = {
   from_stage: null,
   to_stage: null,
   editable: true,
+  created_at: '2026-06-10T12:05:00Z',
+  added_by: 'Sam Lee',
 }
 
 const entries: TimelineEntry[] = [
@@ -76,6 +78,13 @@ describe('Timeline', () => {
     for (const text of ['Moved from Proposal to Negotiation', 'Became a customer when Fleet tracking was won']) {
       expect(within(item(text)).queryByRole('button')).toBeNull()
     }
+  })
+
+  it('AUTH-9 each entry says who added it, and on which day', () => {
+    show()
+    expect(within(item('Talked through the quote')).getByText('Added 10 Jun 2026 by Sam Lee.')).toBeVisible()
+    // An entry the app wrote belongs to the person whose change made it, so it says so too.
+    expect(within(item('Moved from Proposal to Negotiation')).getByText(/^Added /)).toBeVisible()
   })
 
   it('DET-6 each entry shows its kind, its text and when it happened', () => {

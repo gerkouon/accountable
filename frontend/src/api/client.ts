@@ -1,4 +1,5 @@
-/** A thin wrapper on `fetch` for `/api`. Every error becomes an `ApiError`. */
+/** A thin wrapper on `fetch` for `/api`. Every call carries the sign-in, and every error becomes an `ApiError`. */
+import { SIGN_IN_UNREACHABLE, accessToken, endSession } from '../features/auth/session'
 
 export const UNREACHABLE_MESSAGE = "Can't reach the Accountable server. Check that it is running, then reload."
 
@@ -48,17 +49,34 @@ export function fieldErrorsFrom(body: unknown): Record<string, string> {
   return result
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-  let response: Response
+/** A sign-in that can't be renewed just now is the sign-in service's fault, and the message says so. */
+async function bearerToken(): Promise<string | undefined> {
   try {
-    response = await fetch(`/api${path}`, {
+    return await accessToken()
+  } catch {
+    throw new ApiError(0, SIGN_IN_UNREACHABLE)
+  }
+}
+
+async function send(method: string, path: string, body?: unknown): Promise<Response> {
+  const headers: Record<string, string> = {}
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  const token = await bearerToken()
+  if (token) headers.Authorization = `Bearer ${token}`
+  try {
+    return await fetch(`/api${path}`, {
       method,
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      headers,
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
     throw new ApiError(0, UNREACHABLE_MESSAGE)
   }
+}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const response = await send(method, path, body)
+  if (response.status === 401) await endSession()
 
   const text = await response.text()
   let parsed: unknown = null

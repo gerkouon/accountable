@@ -18,7 +18,7 @@ from app.db import make_engine
 from app.main import create_app
 from app.seed import __main__ as seed_command
 from app.seed.generate import build_dataset, reset
-from tests.conftest import BASE_URL, TODAY, fastapi_app
+from tests.conftest import TODAY, api_client, fastapi_app
 
 OPEN = ("new", "qualified", "proposal", "negotiation")
 
@@ -511,7 +511,7 @@ def test_run2_a_first_start_that_was_interrupted_loads_the_sample_data_next_time
         with pytest.raises(RuntimeError, match="stopped half way"):
             create_app()
 
-    with TestClient(create_app(), base_url=BASE_URL) as next_start:
+    with api_client(create_app()) as next_start:
         assert len(next_start.get("/api/organizations").json()) == 24
 
 
@@ -534,3 +534,14 @@ def test_run2_log_files_left_by_a_deleted_database_do_not_get_into_the_new_one(
         assert conn.exec_driver_sql("PRAGMA integrity_check").scalar_one() == "ok"
         names = conn.execute(select(tables.organizations.c.name)).scalars().all()
     assert len(names) == 24 and "From the old database" not in names
+
+
+def test_run4_the_command_refuses_to_run_against_supabase(
+    test_environment: Path, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.delenv("ACCOUNTABLE_TEST_MODE")
+    monkeypatch.setenv("DATABASE_URL", "postgresql://user:password@db.invalid:5432/postgres")
+    said: list[str] = []
+    assert seed_command.main(["--yes"], say=said.append) == 1
+    assert "DATABASE_URL" in said[0] and "Nothing was changed" in said[0]
+    assert not test_environment.exists()

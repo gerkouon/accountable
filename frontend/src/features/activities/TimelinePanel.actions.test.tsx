@@ -12,7 +12,7 @@ const entry = (patch: Partial<TimelineEntry> = {}): TimelineEntry => ({
   id: 1,
   kind: 'call',
   description: 'First call',
-  occurred_at: new Date(2026, 5, 10, 14, 5).toISOString(),
+  occurred_at: '2026-06-10T12:05:00Z', // 14:05 for the team
   follow_up_date: null,
   follow_up_done: false,
   contact_id: 7,
@@ -21,6 +21,8 @@ const entry = (patch: Partial<TimelineEntry> = {}): TimelineEntry => ({
   from_stage: null,
   to_stage: null,
   editable: true,
+  created_at: '2026-06-10T12:05:00Z',
+  added_by: 'Sam Lee',
   ...patch,
 })
 
@@ -189,11 +191,6 @@ describe('TimelinePanel', () => {
       const { data } = useMetaQuery()
       return data ? <MetaProvider meta={data}>{panel}</MetaProvider> : null
     }
-    const localTime = (timestamp: string) => {
-      const date = new Date(timestamp)
-      const pad = (n: number) => String(n).padStart(2, '0')
-      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
-    }
     const user = userEvent.setup()
     const { client } = renderWithProviders(<LiveMeta />)
     await user.click(await screen.findByRole('button', { name: 'Log activity' }))
@@ -201,7 +198,7 @@ describe('TimelinePanel', () => {
 
     now = '2026-06-15T11:45:00Z'
     await client.refetchQueries({ queryKey: ['meta'] })
-    await waitFor(() => expect(field('When')).toHaveValue(localTime(now)))
+    await waitFor(() => expect(field('When')).toHaveValue('2026-06-15T13:45'))
     expect(field('Description')).toHaveValue('Called')
 
     await user.clear(field('When'))

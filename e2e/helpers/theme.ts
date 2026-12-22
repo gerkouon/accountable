@@ -1,7 +1,27 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 
-export const TO_DARK = 'Switch to dark mode'
-export const TO_LIGHT = 'Switch to light mode'
+export const ACCOUNT_MENU = 'Account menu for Sam Lee, SL'
+
+export type ThemeName = 'Light' | 'Dark' | 'System'
+
+export const accountButton = (page: Page) => page.getByRole('button', { name: ACCOUNT_MENU })
+
+export const themeItem = (page: Page, name: ThemeName) => page.getByRole('menuitemradio', { name })
+
+/** Chooses a theme in the menu under the initials, as a person does. The menu closes. */
+export async function pickTheme(page: Page, name: ThemeName) {
+  await accountButton(page).click()
+  await themeItem(page, name).click()
+  await expect(page.getByRole('menu')).toHaveCount(0)
+}
+
+/** The menu shows which theme is chosen. It is closed again afterwards. */
+export async function expectChosen(page: Page, name: ThemeName) {
+  await accountButton(page).click()
+  await expect(themeItem(page, name)).toBeChecked()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('menu')).toHaveCount(0)
+}
 
 /** The dark values a test reads back off the screen (spec 2.6), as the browser reports them. */
 export const DARK = {

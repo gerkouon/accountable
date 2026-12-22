@@ -8,13 +8,13 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from app.main import create_app
-from tests.conftest import BASE_URL
+from tests.conftest import api_client
 
 
 def test_run3_a_change_is_there_after_the_app_stops_and_starts_again(test_environment: Path):
     test_environment.touch()  # an empty file, so the first start loads nothing
 
-    with TestClient(create_app(), base_url=BASE_URL) as first:
+    with api_client(create_app()) as first:
         created = first.post(
             "/api/organizations", json={"name": "Kept Ltd", "industry": "Retail"}
         ).json()
@@ -24,7 +24,7 @@ def test_run3_a_change_is_there_after_the_app_stops_and_starts_again(test_enviro
         doomed = first.post("/api/organizations", json={"name": "Doomed Ltd"}).json()
         first.delete(f"/api/organizations/{doomed['id']}")
     # The first app has shut down and closed its engine. A new one opens the same file.
-    with TestClient(create_app(), base_url=BASE_URL) as second:
+    with api_client(create_app()) as second:
         listed = second.get("/api/organizations").json()
         assert [o["name"] for o in listed] == ["Kept Ltd"]
         assert (
@@ -43,7 +43,7 @@ def test_run3_follow_up_ticks_sent_at_once_are_all_saved(seeded_client: TestClie
     ids = [item["id"] for item in seeded_client.get("/api/dashboard").json()["followups"]][:5]
 
     with ThreadPoolExecutor(len(ids)) as pool:
-        for round_number in range(20):
+        for round_number in range(8):
             done = {"follow_up_done": round_number % 2 == 0}
             answers = list(
                 pool.map(

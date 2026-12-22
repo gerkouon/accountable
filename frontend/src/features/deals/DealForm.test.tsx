@@ -30,6 +30,7 @@ const deal: Deal = {
   close_date: '2026-09-30',
   position: 0,
   created_at: '2026-01-05T09:00:00Z',
+  added_by: 'Sam Lee',
   updated_at: '2026-01-05T09:00:00Z',
 }
 

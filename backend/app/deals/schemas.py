@@ -5,6 +5,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.auth.names import AddedBy
 from app.deals.stages import STAGE_KEYS
 from app.timestamps import UtcTimestamp
 from app.validation import required_text
@@ -124,6 +125,7 @@ class DealOut(BaseModel):
     position: int
     created_at: UtcTimestamp
     updated_at: UtcTimestamp
+    added_by: AddedBy
 
 
 class DealMove(BaseModel):

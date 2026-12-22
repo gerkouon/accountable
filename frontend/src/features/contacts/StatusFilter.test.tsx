@@ -15,6 +15,7 @@ function contact(id: number, status: string): Contact {
     phone: null,
     status,
     created_at: '2026-06-01T09:00:00Z',
+    added_by: 'Sam Lee',
     updated_at: '2026-06-01T09:00:00Z',
   }
 }

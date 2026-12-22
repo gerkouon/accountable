@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useMeta } from '../../api/meta'
 import { ApiError } from '../../api/client'
+import { AddedBy } from '../../components/AddedBy'
 import { Button } from '../../components/Button'
 import { ErrorState } from '../../components/ErrorState'
 import { LoadingBlock, Skeleton } from '../../components/Skeleton'
@@ -78,11 +79,11 @@ function OrganizationView({ organization }: { organization: OrganizationDetail }
               {organization.website ? <WebsiteLink website={organization.website} /> : <Empty />}
             </Detail>
             <Detail label="Industry">{organization.industry ?? <Empty />}</Detail>
-            <Detail label="Added">{formatDate(organization.created_at)}</Detail>
             <Detail label="Notes">
               {organization.notes ? <span className="whitespace-pre-wrap">{organization.notes}</span> : <Empty />}
             </Detail>
           </dl>
+          <AddedBy record={organization} className="mt-4" />
         </Panel>
         <div className="col-span-8 grid gap-5">
           <Panel aria-labelledby="contacts-title">

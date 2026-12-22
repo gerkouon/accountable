@@ -1,11 +1,12 @@
 import { Columns3, LayoutDashboard, Users, type LucideIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { MetaProvider, useMetaQuery } from '../api/meta'
 import { cn } from '../lib/cn'
 import { ErrorState } from './ErrorState'
 import { DealsIcon, OrganizationIcon } from './icons'
+import { LogoTile } from './LogoTile'
 import { LoadingBlock, Skeleton } from './Skeleton'
-import { ThemeToggle } from './ThemeToggle'
 
 type Section = { to: string; label: string; short?: string; Icon: LucideIcon; end?: boolean }
 
@@ -24,13 +25,7 @@ function Rail() {
     // not over it and not through the gap beside it.
     <div className="sticky top-0 left-0 z-20 h-screen w-[104px] flex-none self-start bg-page after:absolute after:inset-y-0 after:left-full after:w-3 after:bg-page after:content-['']">
       <aside className="mt-4 ml-4 flex h-[calc(100vh-32px)] w-[88px] flex-col items-center gap-1 rounded-panel bg-panel py-4 shadow-panel">
-        {/* A placeholder for the logo: an italic A on a Midnight tile. Swap it when a logo exists. */}
-        <div
-          aria-hidden="true"
-          className="mb-5 grid size-12 place-items-center rounded-card bg-midnight pb-[3px] font-serif text-[30px] leading-none text-ink-on-dark italic"
-        >
-          A
-        </div>
+        <LogoTile className="mb-5" />
         <nav aria-label="Sections" className="flex flex-col items-center gap-1">
           {SECTIONS.map(({ to, label, short, Icon, end }) => (
             <NavLink
@@ -51,7 +46,6 @@ function Rail() {
             </NavLink>
           ))}
         </nav>
-        <ThemeToggle className="mt-auto" />
       </aside>
     </div>
   )
@@ -72,7 +66,30 @@ function PageLoading() {
   )
 }
 
-export function AppShell() {
+type TopBarProps = {
+  /** The search box, at the left. */
+  search?: ReactNode
+  /** The button for the person signed in, at the right. */
+  account?: ReactNode
+}
+
+/** On the page background, with no fill and no line. It scrolls up with the page. */
+function TopBar({ search, account, full }: TopBarProps & { full: boolean }) {
+  return (
+    <header
+      className={cn(
+        'z-30 mb-6 flex h-10 items-center justify-between gap-6',
+        // Stays put beside the rail when the pipeline scrolls sideways. `100cqw` is the width of `main`.
+        full ? 'sticky left-[136px] w-[100cqw]' : 'relative',
+      )}
+    >
+      {search}
+      <div className="ml-auto">{account}</div>
+    </header>
+  )
+}
+
+export function AppShell({ search, account }: TopBarProps) {
   const meta = useMetaQuery()
   const { pathname } = useLocation()
   // The pipeline uses the full width. Every other page is centred at 1440 px.
@@ -81,8 +98,10 @@ export function AppShell() {
   return (
     <div className="flex min-h-screen">
       <Rail />
-      <main className="min-w-0 flex-1 px-8 pt-8 pb-12">
-        <div className={cn('mx-auto w-full', !full && 'max-w-[1440px]')}>
+      <main className="@container min-w-0 flex-1 px-8 pt-4 pb-12">
+        {/* On the pipeline this is as wide as the board, which gives the top bar something to stay put in. */}
+        <div className={cn('mx-auto', full ? 'w-fit min-w-full' : 'w-full max-w-[1440px]')}>
+          <TopBar search={search} account={account} full={full} />
           {/* Once loaded, the page stays. A later request that fails must not take away a half-filled form. */}
           {meta.data ? (
             <MetaProvider meta={meta.data}>

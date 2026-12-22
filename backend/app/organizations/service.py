@@ -88,24 +88,29 @@ def get_detail(conn: Connection, organization_id: int) -> dict[str, Any]:
     return result
 
 
-def create_organization(conn: Connection, values: dict[str, Any], now: datetime) -> dict[str, Any]:
+def create_organization(
+    conn: Connection, values: dict[str, Any], now: datetime, person: str
+) -> dict[str, Any]:
+    moment = now.replace(tzinfo=None)
     organization_id = conn.execute(
         insert(organizations)
-        .values(**values, created_at=now.replace(tzinfo=None), updated_at=now.replace(tzinfo=None))
+        .values(
+            **values, created_at=moment, updated_at=moment, created_by=person, updated_by=person
+        )
         .returning(organizations.c.id)
     ).scalar_one()
     return get_organization(conn, organization_id)
 
 
 def update_organization(
-    conn: Connection, organization_id: int, values: dict[str, Any], now: datetime
+    conn: Connection, organization_id: int, values: dict[str, Any], now: datetime, person: str
 ) -> dict[str, Any]:
     get_organization(conn, organization_id)  # 404 if it doesn't exist
     if values:
         conn.execute(
             update(organizations)
             .where(organizations.c.id == organization_id)
-            .values(**values, updated_at=now.replace(tzinfo=None))
+            .values(**values, updated_at=now.replace(tzinfo=None), updated_by=person)
         )
     return get_organization(conn, organization_id)
 

@@ -1,4 +1,4 @@
-"""GET /api/meta: today, now and the stages. The browser reads today from here."""
+"""GET /api/meta: today, now, the team time zone and the stages. The browser reads today from here."""
 
 from __future__ import annotations
 
@@ -23,6 +23,7 @@ class StageOut(BaseModel):
 class MetaOut(BaseModel):
     today: date
     now: UtcTimestamp
+    time_zone: str
     stages: list[StageOut]
 
 
@@ -32,6 +33,7 @@ def get_meta(request: Request) -> MetaOut:
     return MetaOut(
         today=settings.today(),
         now=settings.now(),
+        time_zone=settings.time_zone.key,
         stages=[
             StageOut(key=s.key, name=s.name, usual_probability=s.usual_probability, open=s.open)
             for s in STAGES

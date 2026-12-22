@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -43,14 +43,21 @@ describe('AppShell', () => {
     expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page')
   })
 
-  it('THM-2 the rail has the toggle, also when the server is unreachable', async () => {
+  it('2.6 the top bar holds the search box and the account button, also when the server is unreachable', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => Promise.reject(new TypeError('Failed to fetch'))),
     )
-    renderWithProviders(<Shell />)
+    renderWithProviders(
+      <Routes>
+        <Route element={<AppShell search={<input aria-label="Search" />} account={<button>Me</button>} />}>
+          <Route index element={<h1>Dashboard</h1>} />
+        </Route>
+      </Routes>,
+    )
     await screen.findByRole('alert')
-    expect(screen.getByRole('button', { name: 'Switch to dark mode' })).toBeInTheDocument()
+    expect(within(screen.getByRole('banner')).getByRole('textbox', { name: 'Search' })).toBeInTheDocument()
+    expect(within(screen.getByRole('banner')).getByRole('button', { name: 'Me' })).toBeInTheDocument()
   })
 
   it('QUA-6 keeps the page, and what is typed in it, when a later request for the server’s time fails', async () => {

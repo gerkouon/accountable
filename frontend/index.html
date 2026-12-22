@@ -10,7 +10,9 @@
       ;(() => {
         let theme = 'light'
         try {
-          if (localStorage.getItem('accountable.theme') === 'dark') theme = 'dark'
+          const saved = localStorage.getItem('accountable.theme')
+          const deviceIsDark = saved === 'system' && matchMedia('(prefers-color-scheme: dark)').matches
+          if (saved === 'dark' || deviceIsDark) theme = 'dark'
         } catch {
           // Storage is blocked, so the page opens light.
         }

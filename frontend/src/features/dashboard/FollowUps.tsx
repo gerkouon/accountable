@@ -2,6 +2,7 @@ import { Mail, StickyNote } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { ApiError } from '../../api/client'
+import { AddedBy } from '../../components/AddedBy'
 import { PhoneIcon } from '../../components/icons'
 import { toast } from '../../lib/toast'
 import { DoneCheckbox } from '../activities/DoneCheckbox'
@@ -58,6 +59,7 @@ export function FollowUps({ items, today }: { items: FollowUp[]; today: string }
                   · {item.organization}
                 </span>
               </p>
+              <AddedBy record={item} className="mt-0.5" />
             </div>
             <DueChip followUpDate={item.follow_up_date} done={done} today={today} />
           </li>

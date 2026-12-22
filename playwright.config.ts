@@ -40,7 +40,12 @@ export default defineConfig({
       url: `http://localhost:${WEB_PORT}`,
       reuseExistingServer: false,
       timeout: 120_000,
-      env: { ACCOUNTABLE_API_URL: `http://127.0.0.1:${API_PORT}` },
+      env: {
+        ACCOUNTABLE_API_URL: `http://127.0.0.1:${API_PORT}`,
+        // The stand-in sign-in, never the real one. The environment wins over `.env`.
+        SUPABASE_URL: `http://localhost:${WEB_PORT}/api/test`,
+        SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key',
+      },
     },
   ],
 })

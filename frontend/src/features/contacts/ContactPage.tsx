@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ApiError } from '../../api/client'
 import { useMeta } from '../../api/meta'
+import { AddedBy } from '../../components/AddedBy'
 import { Button } from '../../components/Button'
 import { ErrorState } from '../../components/ErrorState'
 import { Money } from '../../components/Money'
@@ -91,8 +92,8 @@ function ContactView({ contact }: { contact: ContactDetail }) {
             <Detail label="Phone">
               {contact.phone ? <span className="mono text-[13px]">{contact.phone}</span> : <Empty />}
             </Detail>
-            <Detail label="Added">{formatDate(contact.created_at)}</Detail>
           </dl>
+          <AddedBy record={contact} className="mt-4" />
         </Panel>
         <div className="col-span-8 grid gap-5">
           <Panel aria-labelledby="deals-title">

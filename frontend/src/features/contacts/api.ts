@@ -12,6 +12,7 @@ export type Contact = {
   phone: string | null
   status: string
   created_at: string
+  added_by: string
   updated_at: string
 }
 

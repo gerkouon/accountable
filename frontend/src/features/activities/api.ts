@@ -17,6 +17,8 @@ export type TimelineEntry = {
   deal_name: string | null
   from_stage: string | null
   to_stage: string | null
+  created_at: string
+  added_by: string
   /** False for the entries the app wrote: they show no edit and no delete (DET-7). */
   editable: boolean
 }

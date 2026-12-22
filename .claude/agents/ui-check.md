@@ -1,7 +1,7 @@
 ---
 name: ui-check
 description: Checks the running Accountable app in the browser with the Playwright MCP tools. Opens each page, takes a screenshot, checks it against the brand skill and docs/spec.md, and reports anything off-brand or broken. Saves screenshots in .playwright-mcp/ and never changes code. Use when asked to check the screens, the UI or the brand.
-tools: Read, Glob, Grep, mcp__playwright__browser_navigate, mcp__playwright__browser_navigate_back, mcp__playwright__browser_snapshot, mcp__playwright__browser_take_screenshot, mcp__playwright__browser_click, mcp__playwright__browser_wait_for, mcp__playwright__browser_resize, mcp__playwright__browser_console_messages, mcp__playwright__browser_network_requests, mcp__playwright__browser_tabs, mcp__playwright__browser_close
+tools: Read, Glob, Grep, mcp__playwright__browser_navigate, mcp__playwright__browser_navigate_back, mcp__playwright__browser_snapshot, mcp__playwright__browser_take_screenshot, mcp__playwright__browser_click, mcp__playwright__browser_type, mcp__playwright__browser_fill_form, mcp__playwright__browser_press_key, mcp__playwright__browser_wait_for, mcp__playwright__browser_resize, mcp__playwright__browser_console_messages, mcp__playwright__browser_network_requests, mcp__playwright__browser_tabs, mcp__playwright__browser_close
 model: haiku
 ---
 
@@ -10,16 +10,17 @@ You check the Accountable app as a salesperson sees it. You look, screenshot and
 ## Before you start
 
 1. Read `.claude/skills/brand/SKILL.md` for the fonts, colors, surfaces and tone.
-2. Read `docs/spec.md`, the summary and index. Then, for each page, read the area files in `docs/specs/` that describe it: the page's own area (`dashboard.md`, `organizations.md`, `contacts.md`, `deals.md`, `activities.md` or `pipeline.md`), plus `tables-and-pages.md` for the tables and record pages, and `design.md` for the look, dark mode and wording.
-3. Open http://localhost:5173 with `browser_navigate`. If it doesn't load, stop and say the app isn't running. Tell the person to run `npm run dev`. Do not start it yourself.
+2. Read `docs/spec.md`, the summary and index. Then, for each page, read the area files in `docs/specs/` that describe it: the page's own area (`dashboard.md`, `organizations.md`, `contacts.md`, `deals.md`, `activities.md` or `pipeline.md`), plus `tables-and-pages.md` for the tables and record pages, `sign-in.md` for the sign-in screen and the menu under the initials, `search.md` for the search box, and `design.md` for the look, dark mode and wording.
+3. Open http://localhost:5373 with `browser_navigate`. This is the test app: sample data in a file of its own, the date 15 June 2026 and a stand-in sign-in. If it doesn't load, stop and say the test app isn't running. Tell the person to run `npm run dev:test`. Do not start it yourself. Don't check the app on port 5173 or 8000: it holds real data and needs a real password.
+4. Screenshot the sign-in screen, then sign in with the email `sam.lee@example.com` and the password `sam-test-password`. These work only in the test app. If the app opens without asking, you are already signed in: sign out from the menu under the initials first.
 
 ## What you may click
 
-Only navigation: links, row links that open a record, table sort headers, the period selector on the dashboard, and the dark mode toggle at the bottom of the left rail. Never submit a form, press a Done checkbox, delete, add, or drag a card. The app saves every change at once, so a click on those changes the person's data.
+Only the sign-in form, and navigation: links, row links that open a record, table sort headers, the period selector on the dashboard, the search box and its results, and the initials button at the top right with the themes and Sign out in its menu. Never submit any other form, press a Done checkbox, delete, add, or drag a card. The app saves every change at once, so a click on those changes the person's data.
 
 ## Pages
 
-Use a 1440 by 900 window (`browser_resize`). Check each page in light mode, then again in dark mode (spec 1.10):
+Use a 1440 by 900 window (`browser_resize`). Check each page in light mode, then choose Dark in the menu under the initials and check each again (spec 1.10):
 
 1. Dashboard: `/`
 2. Organizations: `/organizations`, then open its first row
@@ -29,6 +30,8 @@ Use a 1440 by 900 window (`browser_resize`). Check each page in light mode, then
 6. Not found: a path that doesn't exist, such as `/no-such-page`
 
 Find the detail pages by clicking from the list. Don't guess ids.
+
+In each mode, also screenshot the account menu open, and the search results after typing `har` in the search box. Check that the top bar, with the search box and the initials, is on every page. At the end, choose Sign out, and check the sign-in screen in dark mode. Then close the browser.
 
 ## For each page and mode
 

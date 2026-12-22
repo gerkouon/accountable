@@ -3,7 +3,7 @@ import type { APIRequestContext, Page } from '@playwright/test'
 import { expect, test } from './fixtures'
 import { getJson } from './helpers/api'
 import { card, column, dragCard, idsIn } from './helpers/drag'
-import { chooseDark, expectMode } from './helpers/theme'
+import { accountButton, chooseDark, expectMode } from './helpers/theme'
 
 type Record = { id: number; name: string; stage?: string }
 
@@ -160,6 +160,54 @@ test.describe('in dark mode, what the screens above do not show', () => {
     await scan(page, 'Not found')
   })
 })
+
+for (const mode of ['light', 'dark'] as const) {
+  test.describe(`what else sign-in and search add, in ${mode} mode`, () => {
+    test.use({ reducedMotion: 'reduce' })
+    test.beforeEach(async ({ page }) => {
+      if (mode === 'dark') await chooseDark(page)
+    })
+
+    test(`QUA-3 the accessibility scan passes with search results showing, in ${mode} mode`, async ({ page }) => {
+      await page.goto('/')
+      await expect(page.getByTestId('revenue-line')).toBeVisible()
+      await page.getByRole('combobox').fill('a')
+      await expect(page.getByRole('option').first()).toBeVisible()
+      await page.keyboard.press('ArrowDown')
+      await expectMode(page, mode)
+      await scan(page, `Search results (${mode})`)
+    })
+
+    test(`QUA-3 the accessibility scan passes with the account menu open, in ${mode} mode`, async ({ page }) => {
+      await page.goto('/')
+      await expect(page.getByTestId('revenue-line')).toBeVisible()
+      await accountButton(page).click()
+      await expect(page.getByRole('menu')).toContainText('sam.lee@example.com')
+      await expectMode(page, mode)
+      await scan(page, `Account menu (${mode})`)
+    })
+
+    test.describe('signed out', () => {
+      test.use({ signedIn: false })
+
+      test(`QUA-2 and QUA-3 the sign-in screen passes the scan with its messages, and works by keyboard, in ${mode} mode`, async ({ page }) => {
+        await page.goto('/')
+        await page.getByRole('button', { name: 'Sign in' }).click()
+        await expect(page.getByText('Enter your password.')).toBeVisible()
+        await expectMode(page, mode)
+        await scan(page, `Sign-in screen (${mode})`)
+
+        await page.getByLabel('Email').focus()
+        await page.keyboard.type('sam.lee@example.com')
+        await page.keyboard.press('Tab')
+        await expect(page.getByLabel('Password')).toBeFocused()
+        await page.keyboard.type('sam-test-password')
+        await page.keyboard.press('Enter')
+        await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible()
+      })
+    })
+  })
+}
 
 /** Dialogs: the opener, then what the dialog is called. */
 const DIALOGS = [

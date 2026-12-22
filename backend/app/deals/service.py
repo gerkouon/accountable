@@ -101,6 +101,7 @@ def change_stage(
     close_date: date | None,
     now: datetime,
     today: date,
+    person: str,
     record_move: bool = True,
 ) -> StageChange:
     """The only code that writes a deal's stage. `probability` and `close_date` are the values sent with the change, if any.
@@ -120,6 +121,7 @@ def change_stage(
         "stage": new_stage,
         "probability": usual_probability(new_stage) if probability is None else probability,
         "updated_at": now.replace(tzinfo=None),
+        "updated_by": person,
     }
     close_date_set = False
     if close_date is not None:
@@ -137,9 +139,10 @@ def change_stage(
             new_stage,
             f"Moved from {stage_name(old_stage)} to {stage_name(new_stage)}",
             now,
+            person,
         )
     became_customer = new_stage == "won" and contacts_service.make_customer(
-        conn, deal["contact_id"], deal["name"], now
+        conn, deal["contact_id"], deal["name"], now, person
     )
     return StageChange(close_date_set=close_date_set, became_customer=became_customer)
 
@@ -166,7 +169,7 @@ def _check_contact(
 
 
 def create_deal(
-    conn: Connection, values: dict[str, Any], now: datetime, today: date
+    conn: Connection, values: dict[str, Any], now: datetime, today: date, person: str
 ) -> dict[str, Any]:
     """A new deal starts at New, the table's default, and goes to its stage through `change_stage`.
 
@@ -193,6 +196,8 @@ def create_deal(
             position=0,
             created_at=moment,
             updated_at=moment,
+            created_by=person,
+            updated_by=person,
         )
         .returning(deals.c.id)
     ).scalar_one()
@@ -214,6 +219,7 @@ def create_deal(
             close_date=close_date,
             now=now,
             today=today,
+            person=person,
             record_move=stage in CLOSED_STAGE_KEYS,
         )
     _place(conn, stage, deal_id, 0)
@@ -221,7 +227,12 @@ def create_deal(
 
 
 def update_deal(
-    conn: Connection, deal_id: int, values: dict[str, Any], now: datetime, today: date
+    conn: Connection,
+    deal_id: int,
+    values: dict[str, Any],
+    now: datetime,
+    today: date,
+    person: str,
 ) -> dict[str, Any]:
     """Save what was sent. A stage change goes through `change_stage`, and the deal lands at the top of its new column (call 6)."""
     values = dict(values)
@@ -260,7 +271,7 @@ def update_deal(
         conn.execute(
             update(deals)
             .where(deals.c.id == deal_id)
-            .values(**plain, updated_at=now.replace(tzinfo=None))
+            .values(**plain, updated_at=now.replace(tzinfo=None), updated_by=person)
         )
 
     if changing_stage:
@@ -272,6 +283,7 @@ def update_deal(
             close_date=values.get("close_date"),
             now=now,
             today=today,
+            person=person,
         )
         if close_date_sent and values["close_date"] is None and new_stage not in CLOSED_STAGE_KEYS:
             conn.execute(update(deals).where(deals.c.id == deal_id).values(close_date=None))
@@ -297,7 +309,13 @@ def delete_deal(conn: Connection, deal_id: int) -> None:
 
 
 def move_deal(
-    conn: Connection, deal_id: int, stage: str, index: int, now: datetime, today: date
+    conn: Connection,
+    deal_id: int,
+    stage: str,
+    index: int,
+    now: datetime,
+    today: date,
+    person: str,
 ) -> dict[str, Any]:
     """Drop a card at `index` in a column. Dragging to another stage applies RUL-6 with the usual probability.
 
@@ -308,7 +326,14 @@ def move_deal(
     change = StageChange(close_date_set=False, became_customer=False)
     if stage != old_stage:
         change = change_stage(
-            conn, deal_id, stage, probability=None, close_date=None, now=now, today=today
+            conn,
+            deal_id,
+            stage,
+            probability=None,
+            close_date=None,
+            now=now,
+            today=today,
+            person=person,
         )
         renumber(conn, old_stage)
     _place(conn, stage, deal_id, index)

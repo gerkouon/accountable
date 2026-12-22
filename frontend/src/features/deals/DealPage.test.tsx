@@ -45,7 +45,7 @@ describe('DealPage', () => {
     expect(screen.getByText('Proposal')).toBeVisible()
     expect(screen.getByText('40%')).toBeVisible()
     expect(screen.getByText('Late')).toBeVisible()
-    expect(screen.getByText('5 Jan 2026')).toBeVisible()
+    expect(screen.getByText('Added 5 Jan 2026 by Sam Lee.')).toBeVisible()
   })
 
   it('DET-4 opens the edit dialog on the same page', async () => {

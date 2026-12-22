@@ -2,7 +2,7 @@
   "name": "accountable",
   "private": true,
   "version": "0.1.0",
-  "description": "Accountable: a sales CRM for one person, running on their own computer.",
+  "description": "Accountable: a sales CRM for a small sales team.",
   "workspaces": [
     "frontend"
   ],
@@ -11,6 +11,9 @@
     "dev": "concurrently --kill-others --names api,web \"npm:dev:api\" \"npm:dev:web\"",
     "dev:api": "uv run uvicorn --factory app.main:create_app --host 127.0.0.1 --port 8000 --reload --reload-dir backend",
     "dev:web": "npm run dev --workspace frontend",
+    "dev:test": "node scripts/dev-test.mjs",
+    "build": "npm run build --workspace frontend",
+    "start": "uv run python -m app.serve",
     "seed": "uv run python -m app.seed",
     "lint:e2e": "eslint e2e --max-warnings 0",
     "check": "node scripts/check.mjs",

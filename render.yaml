@@ -1,0 +1,22 @@
+# The app on Render: one web service on the free plan (RUN-11). The build makes the web app, and the start runs the
+# migrations and then FastAPI, which serves both.
+services:
+  - type: web
+    name: accountable
+    runtime: python # .python-version picks the version, and uv.lock makes Render add uv
+    plan: free
+    # --ignore-scripts leaves out `lefthook install`: the git hooks have no use on the build machine.
+    buildCommand: npm ci --include=dev --ignore-scripts && npm run build && uv sync --locked --no-dev
+    # --no-dev here too, or `uv run` would add the test tools as the app starts.
+    startCommand: uv run --no-dev python -m app.serve
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: 26.15.1
+      # Entered in Render's dashboard, never written here. The build reads the last two into the web app.
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false

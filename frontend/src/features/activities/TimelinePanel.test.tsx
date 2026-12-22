@@ -9,7 +9,7 @@ const entry = (id: number, description: string, day: number): TimelineEntry => (
   id,
   description,
   kind: 'call',
-  occurred_at: new Date(2026, 5, day, 14, 5).toISOString(),
+  occurred_at: `2026-06-${String(day).padStart(2, '0')}T12:05:00Z`,
   follow_up_date: '2026-06-20',
   follow_up_done: false,
   contact_id: 7,
@@ -18,6 +18,8 @@ const entry = (id: number, description: string, day: number): TimelineEntry => (
   from_stage: null,
   to_stage: null,
   editable: true,
+  created_at: '2026-06-10T12:05:00Z',
+  added_by: 'Sam Lee',
 })
 
 /** A timeline of two follow-ups. Each save is held until the test answers it, and the list shows what was saved. */

@@ -27,12 +27,8 @@ function stubApi(reply?: (sent: Sent) => Response | undefined) {
 afterEach(() => vi.unstubAllGlobals())
 
 const field = (name: string) => screen.getByLabelText(new RegExp(`^${name}`))
-// The server's "now" in the test data is 09:30 UTC on 15 Jun 2026. The form shows it in the viewer's own time zone.
-const localNow = () => {
-  const date = new Date(TEST_META.now)
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
-}
+// The server's "now" in the test data is 09:30 UTC on 15 Jun 2026, which is 11:30 for the team in Berlin.
+const TEAM_NOW = '2026-06-15T11:30'
 
 /** As if the server's time had been read ten minutes ago, as on a page that sat open. */
 function ReadTenMinutesAgo({ children }: { children: ReactNode }) {
@@ -49,7 +45,7 @@ describe('ActivityForm', () => {
       id: 3,
       kind: 'call',
       description: 'First call',
-      occurred_at: new Date(2026, 5, 10, 14, 5).toISOString(),
+      occurred_at: '2026-06-10T12:05:00Z',
       follow_up_date: null,
       follow_up_done: false,
       contact_id: 7,
@@ -58,26 +54,22 @@ describe('ActivityForm', () => {
       from_stage: null,
       to_stage: null,
       editable: true,
+      created_at: '2026-06-10T12:05:00Z',
+      added_by: 'Sam Lee',
     }
     renderWithProviders(
       <ReadTenMinutesAgo>
         <ActivityForm open onOpenChange={() => {}} entry={entry} />
       </ReadTenMinutesAgo>,
     )
-    const minutesAfterReading = (minutes: number) => {
-      const date = new Date(new Date(TEST_META.now).getTime() + minutes * 60_000)
-      const pad = (n: number) => String(n).padStart(2, '0')
-      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
-    }
-
     await user.clear(field('When'))
-    await user.type(field('When'), minutesAfterReading(15))
+    await user.type(field('When'), '2026-06-15T11:45')
     await user.click(screen.getByRole('button', { name: 'Save' }))
     expect(await screen.findByText("Choose a time that isn't in the future.")).toBeVisible()
     expect(sent).toHaveLength(0)
 
     await user.clear(field('When'))
-    await user.type(field('When'), minutesAfterReading(5))
+    await user.type(field('When'), '2026-06-15T11:35')
     await user.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(sent).toHaveLength(1))
   })
@@ -94,7 +86,7 @@ describe('ActivityForm', () => {
   it('DET-5 starts the time as the server’s now, not the computer’s clock', () => {
     stubApi()
     renderWithProviders(<ActivityForm open onOpenChange={() => {}} about={{ type: 'deal', id: 5 }} />)
-    expect(field('When')).toHaveValue(localNow())
+    expect(field('When')).toHaveValue(TEAM_NOW)
   })
 
   it('DET-5 refuses a time in the future next to its field, and sends nothing', async () => {
@@ -102,13 +94,8 @@ describe('ActivityForm', () => {
     const user = userEvent.setup()
     renderWithProviders(<ActivityForm open onOpenChange={() => {}} about={{ type: 'contact', id: 7 }} />)
     await user.type(field('Description'), 'Called')
-    const tomorrow = new Date(TEST_META.now)
-    tomorrow.setDate(tomorrow.getDate() + 1)
     await user.clear(field('When'))
-    await user.type(
-      field('When'),
-      `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}T09:00`,
-    )
+    await user.type(field('When'), '2026-06-16T09:00')
     await user.click(screen.getByRole('button', { name: 'Save' }))
     expect(await screen.findByText("Choose a time that isn't in the future.")).toBeVisible()
     expect(field('When')).toHaveAttribute('aria-invalid', 'true')
@@ -148,7 +135,7 @@ describe('ActivityForm', () => {
       id: 3,
       kind: 'call',
       description: 'First call',
-      occurred_at: new Date(2026, 5, 10, 14, 5, 42).toISOString(),
+      occurred_at: '2026-06-10T12:05:42Z',
       follow_up_date: '2026-06-20',
       follow_up_done: false,
       contact_id: 7,
@@ -157,6 +144,8 @@ describe('ActivityForm', () => {
       from_stage: null,
       to_stage: null,
       editable: true,
+      created_at: '2026-06-10T12:05:00Z',
+      added_by: 'Sam Lee',
     }
     renderWithProviders(<ActivityForm open onOpenChange={() => {}} entry={entry} />)
     expect(screen.getByRole('dialog', { name: 'Edit activity' })).toBeVisible()

@@ -38,3 +38,4 @@ The search box in the top bar, which finds any organization, contact or deal. Pa
 | More results | 3 more. Type more to narrow it down. |
 | Loading and nothing found | Searching. Nothing matches "harbor". |
 | Search failed | Search isn't working. Try again. |
+| How many were found, read out by screen readers and not shown | 12 results. 1 result. |

@@ -1,4 +1,20 @@
-import { expect, test as base } from '@playwright/test'
+import { expect, test as base, type PlaywrightWorkerArgs } from '@playwright/test'
+
+/** A person of the stand-in sign-in (backend/app/auth/standin.py). */
+export const SAM = { email: 'sam.lee@example.com', password: 'sam-test-password' }
+
+export const SESSION_KEY = 'accountable.session'
+
+type Session = { access_token: string }
+
+async function signInAsSam(playwright: PlaywrightWorkerArgs['playwright'], baseURL: string): Promise<Session> {
+  const context = await playwright.request.newContext({ baseURL })
+  const response = await context.post('/api/test/auth/v1/token?grant_type=password', { data: SAM })
+  expect(response.ok(), 'The stand-in sign-in answers').toBeTruthy()
+  const session = (await response.json()) as Session
+  await context.dispose()
+  return session
+}
 
 /** Hosts the app may talk to. Anything else means something loads from the internet. */
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1'])
@@ -12,12 +28,39 @@ export type Guard = {
   readonly allowed: RegExp[]
 }
 
+type Fixtures = {
+  guard: Guard
+  /** Set to false for a test that starts at the sign-in screen: `test.use({ signedIn: false })`. */
+  signedIn: boolean
+  session: Session
+}
+
 /**
  * The shared `test` object. It fails a test on any console error or warning, page error, failed
  * request, or request to a host other than localhost (the last one proves the fonts load offline).
- * Before each test it also reloads the sample data through `POST /api/test/reset`.
+ * Before each test it also reloads the sample data through `POST /api/test/reset`, and the browser
+ * and `request` start signed in as Sam Lee.
  */
-export const test = base.extend<{ guard: Guard }>({
+export const test = base.extend<Fixtures>({
+  signedIn: [true, { option: true }],
+
+  session: async ({ playwright, baseURL }, use) => {
+    await use(await signInAsSam(playwright, baseURL!))
+  },
+
+  // Put in the browser once, as after an earlier visit, so that signing out in a test stays signed out.
+  storageState: async ({ signedIn, session, baseURL }, use) => {
+    const localStorage = [{ name: SESSION_KEY, value: JSON.stringify(session) }]
+    await use({ cookies: [], origins: signedIn ? [{ origin: baseURL!, localStorage }] : [] })
+  },
+
+  request: async ({ playwright, baseURL, session }, use) => {
+    const headers = { Authorization: `Bearer ${session.access_token}` }
+    const context = await playwright.request.newContext({ baseURL, extraHTTPHeaders: headers })
+    await use(context)
+    await context.dispose()
+  },
+
   guard: async ({}, use) => {
     const allowed: RegExp[] = []
     await use({ allowed, allowConsole: (pattern) => void allowed.push(pattern) })

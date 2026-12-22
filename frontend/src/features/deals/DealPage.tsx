@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ApiError } from '../../api/client'
 import { useMeta } from '../../api/meta'
+import { AddedBy } from '../../components/AddedBy'
 import { Button } from '../../components/Button'
 import { ErrorState } from '../../components/ErrorState'
 import { Money } from '../../components/Money'
@@ -10,7 +11,6 @@ import { NotFoundPage } from '../../components/NotFoundPage'
 import { PageHeader } from '../../components/PageHeader'
 import { Panel } from '../../components/Panel'
 import { LoadingBlock, Skeleton } from '../../components/Skeleton'
-import { formatDate } from '../../lib/format'
 import { TimelinePanel } from '../activities/TimelinePanel'
 import { useDeal, type Deal } from './api'
 import { CloseDate } from './DealsPage'
@@ -90,8 +90,8 @@ function DealView({ deal }: { deal: Deal }) {
             <Detail label="Close date">
               <CloseDate deal={deal} today={today} />
             </Detail>
-            <Detail label="Added">{formatDate(deal.created_at)}</Detail>
           </dl>
+          <AddedBy record={deal} className="mt-4" />
         </Panel>
         <TimelinePanel about={{ type: 'deal', id: deal.id }} className="col-span-8 self-start" />
       </div>

@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { AddedBy } from '../../components/AddedBy'
 import { formatRecent } from '../../lib/format'
 import { EntryIcon, kindName } from '../activities/EntryIcon'
 import { aboutPath, type RecentEntry } from './api'
@@ -27,6 +28,7 @@ export function RecentActivity({ items, today }: { items: RecentEntry[]; today: 
                 </Link>{' '}
                 · {item.organization}
               </p>
+              <AddedBy record={item} className="mt-0.5" />
             </div>
             <time dateTime={item.occurred_at} className="pt-0.5 text-[12px] whitespace-nowrap text-muted">
               {formatRecent(item.occurred_at, today)}

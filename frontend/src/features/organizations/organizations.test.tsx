@@ -16,6 +16,7 @@ const harbour: Organization = {
   industry: 'Logistics',
   notes: 'Pays on time.',
   created_at: '2026-01-05T09:00:00Z',
+  added_by: 'Sam Lee',
   updated_at: '2026-01-05T09:00:00Z',
   contact_count: 2,
   open_deal_count: 1,
@@ -219,7 +220,7 @@ describe('OrganizationPage', () => {
     renderRecord()
     expect(await screen.findByRole('heading', { name: 'Harbour Logistics' })).toBeVisible()
     expect(screen.getByText('Pays on time.')).toBeVisible()
-    expect(screen.getByText('5 Jan 2026')).toBeVisible()
+    expect(screen.getByText('Added 5 Jan 2026 by Sam Lee.')).toBeVisible()
     expect(screen.getByRole('link', { name: 'Ana Silva' })).toHaveAttribute('href', '/contacts/10')
     expect(screen.getByText('2 contacts')).toBeVisible()
     expect(screen.getByText('3 deals')).toBeVisible()

@@ -47,20 +47,47 @@ export function formatDayMonth(value: string): string {
   return `${DAYS_SHORT[weekday(value)]} ${day} ${MONTHS_SHORT[month - 1]}`
 }
 
-/** 24-hour time in the viewer's own time zone: `09:30`. The input is a UTC timestamp. */
-export function formatTime(timestamp: string): string {
-  const date = new Date(timestamp)
-  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
+/** The team's time zone (RUN-8). The server says which in `/api/meta`; until then, and in tests, it is this one. */
+let teamZone = 'Europe/Berlin'
+let teamClock = clockFor(teamZone)
+
+function clockFor(timeZone: string) {
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  })
 }
 
-/** `15 Jun 2026, 09:30`: when something happened, in the viewer's own time zone. */
+export function setTeamTimeZone(timeZone: string) {
+  if (timeZone === teamZone) return
+  teamClock = clockFor(timeZone)
+  teamZone = timeZone
+}
+
+/** What the team's clocks read at a moment, to the minute: `2026-06-15T09:30`. */
+function teamReading(instant: number): string {
+  const parts = Object.fromEntries(teamClock.formatToParts(instant).map(({ type, value }) => [type, value]))
+  return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`
+}
+
+/** 24-hour time in the team's time zone: `09:30`. The input is a UTC timestamp. */
+export function formatTime(timestamp: string): string {
+  return toDateTimeInput(timestamp).slice(11)
+}
+
+/** `15 Jun 2026, 09:30`: when something happened. */
 export function formatWhen(timestamp: string): string {
-  return `${formatDate(localDate(timestamp))}, ${formatTime(timestamp)}`
+  return `${formatDate(teamDate(timestamp))}, ${formatTime(timestamp)}`
 }
 
 /** Recent activity's time: `Today, 09:12`, `Yesterday, 16:40`, `18 Dec, 11:05`, and with the year when it isn't this year. */
 export function formatRecent(timestamp: string, today: string): string {
-  const day = localDate(timestamp)
+  const day = teamDate(timestamp)
   const diff = daysBetween(day, today)
   if (diff === 0) return `Today, ${formatTime(timestamp)}`
   if (diff === 1) return `Yesterday, ${formatTime(timestamp)}`
@@ -69,21 +96,36 @@ export function formatRecent(timestamp: string, today: string): string {
   return `${dayOfMonth} ${MONTHS_SHORT[month - 1]}${sameYear ? '' : ` ${year}`}, ${formatTime(timestamp)}`
 }
 
-/** What a `datetime-local` field holds for a UTC timestamp: the viewer's own date and time to the minute, `2026-06-15T09:30`. */
+/** What a `datetime-local` field holds for a UTC timestamp: the team's date and time, `2026-06-15T09:30`. */
 export function toDateTimeInput(timestamp: string): string {
-  return `${localDate(timestamp)}T${formatTime(timestamp)}`
+  return teamReading(Date.parse(timestamp))
 }
 
-/** The UTC timestamp for what a `datetime-local` field holds, which is the viewer's own time. `''` when it isn't a time. */
+const DAY_IN_MS = 86_400_000
+
+/**
+ * The moment the team's clocks read this, written as if it were UTC. On the two days the clocks change, an hour that
+ * happens twice means the first, and an hour that never happens moves on by one.
+ */
+function momentOf(reading: number): number {
+  const offset = (instant: number) => Date.parse(`${teamReading(instant)}Z`) - instant
+  // A clock change is never more than a day from one of these two.
+  const earlier = reading - offset(reading - DAY_IN_MS)
+  const later = reading - offset(reading + DAY_IN_MS)
+  const matching = [earlier, later].filter((instant) => instant + offset(instant) === reading)
+  return matching.length > 0 ? Math.min(...matching) : earlier
+}
+
+/** The UTC timestamp for what a `datetime-local` field holds, which is the team's time. `''` when it isn't a time. */
 export function fromDateTimeInput(value: string): string {
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? '' : date.toISOString().replace(/\.\d{3}Z$/, 'Z')
+  const reading = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value) ? Date.parse(`${value}Z`) : Number.NaN
+  if (Number.isNaN(reading)) return ''
+  return new Date(momentOf(reading)).toISOString().replace(/\.\d{3}Z$/, 'Z')
 }
 
-/** The local calendar date of a UTC timestamp, as `YYYY-MM-DD`. */
-export function localDate(timestamp: string): string {
-  const date = new Date(timestamp)
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+/** The calendar date of a UTC timestamp in the team's time zone, as `YYYY-MM-DD`. */
+export function teamDate(timestamp: string): string {
+  return toDateTimeInput(timestamp).slice(0, 10)
 }
 
 /** `1 contact`, `2 contacts`. Pass the plural for words that need more than an s. */

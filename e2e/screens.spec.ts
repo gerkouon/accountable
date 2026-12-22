@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs'
 import type { APIRequestContext, Page } from '@playwright/test'
 import { expect, test } from './fixtures'
 import { getJson } from './helpers/api'
-import { chooseDark, expectMode } from './helpers/theme'
+import { accountButton, chooseDark, expectMode } from './helpers/theme'
 
 /**
  * Opens every screen at the two sizes of the by-eye pass and saves a full-page picture of each to `test-results/screens/`, then the
@@ -47,6 +47,17 @@ async function screens(request: APIRequestContext) {
   ]
 }
 
+test.describe('signed out', () => {
+  test.use({ signedIn: false })
+
+  test('QUA-5 the sign-in screen opens with a clean console, and a picture of it is saved', async ({ page }) => {
+    mkdirSync('test-results/screens', { recursive: true })
+    await page.goto('/')
+    await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible()
+    await page.screenshot({ path: 'test-results/screens/sign-in.png' })
+  })
+})
+
 for (const size of SIZES) {
   test.describe(`at ${size.width} by ${size.height}`, () => {
     test.use({ viewport: size })
@@ -55,6 +66,16 @@ for (const size of SIZES) {
       mkdirSync('test-results/screens', { recursive: true })
       const all = await screens(request)
       for (const screen of all) await picture(page, screen, `${size.width}x${size.height}-${screen.file}`)
+
+      await page.goto('/')
+      await page.getByRole('combobox').fill('a')
+      await expect(page.getByRole('option').first()).toBeVisible()
+      await page.screenshot({ path: `test-results/screens/${size.width}x${size.height}-search-results.png` })
+
+      await page.goto('/')
+      await accountButton(page).click()
+      await expect(page.getByRole('menu')).toContainText('sam.lee@example.com')
+      await page.screenshot({ path: `test-results/screens/${size.width}x${size.height}-account-menu.png` })
 
       await chooseDark(page)
       for (const screen of all.filter(({ file }) => file === 'dashboard' || file === 'pipeline')) {

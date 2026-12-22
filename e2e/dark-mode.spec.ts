@@ -1,10 +1,8 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
 import { getJson } from './helpers/api'
-import { DARK, TO_DARK, TO_LIGHT, chooseDark, expectMode, holdAppScript, looks } from './helpers/theme'
+import { DARK, accountButton, chooseDark, expectChosen, expectMode, holdAppScript, looks, pickTheme } from './helpers/theme'
 
-const toDark = (page: Page) => page.getByRole('button', { name: TO_DARK })
-const toLight = (page: Page) => page.getByRole('button', { name: TO_LIGHT })
 const body = (page: Page) => page.locator('body')
 
 test.describe('on a device set to dark', () => {
@@ -15,25 +13,53 @@ test.describe('on a device set to dark', () => {
     await expect(page.getByTestId('revenue-line')).toBeVisible()
     await expectMode(page, 'light')
     await expect(body(page)).toHaveCSS('background-color', 'rgb(240, 244, 245)')
-    await expect(toDark(page)).toBeVisible()
+    await expectChosen(page, 'Light')
+  })
+
+  test('THM-1 System follows the device, and changes with it while the app is open', async ({ page }) => {
+    await page.goto('/')
+    await pickTheme(page, 'System')
+    await expectMode(page, 'dark')
+    await page.emulateMedia({ colorScheme: 'light' })
+    await expectMode(page, 'light')
+    await expect(body(page)).toHaveCSS('background-color', 'rgb(240, 244, 245)')
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await expectMode(page, 'dark')
+
+    // After a reload it is dark before the app script arrives, so index.html asks the device too.
+    const release = await holdAppScript(page)
+    await page.reload({ waitUntil: 'commit' })
+    await expectMode(page, 'dark')
+    release()
+    await expectChosen(page, 'System')
+  })
+
+  test('THM-1 Light and Dark do not follow the device', async ({ page }) => {
+    await page.goto('/')
+    await pickTheme(page, 'Dark')
+    await page.emulateMedia({ colorScheme: 'light' })
+    await expectMode(page, 'dark')
+    await pickTheme(page, 'Light')
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await expectMode(page, 'light')
   })
 })
 
-test('THM-2 and THM-3 the toggle turns the app dark, the choice survives a reload and a data reset, and it can be turned back', async ({
+test('THM-2 and THM-3 the menu turns the app dark, the choice survives a reload and a data reset, and it can be turned back', async ({
   page,
   request,
 }) => {
   await page.goto('/')
-  await toDark(page).click()
+  await pickTheme(page, 'Dark')
   await expectMode(page, 'dark')
   await expect(body(page)).toHaveCSS('background-color', DARK.page)
 
-  // Dark before the app script arrives, so index.html reads what the toggle saved.
+  // Dark before the app script arrives, so index.html reads what the menu saved.
   const release = await holdAppScript(page)
   await page.reload({ waitUntil: 'commit' })
   await expectMode(page, 'dark')
   release()
-  await expect(toLight(page)).toBeVisible()
+  await expectChosen(page, 'Dark')
 
   // The choice is not part of the data.
   expect((await request.post('/api/test/reset')).ok()).toBeTruthy()
@@ -41,14 +67,14 @@ test('THM-2 and THM-3 the toggle turns the app dark, the choice survives a reloa
   await expectMode(page, 'dark')
   await expect(body(page)).toHaveCSS('background-color', DARK.page)
 
-  await toLight(page).click()
+  await pickTheme(page, 'Light')
   await expectMode(page, 'light')
   await page.reload()
   await expectMode(page, 'light')
-  await expect(toDark(page)).toBeVisible()
+  await expectChosen(page, 'Light')
 })
 
-test('THM-2 the toggle is on all eight screens and the not-found page', async ({ page, request }) => {
+test('THM-2 the menu is on all eight screens and the not-found page', async ({ page, request }) => {
   const firstId = async (path: string) => (await getJson<{ id: number }[]>(request, path))[0].id
   const paths = [
     '/',
@@ -64,7 +90,7 @@ test('THM-2 the toggle is on all eight screens and the not-found page', async ({
   for (const path of paths) {
     await page.goto(path)
     await expect(page.getByRole('heading', { level: 1 }), path).toBeVisible()
-    await expect(toDark(page), path).toBeInViewport()
+    await expect(accountButton(page), path).toBeInViewport()
   }
 })
 
@@ -78,23 +104,36 @@ test.describe('on a short screen, so the table scrolls', () => {
     await page.getByRole('button', { name: 'Organization', exact: true }).click()
     const sorted = page.getByRole('columnheader', { name: 'Organization' })
     await expect(sorted).toHaveAttribute('aria-sort', 'ascending')
+    // The button scrolls away with the top bar. 16 px is as far as it stays wholly in view.
     await page.evaluate(() => {
-      window.scrollTo(0, 400)
+      window.scrollTo(0, 16)
       Object.assign(window, { notReloaded: true })
     })
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(400)
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(16)
     const address = page.url()
     const rows = await page.locator('tbody tr').allInnerTexts()
 
-    await toDark(page).click()
+    await pickTheme(page, 'Dark')
     await expectMode(page, 'dark')
 
     expect(page.url()).toBe(address)
     await expect(search).toHaveValue('a')
     await expect(sorted).toHaveAttribute('aria-sort', 'ascending')
     expect(await page.locator('tbody tr').allInnerTexts()).toEqual(rows)
-    expect(await page.evaluate(() => window.scrollY)).toBe(400)
+    expect(await page.evaluate(() => window.scrollY)).toBe(16)
     expect(await page.evaluate(() => 'notReloaded' in window)).toBe(true)
+  })
+
+  test('THM-2 switching on the pipeline keeps how far it is scrolled sideways', async ({ page }) => {
+    await page.goto('/pipeline')
+    await expect(page.locator('[data-deal]').first()).toBeVisible()
+    await page.evaluate(() => window.scrollTo(300, 0))
+    await expect.poll(() => page.evaluate(() => window.scrollX)).toBe(300)
+
+    await pickTheme(page, 'Dark')
+
+    await expectMode(page, 'dark')
+    expect(await page.evaluate(() => window.scrollX)).toBe(300)
   })
 })
 
@@ -106,7 +145,7 @@ test('THM-3 a saved dark page is dark before the app script runs', async ({ page
   await expect(page.locator('#root')).toBeEmpty()
 
   release()
-  await expect(toLight(page)).toBeVisible()
+  await expectChosen(page, 'Dark')
   await expect(body(page)).toHaveCSS('background-color', DARK.page)
 })
 
@@ -165,7 +204,7 @@ test('THM-4 dialogs, date fields, toasts and tooltips take the dark colors', asy
   await expect(toast).toHaveCSS('background-color', DARK.midnight)
   await expect(toast).toHaveCSS('color', DARK.ink)
 
-  await toLight(page).hover()
+  await page.getByRole('button', { name: /^Edit / }).first().hover()
   const tooltip = page.locator('[data-radix-popper-content-wrapper] > div')
   await expect(tooltip).toHaveCSS('background-color', DARK.midnight)
   await expect(tooltip).toHaveCSS('color', DARK.ink)
@@ -186,10 +225,10 @@ test.describe('with no fades, so colors are read at once', () => {
       await page.goto(path)
       await expect(page.getByRole('status')).toHaveCount(0)
       const light = await looks(targets())
-      await toDark(page).click()
+      await pickTheme(page, 'Dark')
       await expectMode(page, 'dark')
       await expect.poll(() => looks(targets()), path).toEqual(light)
-      await toLight(page).click()
+      await pickTheme(page, 'Light')
     }
     const current = () => page.getByRole('navigation', { name: 'Sections' }).locator('[aria-current="page"]')
 
@@ -220,8 +259,20 @@ test.describe('with no fades, so colors are read at once', () => {
     }
     await page.goto('/organizations')
     const light = await danger()
-    await toDark(page).click()
+    await pickTheme(page, 'Dark')
     await expectMode(page, 'dark')
     expect(await danger()).toBe(light)
   })
+})
+
+test('THM-4 the account menu and the search results stand out from the panels, on the raised color', async ({ page }) => {
+  await chooseDark(page)
+  await page.goto('/')
+  const raised = 'rgb(10, 52, 66)'
+  await accountButton(page).click()
+  await expect(page.getByRole('menu')).toHaveCSS('background-color', raised)
+  await page.keyboard.press('Escape')
+
+  await page.getByRole('combobox').fill('a')
+  await expect(page.getByRole('listbox')).toHaveCSS('background-color', raised)
 })

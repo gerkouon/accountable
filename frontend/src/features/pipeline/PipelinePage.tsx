@@ -49,24 +49,27 @@ export function PipelinePage() {
   }
 
   return (
-    <div className="flex h-[calc(100vh-80px)] min-h-[480px] flex-col">
-      <PageHeader
-        title="Pipeline"
-        subtitle={
-          deals
-            ? `${plural(figures.openCount, 'open deal')}, ${formatMoney(figures.openValue)} in play`
-            : 'Deals as cards, one column per stage.'
-        }
-        actions={
-          <>
-            <Stat tone="bg-primary" label="Open value" value={formatMoney(figures.openValue)} />
-            <Stat tone="bg-secondary" label="Expected revenue" value={formatMoney(figures.expected)} />
-            <Button icon={<Plus size={18} aria-hidden="true" />} onClick={() => setAdding('new')}>
-              Add deal
-            </Button>
-          </>
-        }
-      />
+    <div className="flex h-[calc(100vh-128px)] min-h-[480px] flex-col">
+      {/* The title and figures keep the window's width, and scroll away with the board. */}
+      <div className="w-[100cqw]">
+        <PageHeader
+          title="Pipeline"
+          subtitle={
+            deals
+              ? `${plural(figures.openCount, 'open deal')}, ${formatMoney(figures.openValue)} in play`
+              : 'Deals as cards, one column per stage.'
+          }
+          actions={
+            <>
+              <Stat tone="bg-primary" label="Open value" value={formatMoney(figures.openValue)} />
+              <Stat tone="bg-secondary" label="Expected revenue" value={formatMoney(figures.expected)} />
+              <Button icon={<Plus size={18} aria-hidden="true" />} onClick={() => setAdding('new')}>
+                Add deal
+              </Button>
+            </>
+          }
+        />
+      </div>
       {deals ? (
         <DragDropContext
           onDragStart={({ source }) => setOver({ stage: source.droppableId, index: source.index })}

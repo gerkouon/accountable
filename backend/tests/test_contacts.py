@@ -9,7 +9,7 @@ from sqlalchemy import Engine, func, select, text
 
 from app import tables
 from app.contacts import service as contacts_service
-from tests.conftest import fastapi_app
+from tests.conftest import SAM, fastapi_app
 
 NOW = datetime(2026, 6, 15, 9, 30, tzinfo=UTC)
 
@@ -365,7 +365,7 @@ def test_rul3_a_customer_contact_loses_their_became_customer_entry_too(
         org = make_org(seeded_client, "Case Co")
         contact = make(seeded_client, org["id"], name="Case Contact")
         with engine.begin() as conn:
-            assert contacts_service.make_customer(conn, contact["id"], "A deal", NOW)
+            assert contacts_service.make_customer(conn, contact["id"], "A deal", NOW, SAM)
         contact_id = contact["id"]
     else:
         contact_id = row.contact_id
@@ -406,11 +406,13 @@ def test_rul6_make_customer_changes_the_status_once_and_adds_one_entry(client: T
     engine = fastapi_app(client).state.engine
 
     with engine.begin() as conn:
-        assert contacts_service.make_customer(conn, contact["id"], "Fleet tracking", NOW) is True
+        assert (
+            contacts_service.make_customer(conn, contact["id"], "Fleet tracking", NOW, SAM) is True
+        )
     assert client.get(f"/api/contacts/{contact['id']}").json()["status"] == "customer"
 
     with engine.begin() as conn:
-        assert contacts_service.make_customer(conn, contact["id"], "Second deal", NOW) is False
+        assert contacts_service.make_customer(conn, contact["id"], "Second deal", NOW, SAM) is False
 
     with engine.connect() as conn:
         entries = conn.execute(
@@ -428,5 +430,7 @@ def test_rul6_make_customer_leaves_an_existing_customer_without_an_entry(client:
     org = make_org(client)
     contact = make(client, org["id"], status="customer")
     with fastapi_app(client).state.engine.begin() as conn:
-        assert contacts_service.make_customer(conn, contact["id"], "Fleet tracking", NOW) is False
+        assert (
+            contacts_service.make_customer(conn, contact["id"], "Fleet tracking", NOW, SAM) is False
+        )
         assert conn.execute(select(func.count()).select_from(tables.activities)).scalar_one() == 0

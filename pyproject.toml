@@ -1,12 +1,18 @@
 [project]
 name = "accountable"
 version = "0.1.0"
-description = "Accountable: a sales CRM for one person, running on their own computer."
+description = "Accountable: a sales CRM for a small sales team."
 requires-python = ">=3.12"
 dependencies = [
     "fastapi",
     "uvicorn[standard]",
     "sqlalchemy",
+    "psycopg[binary]>=3.3.10",
+    "alembic>=1.20.1",
+    "pyjwt[crypto]>=2.15.1",
+    "tzdata>=2026.6",
+    "python-dotenv>=1.2.4",
+    "cryptography>=51.0.1",
 ]
 
 [dependency-groups]

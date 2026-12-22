@@ -27,6 +27,8 @@ type About = {
   /** The deal's name, or the contact's name when the entry is on a contact. */
   subject: string
   organization: string
+  created_at: string
+  added_by: string
 }
 
 export type FollowUp = About & { follow_up_date: string }

@@ -1,4 +1,4 @@
-"""The four tables, as SQLAlchemy Core (spec 2.2). No migrations in the MVP: `npm run seed` rebuilds."""
+"""The four tables, as SQLAlchemy Core (spec 2.2). A change here needs a migration in backend/migrations."""
 
 from __future__ import annotations
 
@@ -8,13 +8,13 @@ from sqlalchemy import (
     Column,
     Date,
     DateTime,
-    Engine,
     ForeignKey,
     Index,
     Integer,
     MetaData,
     Table,
     Text,
+    false,
 )
 
 from app.deals.stages import STAGE_KEYS
@@ -29,6 +29,11 @@ def _in(column: str, values: tuple[str, ...]) -> str:
     return f"{column} IN ({', '.join(repr(v) for v in values)})"
 
 
+def _who() -> tuple[Column, Column]:
+    """The email of who added a row and who last changed it. Empty for the sample data (AUTH-8)."""
+    return Column("created_by", Text), Column("updated_by", Text)
+
+
 organizations = Table(
     "organizations",
     metadata,
@@ -39,6 +44,7 @@ organizations = Table(
     Column("notes", Text),
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
+    *_who(),
 )
 
 contacts = Table(
@@ -53,6 +59,7 @@ contacts = Table(
     Column("status", Text, nullable=False, server_default="lead"),
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
+    *_who(),
     CheckConstraint(_in("status", CONTACT_STATUSES), name="ck_contacts_status"),
     Index("ix_contacts_organization", "organization_id"),
 )
@@ -71,6 +78,7 @@ deals = Table(
     Column("position", Integer, nullable=False, server_default="0"),
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
+    *_who(),
     CheckConstraint(_in("stage", STAGE_KEYS), name="ck_deals_stage"),
     CheckConstraint("probability BETWEEN 0 AND 100", name="ck_deals_probability"),
     CheckConstraint("value >= 0", name="ck_deals_value"),
@@ -89,10 +97,11 @@ activities = Table(
     Column("description", Text, nullable=False),
     Column("occurred_at", DateTime, nullable=False),
     Column("follow_up_date", Date),
-    Column("follow_up_done", Boolean, nullable=False, server_default="0"),
+    Column("follow_up_done", Boolean, nullable=False, server_default=false()),
     Column("from_stage", Text),
     Column("to_stage", Text),
     Column("created_at", DateTime, nullable=False),
+    *_who(),
     CheckConstraint(_in("kind", ACTIVITY_KINDS), name="ck_activities_kind"),
     CheckConstraint("(contact_id IS NULL) != (deal_id IS NULL)", name="ck_activities_one_parent"),
     CheckConstraint(
@@ -103,14 +112,10 @@ activities = Table(
         "kind != 'became_customer' OR contact_id IS NOT NULL", name="ck_activities_became_customer"
     ),
     CheckConstraint(
-        "follow_up_done = 0 OR follow_up_date IS NOT NULL",
+        "NOT follow_up_done OR follow_up_date IS NOT NULL",  # valid on Postgres too
         name="ck_activities_done_needs_follow_up",
     ),
     Index("ix_activities_contact", "contact_id", "occurred_at"),
     Index("ix_activities_deal", "deal_id", "occurred_at"),
     Index("ix_activities_follow_up", "follow_up_date"),
 )
-
-
-def create_tables(engine: Engine) -> None:
-    metadata.create_all(engine)

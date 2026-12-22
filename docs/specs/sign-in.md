@@ -13,7 +13,7 @@ Signing in and out, who added each record, and the menu under your initials. Par
 - **AUTH-7** A person's name comes from their email: the part before the `@`, split at dots, each part starting with a capital. `sam.lee@example.com` shows as Sam Lee. The initials are the first letters of the first and last parts, here SL, and a name in one part has one initial.
 - **AUTH-8** Each organization, contact, deal and activity records who added it and who last changed it. The server takes the person from the sign-in, never from what the request says. A system entry belongs to the person whose change made it. A stage change, ticking Done and becoming a customer are changes. A card that only changes its place in a column is not.
 - **AUTH-9** Who added it shows on each record page, on every timeline entry, and on the follow-ups and recent activity on the dashboard. Sample records and entries show `Sample data`. Who last changed a record is kept but not shown.
-- **AUTH-10** A button with your initials, at the right of the top bar, opens a menu. It shows your name and email, and holds the theme (Light, Dark, System) and Sign out.
+- **AUTH-10** A button with your initials, at the right of the top bar, opens a menu. It shows your name and email, and holds the theme (Light, Dark, System) and Sign out. While the name isn't known, such as when the server can't be reached, the button shows a person icon, and the menu still holds your email, the theme and Sign out.
 
 ## API (2.3)
 
@@ -25,7 +25,7 @@ There is no sign-in route. The browser signs in with Supabase Auth itself.
 
 ## How the rules are done (2.4)
 
-- **Checking a sign-in:** the browser sends the person's Supabase access token with every `/api` call, as `Authorization: Bearer`. The backend checks it on every request and takes the person's email from it. A token that is missing, expired, not from this Supabase project or without an email gets `401`.
+- **Checking a sign-in:** the browser sends the person's Supabase access token with every `/api` call, as `Authorization: Bearer`. The backend checks it on every request and takes the person's email from it. A token that is missing, expired, not from this Supabase project or without an email gets `401`. If the backend can't get Supabase's public keys to check a token, it answers `503`, and the person stays signed in.
 - **Who did it:** `created_by` and `updated_by` hold the person's email. Empty means `Sample data`. The backend turns emails into names, so the rule lives in one place. A person removed from Supabase keeps their name on the records.
 
 ## Frontend (2.5)
@@ -48,6 +48,6 @@ There is no sign-in route. The browser signs in with Supabase Auth itself.
 | Sign-in refused | The email or password is wrong. |
 | Sign-in service unreachable | Can't reach the sign-in service. Check your internet connection and try again. |
 | Sign-in ended | Your sign-in has ended. Sign in again. |
-| Initials button | Account menu for Sam Lee, SL |
+| Initials button | Account menu for Sam Lee, SL. Account menu, while the name isn't known |
 | User menu | Theme. Light. Dark. System. Sign out. |
 | Who added it | Added 15 Jun 2026 by Sam Lee. Added 15 Jun 2026 by Sample data. |

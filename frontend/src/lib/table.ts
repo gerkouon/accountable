@@ -98,6 +98,40 @@ export function writeView(
 }
 
 /**
+ * The address as last written. `setParams(fn)` hands `fn` the address as of the last redraw, and a redraw can arrive
+ * after a later change was made. Starting from either would undo a change, so each one starts from here.
+ */
+function useLatestAddress(params: URLSearchParams) {
+  const latest = useRef(params)
+  // What has been written and not yet redrawn.
+  const pending = useRef<string[]>([])
+
+  useEffect(() => {
+    const arrived = pending.current.indexOf(params.toString())
+    if (arrived >= 0) {
+      // A redraw of our own change. `latest` may already be ahead of it.
+      pending.current.splice(0, arrived + 1)
+    } else {
+      // Changed some other way: Back, a link, or the first draw.
+      pending.current = []
+      latest.current = params
+    }
+  }, [params])
+
+  return useMemo(
+    () => ({
+      change(next: (from: URLSearchParams) => URLSearchParams) {
+        const to = next(latest.current)
+        if (to.toString() !== latest.current.toString()) pending.current.push(to.toString())
+        latest.current = to
+        return to
+      },
+    }),
+    [],
+  )
+}
+
+/**
  * The view of one table, kept in the address. Typing in the search box replaces the history entry,
  * and sorting or filtering adds one, so Back returns to the previous view and not to a keystroke
  * (plan, call 11).
@@ -111,20 +145,15 @@ export function useTableView(defaults: TableDefaults) {
   )
   const view = useMemo(() => readView(params, stable), [params, stable])
 
-  // `setParams(fn)` hands `fn` the address as of the last redraw, not as of the last write. A click on a
-  // filter and a keystroke before the redraw would both start from the same old address, and the second
-  // would undo the first. So each write starts from the address as last written.
-  const latest = useRef(params)
-  useEffect(() => {
-    latest.current = params
-  }, [params])
+  const address = useLatestAddress(params)
   const write = useCallback(
     (patch: Partial<TableView>, options?: NavigateOptions) => {
-      const next = writeView(latest.current, patch, stable)
-      latest.current = next
-      setParams(next, options)
+      setParams(
+        address.change((from) => writeView(from, patch, stable)),
+        options,
+      )
     },
-    [setParams, stable],
+    [address, setParams, stable],
   )
 
   const setQuery = useCallback((q: string) => write({ q }, { replace: true }), [write])

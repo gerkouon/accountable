@@ -36,8 +36,9 @@ Postgres on Supabase   (a SQLite file when DATABASE_URL is not set, and in the t
 Folders:
 
 ```
-backend/app/        main.py, config.py, db.py, tables.py, errors.py, meta.py, testing.py,
-                    validation.py, timestamps.py, formatting.py, seed/, auth/, search/,
+backend/app/        main.py, serve.py, config.py, db.py, migrate.py, tables.py, errors.py,
+                    meta.py, testing.py, validation.py, timestamps.py, formatting.py, seed/,
+                    auth/, search/,
                     and one folder for each business area: organizations/, contacts/,
                     deals/, activities/, dashboard/ (router.py, schemas.py, service.py)
 backend/migrations/ the database migrations
@@ -46,7 +47,8 @@ frontend/src/       api/, components/, lib/, styles/, test/,
                     and features/ with one folder for each business area, pipeline/, auth/
                     and search/ included
 e2e/                Playwright Test, helpers, fixtures
-scripts/            test-all.mjs, check.mjs, run-all.mjs, check-on-stop.mjs, protect-env.mjs
+scripts/            test-all.mjs, check.mjs, run-all.mjs, dev-test.mjs, check-on-stop.mjs,
+                    protect-env.mjs, review-readonly.mjs
 data/               the database and its backup (ignored by git)
 ```
 
@@ -91,7 +93,7 @@ SQLAlchemy Core tables, the same on Postgres and SQLite. On SQLite, foreign keys
 
 ## API (2.3)
 
-JSON under `/api`, with keys in snake_case, integer ids, dates as `YYYY-MM-DD` and timestamps as ISO 8601 in UTC with a `Z`. Lists return everything, with no paging, and include the names the tables show. Records and timeline entries include `added_by`, a name or `Sample data`. Every route needs a sign-in, apart from the test routes, which exist only in test mode.
+JSON under `/api`, with keys in snake_case, integer ids, dates as `YYYY-MM-DD` and timestamps as ISO 8601 in UTC with a `Z`. Lists return everything, with no paging, and include the names the tables show. Records, timeline entries, and the dashboard's follow-ups and recent activity include `created_at` and `added_by`, a name or `Sample data`. Every route needs a sign-in, apart from the test routes, which exist only in test mode.
 
 | Method and path | What it does |
 |---|---|

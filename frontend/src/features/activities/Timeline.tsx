@@ -1,8 +1,9 @@
 import { Pencil, Trash2 } from 'lucide-react'
 import { Link } from 'react-router'
+import { AddedBy } from '../../components/AddedBy'
 import { EmptyState } from '../../components/EmptyState'
 import { IconButton } from '../../components/IconButton'
-import { formatDate, formatWhen, localDate } from '../../lib/format'
+import { formatDate, formatWhen, teamDate } from '../../lib/format'
 import type { TimelineEntry } from './api'
 import { DoneCheckbox } from './DoneCheckbox'
 import { DueChip } from './DueChip'
@@ -28,7 +29,7 @@ export function Timeline({ entries, showDeal = false, today, onEdit, onDelete, o
     <ol aria-label="Timeline entries" className="grid">
       {entries.map((entry, index) => {
         const last = index === entries.length - 1
-        const day = formatDate(localDate(entry.occurred_at))
+        const day = formatDate(teamDate(entry.occurred_at))
         const kind = kindName(entry.kind).toLowerCase()
         return (
           <li
@@ -63,6 +64,7 @@ export function Timeline({ entries, showDeal = false, today, onEdit, onDelete, o
                 ) : null}
               </p>
               <p className="mt-0.5 break-words whitespace-pre-wrap">{entry.description}</p>
+              <AddedBy record={entry} className="mt-1" />
               {entry.follow_up_date ? (
                 <div className="mt-2 flex flex-wrap items-center gap-2.5 rounded-input bg-page px-3 py-2">
                   <DoneCheckbox

@@ -10,6 +10,7 @@ import { Toaster } from '../components/Toaster'
 export const TEST_META: Meta = {
   today: '2026-06-15',
   now: '2026-06-15T09:30:00Z',
+  time_zone: 'Europe/Berlin',
   stages: [
     { key: 'new', name: 'New', usual_probability: 5, open: true },
     { key: 'qualified', name: 'Qualified', usual_probability: 20, open: true },

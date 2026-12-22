@@ -35,6 +35,7 @@ function deal(stage: string, position: number, extra: Partial<Deal> = {}): Deal 
     close_date: '2026-09-01',
     position,
     created_at: '2026-01-01T00:00:00Z',
+    added_by: 'Sam Lee',
     updated_at: '2026-01-01T00:00:00Z',
     ...extra,
   }

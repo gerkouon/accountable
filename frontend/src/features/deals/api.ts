@@ -15,6 +15,7 @@ export type Deal = {
   close_date: string | null
   position: number
   created_at: string
+  added_by: string
   updated_at: string
 }
 

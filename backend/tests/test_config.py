@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import date, datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi import HTTPException
@@ -15,7 +16,11 @@ from app.config import DEFAULT_DB_PATH, REPO_ROOT, ConfigError, load_settings
 from app.db import Conn
 from app.errors import RuleBroken
 from app.main import create_app
-from tests.conftest import BASE_URL, fastapi_app
+from tests.conftest import BASE_URL, bearer, fastapi_app
+
+BERLIN = ZoneInfo("Europe/Berlin")
+# A normal run needs these. Nothing is fetched from them until a token is checked.
+SIGN_IN = {"SUPABASE_URL": "http://supabase.invalid", "SUPABASE_PUBLISHABLE_KEY": "test-key"}
 
 
 def test_run5_fixed_date_applies_only_in_test_mode(tmp_path: Path):
@@ -23,7 +28,7 @@ def test_run5_fixed_date_applies_only_in_test_mode(tmp_path: Path):
     assert load_settings({**env, "ACCOUNTABLE_TEST_MODE": "1"}).today() == date(2026, 6, 15)
     # Without test mode the variable is ignored, so the real date applies.
     assert load_settings(env).fixed_today is None
-    assert load_settings(env).today() == date.today()
+    assert load_settings(env).today() == datetime.now(BERLIN).date()
 
 
 def test_run5_test_mode_refuses_the_real_database_path():
@@ -58,7 +63,7 @@ def test_run5_now_keeps_the_real_time_of_day_on_the_fixed_date(tmp_path: Path):
         }
     )
     now = settings.now()
-    assert now.date() == date(2026, 6, 15)
+    assert now.astimezone(BERLIN).date() == date(2026, 6, 15)
     assert now.tzinfo is not None and now.utcoffset() == timedelta(0)
 
 
@@ -95,7 +100,9 @@ def test_run5_importing_the_app_module_opens_no_database(tmp_path: Path):
 def test_run1_meta_returns_today_now_and_the_six_stages(client: TestClient):
     body = client.get("/api/meta").json()
     assert body["today"] == "2026-06-15"
-    assert body["now"].startswith("2026-06-15T") and body["now"].endswith("Z")
+    assert datetime.fromisoformat(body["now"]).astimezone(BERLIN).date() == date(2026, 6, 15)
+    assert body["now"].endswith("Z")
+    assert body["time_zone"] == "Europe/Berlin"
     assert [s["key"] for s in body["stages"]] == [
         "new",
         "qualified",
@@ -176,11 +183,11 @@ def test_run5_the_reset_endpoint_exists_only_in_test_mode(tmp_path: Path):
             "ACCOUNTABLE_TODAY": "2026-06-15",
         }
     )
-    with TestClient(create_app(settings), base_url=BASE_URL) as test_client:
+    with TestClient(create_app(settings), base_url=BASE_URL, headers=bearer()) as test_client:
         assert test_client.post("/api/test/reset").status_code == 200
     # Outside test mode the route is not there at all.
     plain_db = tmp_path / "p.db"
-    plain = load_settings({"ACCOUNTABLE_DB": str(plain_db)})
+    plain = load_settings({"ACCOUNTABLE_DB": str(plain_db), **SIGN_IN})
     with TestClient(create_app(plain), base_url=BASE_URL) as plain_client:
         assert plain_client.post("/api/test/reset").status_code == 404
         assert "/api/test/reset" not in plain_client.get("/openapi.json").json()["paths"]
@@ -193,3 +200,120 @@ def test_run1_a_request_under_another_sites_name_is_refused(client: TestClient):
     )
     for host in ("localhost:5173", "127.0.0.1:8000"):
         assert client.get("/api/organizations", headers={"Host": host}).status_code == 200, host
+
+
+# --- RUN-7, RUN-5 and RUN-1: the settings and .env -----------------------------------------------
+
+SUPABASE = {
+    "DATABASE_URL": "postgresql://user:password@db.invalid:5432/postgres",
+    "SUPABASE_URL": "https://project.supabase.invalid",
+    "SUPABASE_PUBLISHABLE_KEY": "publishable",
+}
+
+
+def write_env_file(folder: Path, values: dict[str, str]) -> Path:
+    path = folder / "settings.env"
+    path.write_text("".join(f'{name}="{value}"\n' for name, value in values.items()))
+    return path
+
+
+def test_run7_the_settings_come_from_the_environment_and_from_the_env_file(tmp_path: Path):
+    env_file = write_env_file(tmp_path, SUPABASE)
+    from_file = load_settings({}, env_file)
+    assert from_file.database_url == SUPABASE["DATABASE_URL"]
+    assert from_file.supabase_url == SUPABASE["SUPABASE_URL"]
+    assert from_file.supabase_publishable_key == "publishable"
+    assert from_file.missing_sign_in_settings() == []
+    # The environment wins.
+    both = load_settings({"SUPABASE_URL": "https://other.invalid"}, env_file)
+    assert both.supabase_url == "https://other.invalid"
+    assert "password" not in repr(from_file)
+
+
+def test_run7_with_no_env_file_there_is_no_database_address(tmp_path: Path):
+    settings = load_settings({}, tmp_path / "missing.env")
+    assert settings.database_url is None and settings.supabase_url is None
+
+
+def test_run5_test_mode_ignores_the_env_file_and_the_database_and_sign_in_settings(
+    tmp_path: Path,
+):
+    env_file = write_env_file(tmp_path, SUPABASE)
+    environment = {
+        "ACCOUNTABLE_TEST_MODE": "1",
+        "ACCOUNTABLE_DB": str(tmp_path / "a.db"),
+        **SUPABASE,
+    }
+    settings = load_settings(environment, env_file)
+    assert settings.database_url is None
+    assert settings.supabase_url is None and settings.supabase_publishable_key is None
+
+
+def test_run1_a_normal_start_without_the_sign_in_settings_names_them_and_changes_nothing(
+    tmp_path: Path,
+):
+    db_path = tmp_path / "a.db"
+    with pytest.raises(ConfigError, match="SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY"):
+        create_app(load_settings({"ACCOUNTABLE_DB": str(db_path)}))
+    with pytest.raises(ConfigError, match="Set SUPABASE_PUBLISHABLE_KEY"):
+        create_app(load_settings({"ACCOUNTABLE_DB": str(db_path), "SUPABASE_URL": "https://x"}))
+    assert not db_path.exists()
+
+
+# --- RUN-8: the team time zone --------------------------------------------------------------------
+
+
+def at_moment(monkeypatch: pytest.MonkeyPatch, moment: str) -> None:
+    """Make the clock in the settings read this UTC moment."""
+    frozen = datetime.fromisoformat(moment)
+
+    class Frozen(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return frozen.astimezone(tz)
+
+    monkeypatch.setattr("app.config.datetime", Frozen)
+
+
+@pytest.mark.parametrize(
+    ("utc", "today"),
+    [
+        ("2026-06-30T21:59:00Z", date(2026, 6, 30)),
+        ("2026-06-30T22:00:00Z", date(2026, 7, 1)),  # summer: Berlin is two hours ahead
+        ("2026-12-31T23:00:00Z", date(2027, 1, 1)),  # winter: one hour
+        ("2026-03-28T23:30:00Z", date(2026, 3, 29)),  # the day the clocks go forward
+        ("2026-03-29T22:30:00Z", date(2026, 3, 30)),
+        ("2026-10-24T22:30:00Z", date(2026, 10, 25)),  # and back
+        ("2026-10-25T22:30:00Z", date(2026, 10, 25)),
+    ],
+)
+def test_run8_today_is_the_date_in_the_team_time_zone(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, utc: str, today: date
+):
+    at_moment(monkeypatch, utc)
+    assert load_settings({"ACCOUNTABLE_DB": str(tmp_path / "a.db")}).today() == today
+
+
+@pytest.mark.parametrize("fixed", ["2026-06-15", "2026-03-29", "2026-10-25"])
+@pytest.mark.parametrize("utc", ["2026-05-01T22:30:00Z", "2026-05-01T00:30:00Z"])
+def test_run8_the_fixed_test_date_is_a_team_date_at_any_time_of_day(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, utc: str, fixed: str
+):
+    at_moment(monkeypatch, utc)
+    settings = load_settings(
+        {
+            "ACCOUNTABLE_DB": str(tmp_path / "a.db"),
+            "ACCOUNTABLE_TEST_MODE": "1",
+            "ACCOUNTABLE_TODAY": fixed,
+        }
+    )
+    assert settings.now().astimezone(BERLIN).date() == date.fromisoformat(fixed)
+
+
+def test_run8_the_time_zone_is_a_setting(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
+    at_moment(monkeypatch, "2026-06-30T22:30:00Z")
+    environment = {"ACCOUNTABLE_DB": str(tmp_path / "a.db")}
+    new_york = load_settings({**environment, "ACCOUNTABLE_TIME_ZONE": "America/New_York"})
+    assert new_york.today() == date(2026, 6, 30)
+    with pytest.raises(ConfigError, match="ACCOUNTABLE_TIME_ZONE"):
+        load_settings({**environment, "ACCOUNTABLE_TIME_ZONE": "Mars/Olympus"})

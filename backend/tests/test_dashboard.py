@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
+from unittest.mock import ANY
 
 from fastapi.testclient import TestClient
 
@@ -407,6 +408,8 @@ def test_dsh6_a_follow_up_says_what_it_is_about_and_who_and_which_organization(c
         "deal_id": deal["id"],
         "subject": "Office fit-out",
         "organization": "Acme Ltd",
+        "created_at": ANY,  # the server's clock
+        "added_by": "Sam Lee",
     }
     assert (
         second["id"],

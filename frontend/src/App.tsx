@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router'
 import { AppShell } from './components/AppShell'
 import { NotFoundPage } from './components/NotFoundPage'
+import { UserMenu } from './features/auth/UserMenu'
 import { ContactPage } from './features/contacts/ContactPage'
 import { ContactsPage } from './features/contacts/ContactsPage'
 import { DashboardPage } from './features/dashboard/DashboardPage'
@@ -9,11 +10,12 @@ import { DealsPage } from './features/deals/DealsPage'
 import { OrganizationPage } from './features/organizations/OrganizationPage'
 import { OrganizationsPage } from './features/organizations/OrganizationsPage'
 import { PipelinePage } from './features/pipeline/PipelinePage'
+import { SearchBox } from './features/search/SearchBox'
 
 export function App() {
   return (
     <Routes>
-      <Route element={<AppShell />}>
+      <Route element={<AppShell search={<SearchBox />} account={<UserMenu />} />}>
         <Route index element={<DashboardPage />} />
         <Route path="organizations" element={<OrganizationsPage />} />
         <Route path="organizations/:id" element={<OrganizationPage />} />

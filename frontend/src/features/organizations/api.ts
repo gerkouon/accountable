@@ -9,6 +9,7 @@ export type Organization = {
   industry: string | null
   notes: string | null
   created_at: string
+  added_by: string
   updated_at: string
   contact_count: number
   open_deal_count: number

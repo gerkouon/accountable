@@ -87,6 +87,7 @@ async function open() {
 
 afterEach(() => {
   toast.clear()
+  vi.useRealTimers()
   vi.unstubAllGlobals()
 })
 
@@ -252,9 +253,14 @@ describe('PipelinePage', () => {
     stubServer({ ...lists, 'POST /api/deals/1/move': moved({ close_date_set: false, became_customer: false }) })
     await open()
     const flash = 'animate-[landed_1.2s_ease-out]'
+    // The test's own clock, so nothing waits out the flash.
+    vi.useFakeTimers()
     await drop(1, at('new', 0), at('new', 1))
     expect(card(/Fleet tracking/)).toHaveClass(flash)
-    await waitFor(() => expect(card(/Fleet tracking/)).not.toHaveClass(flash), { timeout: 2000 })
+    act(() => vi.advanceTimersByTime(1200))
+    expect(card(/Fleet tracking/)).toHaveClass(flash)
+    act(() => vi.advanceTimersByTime(100))
+    expect(card(/Fleet tracking/)).not.toHaveClass(flash)
   })
 
   it('QUA-6 shows that the board is loading, then a server error with a way to try again', async () => {

@@ -2,9 +2,38 @@
 
 The MVP is built. It followed `docs/changes/mvp/plan.md`, one phase at a time. `docs/spec.md` describes the product as it stands. This file says what has been done, so work can pick up from here.
 
-## Spec for `multi-user` (not built yet)
+## Sign-in, search and a user menu (the `multi-user` change)
 
-`docs/spec.md` and `docs/specs/` now describe the product as it will be once `docs/changes/multi-user/` is merged: sign-in, one shared database on Supabase, search, the user menu and Render. There are two new area files, `sign-in.md` and `search.md`. There is no `plan.md` yet and no code changed.
+Built as `docs/changes/multi-user/plan.md` says, and not yet committed or deployed. The team signs in with Supabase Auth and shares one Postgres database there. Each record shows who added it, the top bar has search and the menu under your initials (theme and Sign out), and `render.yaml` describes the service on Render.
+
+**Still to do, by the owner**
+
+- Sign in to the built app (`npm run build`, then `npm start`) against Supabase, and save a new record. It needs a real password.
+- Commit and push, create the service on Render from `render.yaml`, enter `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, and sign in at the onrender.com address.
+- Decide about gitleaks and the build: `frontend/dist` holds the publishable key, which is meant to be public, and `npm run check` flags it after `npm run build`. Until then, delete `frontend/dist` before the checks. Allowing that folder in `.gitleaks.toml` would fix it.
+
+**Checked**
+
+- **Against the real database:** the first `npm start` created the tables in Supabase and loaded the sample data (24 organizations, 48 contacts, 48 deals). Row level security is on for every table, and Supabase's data API returns no rows with the publishable key.
+- **On Postgres:** every route, moves made at the same time and a restart were tried on a throwaway local Postgres 15.
+- **An old database:** a copy of the local database was upgraded with every row unchanged.
+- **The Render build:** its build command ran in a clean copy with no `.git` and no settings file.
+- **By eye:** every screen at 1440 by 900 and 1280 by 720 in both modes, with a clean console.
+- **Last full run:** `npm run check` passed every step, with pytest 321, Vitest 409 and Playwright 198. `npm test` also passed in a copy of the repo with no settings file.
+- **Test times:** run one file at a time, every unit test takes under a second. With Vitest running files side by side, a few take up to 2.6 s.
+
+**Found twice, and fixed**
+
+- `TBL-4` on the contacts table lost its sort after a reload, here and once during dark mode, when it passed on a rerun. It was a bug in `useTableView` from before this change: a late redraw for an earlier click overwrote the address last written, so typing straight after sorting dropped the sort. `lib/tableAddress.test.ts` now orders the redraws itself and catches it.
+
+**Found while building and reviewing, each seen once**
+
+- The menu and the search results used the panel color, not the raised color the design table names, so in dark mode their edges could not be seen. Found by eye.
+- The search box's always-present status line broke the end-to-end tests that wait until no status is left.
+- A review found: `STATUS.md` not yet written, sign-out leaving the sign-in behind if the auth library failed, a renewal failure blaming the Accountable server, the API's list of routes open on the served app, an unused attribute and an unlisted dependency. All fixed.
+- `ui-check` was run in the session that had just changed its instructions. Agents load when a session starts, so it ran with the old ones and saw only the sign-in screen. Run it in a new session.
+- The end-of-turn hook ran `check:quick` while a full check was running, and Vitest refused to share its coverage folder.
+- One search test found rows by page structure. The dark mode review had faulted the same thing, so `docs/REVIEW.md` now checks for it.
 
 ## Spec split by area
 
@@ -15,12 +44,12 @@ The MVP is built. It followed `docs/changes/mvp/plan.md`, one phase at a time. `
 Two subagents in `.claude/agents/`, both on Haiku. See `docs/changes/subagents/`.
 
 - **`reviewer`** reviews a branch against `docs/REVIEW.md` and reports Important findings and up to five Nits. It reads commits and uncommitted work, and it runs only read-only git commands. Its Bash is limited by a hook, `scripts/review-readonly.mjs`, which allows only one read-only git or grep command.
-- **`ui-check`** opens each page of the running app (`npm run dev`) through the Playwright MCP server, in light and dark mode, and checks it against the brand skill and `docs/spec.md`. It has no Bash and no file-changing tools. It clicks only navigation, because the app saves every click that changes data. Screenshots go to `.playwright-mcp/`.
-- **Not yet run.** Both load at session start. Check them with `/agents`, then run each once on a real branch.
+- **`ui-check`** signs in to the test app (`npm run dev:test`) and opens each page through the Playwright MCP server, in light and dark mode, and checks it against the brand skill and `docs/spec.md`. It has no Bash and no file-changing tools. It submits only the sign-in form and clicks only navigation, because the app saves every click that changes data. Screenshots go to `.playwright-mcp/`.
+- Both load at session start. Check them with `/agents`.
 
 ## Dark mode (the `dark-mode` change)
 
-A toggle at the bottom of the rail switches between light and dark, and the browser remembers the choice (THM-1 to THM-4). Frontend only, with no new dependency. See `docs/changes/dark-mode/`, which also has screenshots of the dashboard and the pipeline in both modes.
+A toggle at the bottom of the rail switched between light and dark (the menu under your initials has since taken its place), and the browser remembers the choice (THM-1 to THM-4). Frontend only, with no new dependency. See `docs/changes/dark-mode/`, which also has screenshots of the dashboard and the pipeline in both modes.
 
 - **Colors:** every color is a token in `styles/index.css`, with the dark values in one block. `lib/theme.ts` and a small script in `index.html` apply the mode. `styles/tokens.test.ts` checks dark contrast and that no component has a color of its own.
 - **Light mode is unchanged** apart from the toggle. Pictures of every screen, two sizes, a form dialog, a delete dialog, a toast, chart tooltips and a hovered and a dragged card were taken before the work. They matched pixel for pixel afterwards with the rail masked (one level of 255 was allowed for shadow noise). The temporary spec and its pictures are not kept.
@@ -28,7 +57,7 @@ A toggle at the bottom of the rail switches between light and dark, and the brow
 - **Seen once each in review, still open:** the danger button's hover color in `styles/index.css` repeats a hex value instead of using its token, and some checks in `e2e/dark-mode.spec.ts` depend on page structure and library class names, against `docs/STANDARDS.md`.
 - **Improving the harness, after the review:** `RUL-3` from the contact page failed now and then, because `Delete` also matched the row buttons of the table before it. The MVP build had the same fault with `Edit`. A lint rule on `e2e/` now catches it, and the four places it found are fixed. `AGENTS.md` now says to keep `plan.md` in step with the build (missed in the MVP and here), and to leave commits and pushes to the person.
 - **Last full run:** `npm run check` passed every step. Playwright 165; Vitest coverage: statements 99%, branches 95%, functions 99%, lines 100%.
-- **Seen once each, both passed on a rerun:** `TBL-4` on the contacts table lost its sort after a reload (15 of 15 passed when repeated), and one scan hit `net::ERR_NETWORK_CHANGED` before any change was made.
+- **Seen once each, both passed on a rerun:** `TBL-4` on the contacts table lost its sort after a reload (15 of 15 passed when repeated; the cause was found in `multi-user`), and one scan hit `net::ERR_NETWORK_CHANGED` before any change was made.
 
 ## Docs reorganized for future changes
 
@@ -202,33 +231,30 @@ A review of the `mvp` branch against `docs/REVIEW.md` found these. All tests pas
 
 ## How to run
 
-You need Node 24 or newer (everything here was run on Node 26) and [uv](https://docs.astral.sh/uv/). The app opens at **http://localhost:5173**, on the dashboard.
+You need Node 24 or newer (everything here was run on Node 26), [uv](https://docs.astral.sh/uv/) and a Supabase project. Put its address and publishable key in the settings file at the repo root, as `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` (RUN-7). The app opens at **http://localhost:5173** and asks you to sign in.
 
 ```
 npm install        # once
 npm run dev        # the app: API on 127.0.0.1:8000, web on localhost:5173. Ctrl+C stops both.
-npm run seed       # replace all data with the sample data (asks first; add -- --yes to skip the question)
+npm run dev:test   # the test app on localhost:5373: sample data and a stand-in sign-in, no Supabase needed
+npm run build      # build the web app
+npm start          # serve the built app and the API on localhost:8000. Needs DATABASE_URL.
+npm run seed       # replace the local SQLite data with the sample data (asks first; add -- --yes to skip the question)
 npm test           # pytest, then Vitest, then Playwright. Runs all three, and exits with an error if any test fails.
 npm run check      # every check and every test. Runs them all, and exits with an error if any failed.
 npm run check:quick  # the same without the end-to-end tests
 npm run format     # fix the formatting
 ```
 
+- The test app signs in with `sam.lee@example.com` and `sam-test-password`, which work nowhere else.
+- People are added and removed in Supabase's dashboard, with new sign-ups turned off.
 - `npm run check` also needs [gitleaks](https://github.com/gitleaks/gitleaks): `scoop install gitleaks` on Windows, `brew install gitleaks` on Mac.
-- The first `uv run` downloads Python 3.12 if it is missing, so it needs internet once. After that the app needs none.
-- **First start:** with no `data/accountable.db`, the app creates it and loads the sample data. A database that exists but is empty stays empty.
-- **Every change** is saved at once to `data/accountable.db`, so it survives a reload and a restart. To start again, delete the `data/` folder, or run `npm run seed`.
-- **`npm run seed`** works with the app running or stopped. It copies the current data to `data/accountable.backup.db` first (a new copy replaces the old one).
-- **`npm test`** is `scripts/test-all.mjs`. It runs the three suites one after the other, even when an earlier one fails, prints a summary of which passed, and exits with 1 if any failed. A plain `a && b && c` would stop at the first failure and hide the rest. It uses its own app on ports 8100 and 5273 and its own database at `e2e/.tmp/e2e.db`, never `data/accountable.db`. It can run while `npm run dev` is open. Run one part with `npm run test:backend`, `npm run test:frontend` or `npm run test:e2e`.
+- The first `uv run` downloads Python 3.12 if it is missing, so it needs internet once.
+- **Where the data is:** Postgres on Supabase when `DATABASE_URL` is set (use the Session pooler string), otherwise `data/accountable.db`. Sample data is loaded only when the tables are first created.
+- **`npm run seed`** only touches the local file, and refuses when `DATABASE_URL` is set. It copies the current data to `data/accountable.backup.db` first.
+- **`npm test`** needs no settings and no internet. It uses its own app on ports 8100 and 5273 and its own database, and can run while `npm run dev` is open. Run one part with `npm run test:backend`, `npm run test:frontend` or `npm run test:e2e`.
 
-Environment variables, none needed for normal use:
-
-| Variable | What it does |
-|---|---|
-| `ACCOUNTABLE_DB` | Path of the database file. A relative path counts from the repo root. Default `data/accountable.db`. |
-| `ACCOUNTABLE_API_URL` | Where the web server sends `/api` calls. Default `http://127.0.0.1:8000`. |
-| `ACCOUNTABLE_TEST_MODE` | `1` turns on the test routes (`/api/test/reset`). It refuses to open `data/accountable.db`. |
-| `ACCOUNTABLE_TODAY` | A fixed date such as `2026-06-15`. Read only in test mode. |
+The other settings are in the table in `docs/specs/platform.md`.
 
 ## Decisions
 

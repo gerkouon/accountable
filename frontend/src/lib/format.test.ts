@@ -11,6 +11,8 @@ import {
   formatTime,
   formatWhen,
   fromDateTimeInput,
+  setTeamTimeZone,
+  teamDate,
   toDateTimeInput,
   joinList,
   plural,
@@ -50,11 +52,10 @@ describe('lib/format: dates and times', () => {
     expect(formatDayMonth('2026-12-22')).toBe('Tue 22 Dec')
   })
 
-  it('DET-6 writes times on a 24-hour clock', () => {
-    // Built from local parts, so the test gives the same answer in every time zone.
-    expect(formatTime(new Date(2026, 5, 15, 9, 5).toISOString())).toBe('09:05')
-    expect(formatTime(new Date(2026, 5, 15, 17, 30).toISOString())).toBe('17:30')
-    expect(formatTime(new Date(2026, 5, 15, 0, 0).toISOString())).toBe('00:00')
+  it('DET-6 and RUN-8 writes times on a 24-hour clock, in the team’s time zone', () => {
+    expect(formatTime('2026-06-15T07:05:00Z')).toBe('09:05')
+    expect(formatTime('2026-06-15T15:30:00Z')).toBe('17:30')
+    expect(formatTime('2026-06-14T22:00:00Z')).toBe('00:00')
   })
 })
 
@@ -116,36 +117,56 @@ describe('lib/format: websites', () => {
   })
 })
 
-describe('lib/format: date and time fields', () => {
-  // The expected values are built from local parts, so the tests hold in any time zone.
-  const local = (hour: number, minute: number) => new Date(2026, 5, 15, hour, minute)
+describe('lib/format: date and time fields, in the team’s time zone', () => {
+  // The tests run in New York (vite.config.ts) and the team is in Berlin, so nothing here can come from this computer.
+  it('RUN-8 the tests are not run in the team’s own zone', () => {
+    expect(new Date('2026-06-15T12:00:00Z').getHours()).toBe(8)
+  })
 
   it('DET-6 writes when something happened as a date and a 24-hour time', () => {
-    expect(formatWhen(local(9, 5).toISOString())).toBe('15 Jun 2026, 09:05')
-    expect(formatWhen(local(17, 30).toISOString())).toBe('15 Jun 2026, 17:30')
+    expect(formatWhen('2026-06-15T07:05:00Z')).toBe('15 Jun 2026, 09:05')
+    expect(formatWhen('2026-06-15T22:30:00Z')).toBe('16 Jun 2026, 00:30')
+    expect(teamDate('2026-12-31T23:00:00Z')).toBe('2027-01-01')
   })
 
   it('DSH-7 writes recent activity as Today, Yesterday, or the day with the year only when it differs', () => {
-    const at = (year: number, month: number, day: number, hour: number, minute: number) =>
-      new Date(year, month - 1, day, hour, minute).toISOString()
-    expect(formatRecent(at(2026, 6, 15, 9, 12), '2026-06-15')).toBe('Today, 09:12')
-    expect(formatRecent(at(2026, 6, 14, 16, 40), '2026-06-15')).toBe('Yesterday, 16:40')
-    expect(formatRecent(at(2026, 6, 13, 11, 5), '2026-06-15')).toBe('13 Jun, 11:05')
-    expect(formatRecent(at(2025, 12, 31, 23, 59), '2026-01-01')).toBe('Yesterday, 23:59')
-    expect(formatRecent(at(2025, 12, 18, 11, 5), '2026-01-01')).toBe('18 Dec 2025, 11:05')
+    expect(formatRecent('2026-06-15T07:12:00Z', '2026-06-15')).toBe('Today, 09:12')
+    expect(formatRecent('2026-06-14T14:40:00Z', '2026-06-15')).toBe('Yesterday, 16:40')
+    expect(formatRecent('2026-06-13T09:05:00Z', '2026-06-15')).toBe('13 Jun, 11:05')
+    expect(formatRecent('2025-12-31T22:59:00Z', '2026-01-01')).toBe('Yesterday, 23:59')
+    expect(formatRecent('2025-12-18T10:05:00Z', '2026-01-01')).toBe('18 Dec 2025, 11:05')
   })
 
-  it('DET-5 fills a date-time field with the viewer’s own time, to the minute', () => {
-    expect(toDateTimeInput(local(9, 5).toISOString())).toBe('2026-06-15T09:05')
-    expect(toDateTimeInput(local(0, 0).toISOString())).toBe('2026-06-15T00:00')
+  it('DET-5 and RUN-8 fills a date-time field with the team’s time, to the minute', () => {
+    expect(toDateTimeInput('2026-06-15T07:05:42Z')).toBe('2026-06-15T09:05')
+    expect(toDateTimeInput('2026-06-14T22:00:00Z')).toBe('2026-06-15T00:00')
   })
 
-  it('DET-5 turns what the field holds back into a UTC timestamp', () => {
-    expect(fromDateTimeInput('2026-06-15T09:05')).toBe(new Date(2026, 5, 15, 9, 5).toISOString().replace('.000Z', 'Z'))
-    expect(fromDateTimeInput(toDateTimeInput(local(17, 30).toISOString()))).toBe(
-      local(17, 30).toISOString().replace('.000Z', 'Z'),
-    )
+  it('DET-5 and RUN-8 turns what the field holds, the team’s time, back into a UTC timestamp', () => {
+    expect(fromDateTimeInput('2026-06-15T09:05')).toBe('2026-06-15T07:05:00Z')
+    expect(fromDateTimeInput('2026-12-15T09:05')).toBe('2026-12-15T08:05:00Z')
     expect(fromDateTimeInput('')).toBe('')
     expect(fromDateTimeInput('not a time')).toBe('')
+    expect(fromDateTimeInput('2026-99-99T09:05')).toBe('')
+  })
+
+  it.each([
+    // The clocks go forward at 02:00 on 29 March 2026, and back at 03:00 on 25 October.
+    ['the last minute of winter time', '2026-03-29T01:59', '2026-03-29T00:59:00Z', '2026-03-29T01:59'],
+    ['an hour that never happens', '2026-03-29T02:30', '2026-03-29T01:30:00Z', '2026-03-29T03:30'],
+    ['the first minute of summer time', '2026-03-29T03:00', '2026-03-29T01:00:00Z', '2026-03-29T03:00'],
+    ['before the hour that happens twice', '2026-10-25T01:59', '2026-10-24T23:59:00Z', '2026-10-25T01:59'],
+    ['an hour that happens twice', '2026-10-25T02:30', '2026-10-25T00:30:00Z', '2026-10-25T02:30'],
+    ['after it', '2026-10-25T03:00', '2026-10-25T02:00:00Z', '2026-10-25T03:00'],
+  ])('RUN-8 gets the clock changes right: %s', (_, entered, utc, shown) => {
+    expect(fromDateTimeInput(entered)).toBe(utc)
+    expect(toDateTimeInput(utc)).toBe(shown)
+  })
+
+  it('RUN-8 follows the zone the server names', () => {
+    setTeamTimeZone('Asia/Tokyo')
+    expect(formatWhen('2026-06-15T22:30:00Z')).toBe('16 Jun 2026, 07:30')
+    expect(fromDateTimeInput('2026-06-16T07:30')).toBe('2026-06-15T22:30:00Z')
+    setTeamTimeZone('Europe/Berlin')
   })
 })

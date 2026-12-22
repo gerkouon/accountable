@@ -17,13 +17,18 @@ import { BrowserRouter } from 'react-router'
 import { App } from './App'
 import { queryClient } from './api/queryClient'
 import { Toaster } from './components/Toaster'
+import { AuthGate } from './features/auth/AuthGate'
+import { FollowTheme } from './lib/theme'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
+    <FollowTheme />
     <QueryClientProvider client={queryClient}>
       <Tooltip.Provider>
         <BrowserRouter>
-          <App />
+          <AuthGate>
+            <App />
+          </AuthGate>
         </BrowserRouter>
         <Toaster />
       </Tooltip.Provider>

@@ -5,6 +5,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, ValidationError, field_validator
 
+from app.auth.names import AddedBy
 from app.timestamps import UtcTimestamp
 from app.validation import required_text
 
@@ -109,6 +110,9 @@ class EntryOut(BaseModel):
     to_stage: str | None
     # False for the entries the app wrote: they show no edit and no delete (DET-7).
     editable: bool
+    # When it was logged, which `occurred_at` need not be, and by whom (AUTH-9).
+    created_at: UtcTimestamp
+    added_by: AddedBy
 
 
 class _AboutFields(BaseModel):
@@ -122,6 +126,8 @@ class _AboutFields(BaseModel):
     # The deal's name for an entry on a deal, the contact's name for one on a contact.
     subject: str
     organization: str
+    created_at: UtcTimestamp
+    added_by: AddedBy
 
 
 class FollowUpOut(_AboutFields):

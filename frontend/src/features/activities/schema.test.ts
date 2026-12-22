@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { activitySchema, toActivityInput } from './schema'
 
-// The server's time, written as UTC. The field values below are the viewer's own time, so they are built from local parts.
-const now = new Date(2026, 5, 15, 9, 30).toISOString()
+// The server's time, written as UTC. The field values below are the team's time in Berlin, two hours ahead in June.
+const now = '2026-06-15T07:30:00Z'
 const local = (day: number, hour: number, minute: number) =>
   `2026-06-${String(day).padStart(2, '0')}T${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
 const valid = {
@@ -58,7 +58,7 @@ describe('activities/schema', () => {
   it('DET-5 sends a blank follow-up date as nothing, and the time as UTC', () => {
     const input = toActivityInput({ ...valid, kind: 'call', follow_up_date: '' } as never)
     expect(input.follow_up_date).toBeNull()
-    expect(input.occurred_at).toBe(now.replace('.000Z', 'Z'))
+    expect(input.occurred_at).toBe(now)
     expect(toActivityInput({ ...valid, follow_up_date: '2026-06-20' } as never).follow_up_date).toBe('2026-06-20')
   })
 

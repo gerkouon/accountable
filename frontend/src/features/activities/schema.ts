@@ -22,7 +22,7 @@ export function activitySchema(now: string, readAt?: number) {
       .trim()
       .min(1, 'Enter a description.')
       .max(2000, 'Description can be up to 2,000 characters.'),
-    // What a `datetime-local` field holds: the viewer's own time, to the minute.
+    // What a `datetime-local` field holds: the team's time, to the minute.
     occurred_at: z.string().superRefine((value, context) => {
       const utc = fromDateTimeInput(value)
       if (!utc) return context.addIssue({ code: 'custom', message: 'Choose when it happened.' })

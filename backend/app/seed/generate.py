@@ -16,7 +16,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 
-from sqlalchemy import Connection, delete, func, insert, select
+from sqlalchemy import Connection, Select, delete, func, insert, select
 
 from app import tables
 from app.deals.stages import OPEN_STAGE_KEYS, stage_name, usual_probability
@@ -463,7 +463,24 @@ def reset(conn: Connection, today: date, now: datetime | None = None) -> dict[st
     conn.execute(insert(tables.contacts), dataset.contacts)
     conn.execute(insert(tables.deals), dataset.deals)
     conn.execute(insert(tables.activities), dataset.activities)
+    if conn.dialect.name == "postgresql":
+        for statement in sequence_moves():
+            conn.execute(statement)
     return summarize(conn)
+
+
+def sequence_moves() -> list[Select]:
+    """The sample rows carry their own ids, which Postgres's counters don't see. Move the counters on,
+    or the next new record would take an id that is in use."""
+    return [
+        select(
+            func.setval(
+                func.pg_get_serial_sequence(table.name, "id"),
+                select(func.max(table.c.id)).scalar_subquery(),
+            )
+        )
+        for table in (tables.organizations, tables.contacts, tables.deals, tables.activities)
+    ]
 
 
 def summarize(conn: Connection) -> dict[str, int]:

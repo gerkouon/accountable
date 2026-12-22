@@ -62,12 +62,16 @@ def _require_organization(conn: Connection, organization_id: int) -> None:
         raise FieldInvalid("organization_id", "Choose an organization.")
 
 
-def create_contact(conn: Connection, values: dict[str, Any], now: datetime) -> dict[str, Any]:
+def create_contact(
+    conn: Connection, values: dict[str, Any], now: datetime, person: str
+) -> dict[str, Any]:
     _require_organization(conn, values["organization_id"])
     moment = now.replace(tzinfo=None)
     contact_id = conn.execute(
         insert(contacts)
-        .values(**values, created_at=moment, updated_at=moment)
+        .values(
+            **values, created_at=moment, updated_at=moment, created_by=person, updated_by=person
+        )
         .returning(contacts.c.id)
     ).scalar_one()
     return get_contact(conn, contact_id)
@@ -84,7 +88,7 @@ def blocking_deals(conn: Connection, contact_id: int) -> list[dict[str, Any]]:
 
 
 def update_contact(
-    conn: Connection, contact_id: int, values: dict[str, Any], now: datetime
+    conn: Connection, contact_id: int, values: dict[str, Any], now: datetime, person: str
 ) -> dict[str, Any]:
     current = get_contact(conn, contact_id)
     new_organization = values.get("organization_id", current["organization_id"])
@@ -101,7 +105,7 @@ def update_contact(
         conn.execute(
             update(contacts)
             .where(contacts.c.id == contact_id)
-            .values(**values, updated_at=now.replace(tzinfo=None))
+            .values(**values, updated_at=now.replace(tzinfo=None), updated_by=person)
         )
     return get_contact(conn, contact_id)
 
@@ -129,7 +133,9 @@ def delete_contact(conn: Connection, contact_id: int) -> None:
     conn.execute(delete(contacts).where(contacts.c.id == contact_id))
 
 
-def make_customer(conn: Connection, contact_id: int, deal_name: str, now: datetime) -> bool:
+def make_customer(
+    conn: Connection, contact_id: int, deal_name: str, now: datetime, person: str
+) -> bool:
     """RUL-6: a won deal makes its main contact a customer, once. Returns True when it changed anything.
 
     A contact who is already a customer is left alone, and gets no second entry.
@@ -140,7 +146,7 @@ def make_customer(conn: Connection, contact_id: int, deal_name: str, now: dateti
     conn.execute(
         update(contacts)
         .where(contacts.c.id == contact_id)
-        .values(status="customer", updated_at=now.replace(tzinfo=None))
+        .values(status="customer", updated_at=now.replace(tzinfo=None), updated_by=person)
     )
-    activities.add_became_customer(conn, contact_id, deal_name, now)
+    activities.add_became_customer(conn, contact_id, deal_name, now, person)
     return True

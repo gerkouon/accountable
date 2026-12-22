@@ -28,7 +28,7 @@ Each file belongs to one part, so different agents can build the parts. A part m
 
 **D. Web shell and sign-in screen**
 - `frontend/package.json`, `package-lock.json`, `frontend/vite.config.ts`
-- `frontend/src/`: `main.tsx`, `App.tsx`, `api/client.ts`, `api/queryClient.ts`, `components/AppShell.tsx` (gains a top bar slot), `test/setup.ts`, and their tests
+- `frontend/src/`: `main.tsx`, `App.tsx`, `api/client.ts`, `components/AppShell.tsx` (gains a top bar slot), and their tests, new `components/LogoTile.tsx`, `env.d.ts` and `test/session.ts`
 - New `frontend/src/features/auth/`: `session.ts`, `AuthGate.tsx`, `SignInScreen.tsx`, with tests
 
 **E. Records on screen and the team time zone**
@@ -40,11 +40,13 @@ Each file belongs to one part, so different agents can build the parts. A part m
 
 **F. Search, both sides**
 - New `backend/app/search/` (`router.py`, `service.py`, `schemas.py`), `backend/tests/test_search.py`
-- New `frontend/src/features/search/` (`SearchBox.tsx`, `api.ts`, tests)
+- New `frontend/src/features/search/` (`SearchBox.tsx`, `SearchResultList.tsx`, `results.ts`, `useSettled.ts`, `api.ts`, tests)
+- `features/pipeline/PipelinePage.tsx`: the board's height and the title's width, to make room for the top bar
+- `lib/table.ts` and new `lib/tableAddress.test.ts`: not part of this change. A `TBL-4` test failed here for the second time, and the cause was a bug in the table's address
 
 **G. User menu and theme**
 - New `frontend/src/features/auth/`: `UserMenu.tsx`, `useMe.ts`, with tests
-- `frontend/index.html`, `lib/theme.ts`, `lib/theme.test.ts`, `styles/index.css`, `styles/tokens.test.ts`
+- `frontend/index.html`, `lib/theme.ts`, `lib/theme.test.ts`. The colors needed no new token
 - Delete `components/ThemeToggle.tsx` and its test
 
 **H. End-to-end tests, tooling and docs**
@@ -56,6 +58,7 @@ Each file belongs to one part, so different agents can build the parts. A part m
 - `psycopg[binary]`: SQLAlchemy needs a driver for Postgres.
 - `alembic`: migrations that keep data (RUN-9).
 - `pyjwt[crypto]`: checks token signatures. We shouldn't write that ourselves.
+- `cryptography`: test mode's stand-in makes its signing key with it. Already installed with `pyjwt[crypto]`, now listed.
 - `tzdata`: Windows has no time zone list for Python.
 - `python-dotenv`: reads `.env`. Already installed with `uvicorn`, now listed.
 - `@supabase/auth-js`: sign-in and renewal, without the rest of `supabase-js`.
@@ -100,7 +103,7 @@ Each file belongs to one part, so different agents can build the parts. A part m
 - **The stand-in sign-in reaching Render:** it exists only in test mode, its key is made at each start, and `npm start` refuses test mode.
 - **Time zone:** test mode's fixed date must be a Berlin date, or tests fail around midnight. Test the two clock-change days.
 - **Two starts at once** on Render: take the advisory lock while migrating.
-- **Render build** needs Node, uv and the dev packages, and `npm ci` runs `lefthook install`. Check in Render's docs before deploying.
+- **Render build** needs Node, uv and the dev packages. Render's Python runtime has Node and npm, and adds uv when there is a `uv.lock`. `npm ci` would run `lefthook install`, so the build passes `--ignore-scripts`.
 - **Slow tests:** migrations and seeding add time to each test. If any passes one second, copy a database built once per run.
 
 ## Proof
