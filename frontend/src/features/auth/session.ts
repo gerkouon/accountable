@@ -15,6 +15,8 @@ export type SignInState =
 
 let state: SignInState = { status: 'loading' }
 let client: InstanceType<typeof AuthClient> | null = null
+// Goes up with each new sign-in, so that a late answer can't end a later one.
+let signInCount = 0
 const listeners = new Set<() => void>()
 
 function show(next: SignInState) {
@@ -23,8 +25,11 @@ function show(next: SignInState) {
 }
 
 function follow(session: Session | null, hadSignIn: boolean) {
-  if (session) show({ status: 'signedIn', email: session.user.email ?? '' })
-  else if (state.status === 'signedIn') show({ status: 'signedOut', message: SIGN_IN_ENDED })
+  if (session) {
+    // A renewed token is the same sign-in.
+    if (state.status !== 'signedIn') signInCount += 1
+    show({ status: 'signedIn', email: session.user.email ?? '' })
+  } else if (state.status === 'signedIn') show({ status: 'signedOut', message: SIGN_IN_ENDED })
   else if (state.status === 'loading') show({ status: 'signedOut', message: hadSignIn ? SIGN_IN_ENDED : undefined })
 }
 
@@ -73,8 +78,8 @@ async function forgetSignIn() {
   await auth()
     .signOut({ scope: 'local' })
     .catch(() => undefined)
-  // The library keeps a sign-in it can't renew for lack of a network. Signing out must not.
-  localStorage.removeItem(SESSION_KEY)
+  // Signing out must leave nothing behind. But someone may have signed in again while the library was waiting.
+  if (state.status !== 'signedIn') localStorage.removeItem(SESSION_KEY)
 }
 
 /** AUTH-6. The sign-in screen shows at once, without waiting for Supabase. */
@@ -83,8 +88,14 @@ export async function signOut(): Promise<void> {
   await forgetSignIn()
 }
 
-/** The server refused the sign-in, so it is over (AUTH-5). */
-export async function endSession(): Promise<void> {
-  if (state.status === 'signedIn') show({ status: 'signedOut', message: SIGN_IN_ENDED })
+/** Which sign-in a call is sent under. Hand it to `endSession` if the server refuses the call. */
+export function currentSignIn(): number {
+  return signInCount
+}
+
+/** The server refused a sign-in, so it is over (AUTH-5). A refusal of an earlier one changes nothing. */
+export async function endSession(refused: number): Promise<void> {
+  if (refused !== signInCount || state.status !== 'signedIn') return
+  show({ status: 'signedOut', message: SIGN_IN_ENDED })
   await forgetSignIn()
 }

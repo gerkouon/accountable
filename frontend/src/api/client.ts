@@ -1,5 +1,5 @@
 /** A thin wrapper on `fetch` for `/api`. Every call carries the sign-in, and every error becomes an `ApiError`. */
-import { SIGN_IN_UNREACHABLE, accessToken, endSession } from '../features/auth/session'
+import { SIGN_IN_UNREACHABLE, accessToken, currentSignIn, endSession } from '../features/auth/session'
 
 export const UNREACHABLE_MESSAGE = "Can't reach the Accountable server. Check that it is running, then reload."
 
@@ -75,8 +75,9 @@ async function send(method: string, path: string, body?: unknown): Promise<Respo
 }
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const signIn = currentSignIn()
   const response = await send(method, path, body)
-  if (response.status === 401) await endSession()
+  if (response.status === 401) await endSession(signIn)
 
   const text = await response.text()
   let parsed: unknown = null

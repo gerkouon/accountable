@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { createElement, type ReactNode } from 'react'
-import { MemoryRouter, useLocation } from 'react-router'
+import { MemoryRouter, useLocation, useNavigate } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import {
   compareValues,
@@ -162,6 +162,26 @@ describe('lib/table: changes made in quick succession', () => {
       dir: 'desc',
       status: 'lead',
     })
+  })
+
+  it('TBL-4 after Back, the next change starts from the view Back returned to', async () => {
+    const { result } = renderHook(
+      () => ({ table: useTableView(defaults), location: useLocation(), navigate: useNavigate() }),
+      { wrapper },
+    )
+    act(() => {
+      result.current.table.setStatus('customer')
+      result.current.table.setSort('value', 'desc')
+      result.current.table.setQuery('harbour')
+    })
+
+    await act(async () => result.current.navigate(-1))
+    expect(result.current.table.view).toEqual({ q: '', sort: 'name', dir: 'asc', status: 'customer' })
+    act(() => result.current.table.setQuery('sam'))
+
+    const expected = { q: 'sam', sort: 'name', dir: 'asc', status: 'customer' }
+    expect(addressView(result.current.location.search)).toEqual(expected)
+    expect(result.current.table.view).toEqual(expected)
   })
 
   it('TBL-7 a change after the page has redrawn still builds on what the address holds now', () => {

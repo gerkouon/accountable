@@ -14,12 +14,13 @@ Built as `docs/changes/multi-user/plan.md` says, and not yet committed or deploy
 
 **Checked**
 
+- **Independent branch review (22 December 2026):** findings and validation are in `docs/INDEPENDENT_REVIEW.md`. It identifies two session-cleanup races and two maintainability improvements. Fixed: both races (a late `401` or a late sign-out could end the next sign-in) and the missing test for Back in a table's address. Left as it is: the shared time-zone formatter (finding 3), because the app has one team and one zone, and passing it around would add code.
 - **Against the real database:** the first `npm start` created the tables in Supabase and loaded the sample data (24 organizations, 48 contacts, 48 deals). Row level security is on for every table, and Supabase's data API returns no rows with the publishable key.
 - **On Postgres:** every route, moves made at the same time and a restart were tried on a throwaway local Postgres 15.
 - **An old database:** a copy of the local database was upgraded with every row unchanged.
 - **The Render build:** its build command ran in a clean copy with no `.git` and no settings file.
 - **By eye:** every screen at 1440 by 900 and 1280 by 720 in both modes, with a clean console.
-- **Last full run:** `npm run check` passed every step, with pytest 321, Vitest 409 and Playwright 198. `npm test` also passed in a copy of the repo with no settings file.
+- **Last full run:** `npm run check` passed every step, with pytest 321, Vitest 412 and Playwright 198, with `frontend/dist` set aside for the gitleaks scan. `npm test` also passed in a copy of the repo with no settings file.
 - **Test times:** run one file at a time, every unit test takes under a second. With Vitest running files side by side, a few take up to 2.6 s.
 
 **Found twice, and fixed**
@@ -28,6 +29,7 @@ Built as `docs/changes/multi-user/plan.md` says, and not yet committed or deploy
 
 **Found while building and reviewing, each seen once**
 
+- After the review fixes (22 December), several Vitest runs on a slow machine failed with 5 s timeouts, in different tests each time (one run had 34 failures and took over 8 minutes). The same code passed all 412 in 23 s. The cause of the slowness is not known.
 - The menu and the search results used the panel color, not the raised color the design table names, so in dark mode their edges could not be seen. Found by eye.
 - The search box's always-present status line broke the end-to-end tests that wait until no status is left.
 - A review found: `STATUS.md` not yet written, sign-out leaving the sign-in behind if the auth library failed, a renewal failure blaming the Accountable server, the API's list of routes open on the served app, an unused attribute and an unlisted dependency. All fixed.

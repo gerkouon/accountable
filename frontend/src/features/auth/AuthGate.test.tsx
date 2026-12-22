@@ -1,5 +1,5 @@
 import { QueryClientProvider, useQuery } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -14,11 +14,16 @@ type Sent = { url: string; token: string | undefined; body: Record<string, unkno
 type Server = {
   /** What Supabase does when asked for a token. */
   supabase?: 'works' | 'is down' | 'refuses to renew'
-  api?: () => Response
+  api?: (url: string) => Response | Promise<Response>
+  logout?: () => Promise<Response>
 }
 
 /** Stands in for Supabase Auth and for the app's own server. */
-function serve({ supabase = 'works', api = () => json({ name: 'Acme Ltd' }) }: Server = {}) {
+function serve({
+  supabase = 'works',
+  api = () => json({ name: 'Acme Ltd' }),
+  logout = async () => new Response(null, { status: 204 }),
+}: Server = {}) {
   const sent: Sent[] = []
   vi.stubGlobal(
     'fetch',
@@ -26,9 +31,9 @@ function serve({ supabase = 'works', api = () => json({ name: 'Acme Ltd' }) }: S
       const body = init?.body ? JSON.parse(String(init.body)) : {}
       const headers = (init?.headers ?? {}) as Record<string, string>
       sent.push({ url, token: headers.Authorization, body })
-      if (!url.startsWith('http://supabase.test')) return api()
+      if (!url.startsWith('http://supabase.test')) return api(url)
       if (supabase === 'is down') throw new TypeError('Failed to fetch')
-      if (url.includes('/logout')) return new Response(null, { status: 204 })
+      if (url.includes('/logout')) return logout()
       const renewing = url.includes('grant_type=refresh_token')
       if (renewing ? supabase === 'refuses to renew' : body.password !== TEST_PASSWORD) {
         return json({ error_code: 'invalid_credentials', msg: 'Invalid login credentials' }, 400)
@@ -70,7 +75,14 @@ async function open(route = '/contacts/5') {
       </MemoryRouter>
     </QueryClientProvider>,
   )
-  return { client, user: userEvent.setup() }
+  return { client, user: userEvent.setup(), api, signOut }
+}
+
+/** An answer the test gives when it chooses to, to stand for a slow one. */
+function heldAnswer() {
+  let give!: (response: Response) => void
+  const promise = new Promise<Response>((resolve) => (give = resolve))
+  return { promise, give }
 }
 
 const signInScreen = () => screen.findByRole('heading', { level: 1, name: 'Sign in' })
@@ -208,5 +220,52 @@ describe('signing out', () => {
     await user.click(screen.getByRole('button', { name: 'Sign out' }))
     expect(await signInScreen()).toBeVisible()
     await waitFor(() => expect(localStorage.getItem('accountable.session')).toBeNull())
+  })
+})
+
+describe('an answer that arrives after the next sign-in', () => {
+  it('AUTH-5 a refusal of a call from the earlier sign-in leaves the new one alone', async () => {
+    storeSession()
+    const late = heldAnswer()
+    serve({ api: (url) => (url === '/api/slow' ? late.promise : json({ name: 'Acme Ltd' })) })
+    const { user, api } = await open()
+    await screen.findByText('Acme Ltd')
+    const slow = api.get('/slow')
+
+    await user.click(screen.getByRole('button', { name: 'Sign out' }))
+    await signInScreen()
+    await fillIn(user, TEST_PASSWORD)
+    await screen.findByText('Acme Ltd')
+    await act(async () => {
+      late.give(json({ detail: 'Sign in first.' }, 401))
+      await expect(slow).rejects.toMatchObject({ status: 401 })
+    })
+
+    expect(screen.getByText('Acme Ltd')).toBeVisible()
+    expect(localStorage.getItem('accountable.session')).toContain('new-token')
+  })
+
+  it('AUTH-6 a sign-out that finishes late keeps the new sign-in', async () => {
+    storeSession()
+    const late = heldAnswer()
+    const { sent } = serve({ logout: () => late.promise })
+    const { user, signOut } = await open()
+    await screen.findByText('Acme Ltd')
+
+    let leaving!: Promise<void>
+    act(() => {
+      leaving = signOut()
+    })
+    await signInScreen()
+    await waitFor(() => expect(sent.some((call) => call.url.includes('/logout'))).toBe(true))
+    await fillIn(user, TEST_PASSWORD)
+    await screen.findByText('Acme Ltd')
+    await act(async () => {
+      late.give(new Response(null, { status: 204 }))
+      await leaving
+    })
+
+    expect(screen.getByText('Acme Ltd')).toBeVisible()
+    expect(localStorage.getItem('accountable.session')).toContain('new-token')
   })
 })
