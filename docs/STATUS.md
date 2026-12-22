@@ -2,6 +2,14 @@
 
 The MVP is built. It followed `docs/changes/mvp/plan.md`, one phase at a time. `docs/spec.md` describes the product as it stands. This file says what has been done, so work can pick up from here.
 
+## Project subagents (the `subagents` change)
+
+Two subagents in `.claude/agents/`, both on Haiku. See `docs/changes/subagents/`.
+
+- **`reviewer`** reviews a branch against `docs/REVIEW.md` and reports Important findings and up to five Nits. It reads commits and uncommitted work, and it runs only read-only git commands. Its Bash is limited by a hook, `scripts/review-readonly.mjs`, which allows only one read-only git or grep command.
+- **`ui-check`** opens each page of the running app (`npm run dev`) through the Playwright MCP server, in light and dark mode, and checks it against the brand skill and `docs/spec.md`. It has no Bash and no file-changing tools. It clicks only navigation, because the app saves every click that changes data. Screenshots go to `.playwright-mcp/`.
+- **Not yet run.** Both load at session start. Check them with `/agents`, then run each once on a real branch.
+
 ## Dark mode (the `dark-mode` change)
 
 A toggle at the bottom of the rail switches between light and dark, and the browser remembers the choice (THM-1 to THM-4). Frontend only, with no new dependency. See `docs/changes/dark-mode/`, which also has screenshots of the dashboard and the pipeline in both modes.
