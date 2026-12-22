@@ -4,7 +4,8 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 
 ## Where to find things
 
-- `docs/spec.md`: the whole product as it stands today. Read this first.
+- `docs/spec.md`: a short summary of the whole product as it stands today, with an index. Read this first.
+- `docs/specs/`: the detail, one file per area. Then read only the area files the current change touches.
 - `docs/TECH_STACK.md`: the stack
 - `docs/STANDARDS.md`: the coding guidelines. Read them before you write code.
 - `docs/STATUS.md`: what's done so far
@@ -15,7 +16,7 @@ Update `docs/STATUS.md` when you finish a piece of work
 
 - Each change has a folder, `docs/changes/<branch name>/`, with its `intent.md` (what and why) and `plan.md` (how).
 - Read only the folder of the change you are working on. Leave the other folders alone.
-- When a change alters what the product does or how it is built, update `docs/spec.md` as part of it.
+- When a change alters what the product does or how it is built, update the spec files it affects as part of it: the area files in `docs/specs/`, and `docs/spec.md` when its summary or index changes.
 - When the build departs from `plan.md`, update the plan to match, in the same change.
 - The person makes the commits and pushes. Leave your changes uncommitted unless they ask you to commit or push.
 - At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md`.

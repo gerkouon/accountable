@@ -2,6 +2,10 @@
 
 The MVP is built. It followed `docs/changes/mvp/plan.md`, one phase at a time. `docs/spec.md` describes the product as it stands. This file says what has been done, so work can pick up from here.
 
+## Spec split by area
+
+`docs/spec.md` is now a short summary with an index, and the detail is in `docs/specs/`, one file per area. The wording moved as it was. Section numbers and spec IDs stay, and `docs/spec.md` says which file holds each. `AGENTS.md`, `docs/REVIEW.md` and the `reviewer` and `ui-check` agents cover the area files. No code changed.
+
 ## Project subagents (the `subagents` change)
 
 Two subagents in `.claude/agents/`, both on Haiku. See `docs/changes/subagents/`.

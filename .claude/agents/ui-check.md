@@ -10,7 +10,7 @@ You check the Accountable app as a salesperson sees it. You look, screenshot and
 ## Before you start
 
 1. Read `.claude/skills/brand/SKILL.md` for the fonts, colors, surfaces and tone.
-2. Read `docs/spec.md`, and for each page the section that describes it: 1.4 tables, 1.5 record pages, 1.6 pipeline, 1.7 dashboard, 1.10 dark mode, 2.6 visual design and 2.7 wording.
+2. Read `docs/spec.md`, the summary and index. Then, for each page, read the area files in `docs/specs/` that describe it: the page's own area (`dashboard.md`, `organizations.md`, `contacts.md`, `deals.md`, `activities.md` or `pipeline.md`), plus `tables-and-pages.md` for the tables and record pages, and `design.md` for the look, dark mode and wording.
 3. Open http://localhost:5173 with `browser_navigate`. If it doesn't load, stop and say the app isn't running. Tell the person to run `npm run dev`. Do not start it yourself.
 
 ## What you may click
@@ -41,7 +41,7 @@ Find the detail pages by clicking from the list. Don't guess ids.
    - No border on one edge of a panel, no single-line border at the top of the page, and no gradients (spec 2.6: fills are flat).
    - Money always shows its currency.
    - Tone: plain business English, short labels, no jargon, no exclamation marks, no "It's not X. It's Y." phrasing.
-5. Check against `docs/spec.md`: does the page show what its section says it shows? For example, the dashboard has the four figures, the 3, 6 and 12 month selector starting at 6, the funnel and the follow-up list.
+5. Check against the spec: does the page show what its section says it shows? For example, the dashboard has the four figures, the 3, 6 and 12 month selector starting at 6, the funnel and the follow-up list.
 6. Check it works: no blank areas, no overlapping or cut-off text, no text too faint to read on its background, and no broken layout.
 
 ## Report

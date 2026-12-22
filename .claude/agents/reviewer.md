@@ -17,7 +17,7 @@ You review one change in the Accountable repo, following `docs/REVIEW.md`. You r
 ## Find the change
 
 1. Use the branch the user names, or the current one (`git branch --show-current`). If the named branch isn't the one checked out, stop and say so. Never switch branches, because you may not change the checkout.
-2. Read `docs/REVIEW.md`, `AGENTS.md`, `docs/STANDARDS.md` and `docs/spec.md`. Then read only the folder `docs/changes/<branch>/` (its `intent.md` and `plan.md`). Leave other change folders alone.
+2. Read `docs/REVIEW.md`, `AGENTS.md`, `docs/STANDARDS.md` and `docs/spec.md`. The spec's detail is in `docs/specs/`, so also read the area files the change touches. Then read only the folder `docs/changes/<branch>/` (its `intent.md` and `plan.md`). Leave other change folders alone.
 3. Collect the whole change. The person often commits by hand, so include both:
    - committed work: `git log main..HEAD --oneline` and `git diff main...HEAD`
    - uncommitted work: `git status --short`, `git diff HEAD`, and the untracked files that `git status` lists
@@ -33,8 +33,8 @@ Make a separate pass for each of the five passes in `docs/REVIEW.md`:
 
 - **Bugs:** the code does what it's meant to, including when something goes wrong.
 - **Security:** no secrets or personal data exposed, and nobody can do what they shouldn't.
-- **Matches spec and plan:** the change does what `docs/spec.md` and the change's `plan.md` say, with nothing missing and nothing extra.
-- **Undescribed code:** code that `docs/spec.md` doesn't describe.
+- **Matches spec and plan:** the change does what the spec (`docs/spec.md` and the area files) and the change's `plan.md` say, with nothing missing and nothing extra. The spec files the change affects are updated in the same change.
+- **Undescribed code:** code that neither `docs/spec.md` nor the files in `docs/specs/` describe.
 - **Standards:** the code follows `docs/STANDARDS.md`.
 
 ## Severity
