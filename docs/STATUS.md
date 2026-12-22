@@ -2,6 +2,10 @@
 
 The MVP is built. It followed `docs/changes/mvp/plan.md`, one phase at a time. `docs/spec.md` describes the product as it stands. This file says what has been done, so work can pick up from here.
 
+## Spec for `multi-user` (not built yet)
+
+`docs/spec.md` and `docs/specs/` now describe the product as it will be once `docs/changes/multi-user/` is merged: sign-in, one shared database on Supabase, search, the user menu and Render. There are two new area files, `sign-in.md` and `search.md`. There is no `plan.md` yet and no code changed.
+
 ## Spec split by area
 
 `docs/spec.md` is now a short summary with an index, and the detail is in `docs/specs/`, one file per area. The wording moved as it was. Section numbers and spec IDs stay, and `docs/spec.md` says which file holds each. `AGENTS.md`, `docs/REVIEW.md` and the `reviewer` and `ui-check` agents cover the area files. No code changed.

@@ -24,7 +24,7 @@ What the Organizations, Contacts and Deals tables, record pages and forms share.
 
 - **DET-4** Each page has Edit and Delete. Deleting from a page returns to that section's table.
 
-The deal lists on organization and contact pages mark late deals too. Each record page also shows the date the record was added.
+The deal lists on organization and contact pages mark late deals too. Each record page also shows the date the record was added and who added it (AUTH-9).
 
 ## Visual design (2.6)
 
@@ -51,5 +51,5 @@ The mockup covers the dashboard and the pipeline only. The other screens follow 
 | Search found nothing | Nothing matches "harbor". Clear search |
 | Filter found nothing | Nothing matches the current filter. Clear filter |
 | Validation | Enter a name. Choose an organization. Choose a main contact. Enter a valid email address. Enter a valid web address. Enter a value of 0 or more. Enter a whole number of dollars. Enter a probability from 0 to 100. Enter a description. Choose a time that isn't in the future. Add a follow-up date before marking it done. |
-| Server unreachable | Can't reach the Accountable server. Check that it is running, then reload. |
+| Server unreachable | Can't reach the Accountable server. Check your internet connection, then reload. |
 | Page or record not found | Page not found. The address may be wrong, or the record may have been deleted. Go to the dashboard. |

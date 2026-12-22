@@ -1,26 +1,26 @@
 # Spec: Design
 
-The look, the layout, light and dark mode, and quality, on every screen. Part of [the spec](../spec.md).
+The look, the layout, the theme and quality, on every screen. Part of [the spec](../spec.md).
 
 ## Quality (1.9)
 
 - **QUA-1** Designed for 1280 pixels wide and up, on a laptop or desktop. There is no phone layout.
-- **QUA-2** Everything works with the keyboard, with a visible focus ring, labels on every field, and dialogs that hold focus and give it back to the button that opened them.
+- **QUA-2** Everything works with the keyboard, with a visible focus ring, labels on every field, menus that close with Escape, and dialogs that hold focus and give it back to the button that opened them.
 - **QUA-3** In both light and dark mode, text meets 4.5:1 contrast, and form edges and chart marks meet 3:1 or are labeled. Color is never the only signal. Each dashboard chart also has its figures in a table for screen readers.
 - **QUA-4** Animations are short, and under the reduced-motion setting they take no visible time.
-- **QUA-5** No error appears in the browser console on any screen.
+- **QUA-5** No error appears in the browser console on any screen. The one exception is the browser's own line for a sign-in that Supabase refused.
 - **QUA-6** A screen with no records, no search results, a loading state or a server error each has a plain message, never a blank page.
 
 ## Dark mode (1.10)
 
-- **THM-1** Light mode is the default. The device's own dark mode setting is not followed.
-- **THM-2** A toggle at the bottom of the rail, on every page, switches between light and dark. The change shows at once, without a reload, and the page stays as it was, with its address, search, sort and scroll position.
-- **THM-3** The choice is remembered in this browser, so it survives a reload and a restart. It is not part of the data, so `npm run seed` leaves it alone. A page opened in dark mode is dark from the start, with no flash of light.
-- **THM-4** Everything follows the mode: every page, the charts, dialogs, toasts, tooltips, the loading, empty, error and not-found states, and the browser's own selects, date fields and scrollbars. The bright fills keep their colors (2.6).
+- **THM-1** The theme is Light, Dark or System. Light is the default. System follows the device's dark mode setting, and changes with it while the app is open. Light and Dark don't follow it.
+- **THM-2** The theme is chosen in the menu under your initials. The change shows at once, without a reload, and the page stays as it was, with its address, search, sort and scroll position.
+- **THM-3** The choice is remembered in this browser, so it survives a reload, a restart and signing out. It is not part of the data. A page opened in dark mode, the sign-in screen included, is dark from the start, with no flash of light.
+- **THM-4** Everything follows the mode: every page, the sign-in screen, the top bar, menus and search results, the charts, dialogs, toasts, tooltips, the loading, empty, error and not-found states, and the browser's own selects, date fields and scrollbars. The bright fills keep their colors (2.6).
 
 ## Light and dark in code (2.5)
 
-- **Light and dark:** every color is a token named by role, defined once in `styles/index.css` with a value for each mode. An attribute on the root element picks the mode, and `color-scheme` is set with it. Components and charts use the tokens, with no color values or dark overrides of their own. The choice is kept in `localStorage`, and a small script in `index.html` applies it before the first paint. This needs no new dependency.
+- **Light and dark:** every color is a token named by role, defined once in `styles/index.css` with a value for each mode. An attribute on the root element picks the mode, and `color-scheme` is set with it. Components and charts use the tokens, with no color values or dark overrides of their own. The choice (`light`, `dark` or `system`) is kept in `localStorage`, and a small script in `index.html` applies it before the first paint. For `system` the app asks the device and listens for changes. This needs no new dependency.
 
 ## Visual design (2.6)
 
@@ -100,6 +100,8 @@ Follows the `brand` skill, which takes priority over any other design guidance. 
 
 **Layout.** A white rounded rail floats on the page background at the left. It is 88 px wide with 20 px corners, 16 px in from the edges, and stays in view when the page scrolls. At the top is a Midnight tile with an italic A in Instrument Serif, which stands in until there is a logo. Under it are the five sections, each an icon over a 12 px label: Dashboard, Orgs, Contacts, Deals, Pipeline. The current section has a solid Sea Green fill and a bold label. The Orgs link's accessible name is `Orgs, Organizations`. Content sits to the right with 32 px padding, centred with a maximum width of 1440 px. The pipeline uses the full width.
 
+**Top bar.** Above the content on every signed-in page, on the page background with no fill and no line under it: the search box at the left and the initials button at the right ([search.md](search.md), [sign-in.md](sign-in.md)). It is as wide as the content, and on the pipeline as wide as the window beside the rail. It scrolls up with the page and stays put when the pipeline scrolls sideways.
+
 **Dark mode**
 
 Layout, type and shapes are the same in both modes. The surfaces and the ink on them come from the `brand` skill.
@@ -108,7 +110,7 @@ Layout, type and shapes are the same in both modes. The surfaces and the ink on 
 |---|---|---|---|
 | Page | `#F0F4F5` | `#04232E` | |
 | Panel | `#FFFFFF` | `#000000` | 1.3:1 on the page |
-| Raised: a card under the pointer or being dragged | `#FFFFFF` | `#0A3442` | |
+| Raised: a card under the pointer or being dragged, menus and search results | `#FFFFFF` | `#0A3442` | |
 | Text (ink) | Midnight `#073B4C` | Sea Mist `#CDD8DB` | 14.4:1 on panels, 9.1:1 or better on the others |
 | Muted text | `#456C79` | `#8FADB7` | 8.8:1 on panels, 5.5:1 or better on the others |
 | Input outline | `#6A8994` | `#6A8994` | 5.6:1 on panels, 4.3:1 on the page |
@@ -131,18 +133,12 @@ The chip tints become dark ones, with Sea Mist text and the same colored dots: S
 - The month selector and status filter stay a Midnight bar. The chosen option is Sea Mist with Midnight text. The count beside each status is at 70 percent strength in light mode and 80 percent in dark, so it stays readable on Sea Mist.
 - The dot on a Done chip follows positive text, and the dot on a chip for a later day follows muted text, so both lighten.
 - The pale edge of the box behind a hovered bar is Midnight.
-- The rail's A tile, toasts and tooltips stay Midnight with their light text.
+- The rail's A tile, the initials button, toasts and tooltips stay Midnight with their light text.
 - The dialog backdrop is Midnight at 70 percent, so a black dialog stands out from what is behind it.
 - Shadows hardly show on a dark page, so the surface colors are what set panels and cards apart.
-
-**Toggle.** An icon button at the bottom of the rail, with a tooltip, showing a moon in light mode and a sun in dark mode. Its name and tooltip say what it will do (2.7).
 
 ## Wording (2.7)
 
 Plain business English, in sentence case, short, with no exclamation marks and no jargon.
-
-| Where | Text |
-|---|---|
-| Mode toggle | Switch to dark mode. Switch to light mode. |
 
 Counts use the right singular or plural: `1 contact`, `2 contacts`.

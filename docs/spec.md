@@ -2,15 +2,15 @@
 
 What the whole product does and how it is built, as it stands today. This page is the summary. The detail is in one file per area in `docs/specs/`. When a change alters either, this page and the area files it affects change with it.
 
-Also read `docs/TECH_STACK.md` (the stack) and the `brand` skill (fonts, colors, tone). `docs/mockups/2-bold.html` is the visual reference for the dashboard and the pipeline. Open it in a browser. A screenshot of each screen sits beside it, and the pipeline's drag and drop works in it. The other two mockups were not chosen. The mockups show light mode only, so dark mode follows section 2.6.
+Also read `docs/TECH_STACK.md` (the stack) and the `brand` skill (fonts, colors, tone). `docs/mockups/2-bold.html` is the visual reference for the dashboard and the pipeline. Open it in a browser. A screenshot of each screen sits beside it, and the pipeline's drag and drop works in it. The other two mockups were not chosen. The mockups show light mode only, so dark mode follows section 2.6. They don't show the top bar or the sign-in screen, which follow sections 2.6 and `sign-in.md`.
 
 ## Problem
 
-A small business keeps track of its customers and sales in spreadsheets, inboxes and people's heads. Nobody can see at a glance which companies we deal with, who our contacts are, what's in the sales pipeline, what happened last with a customer or what needs doing next.
+A small business keeps track of its customers and sales in spreadsheets, inboxes and people's heads. Nobody can see at a glance which companies we deal with, who our contacts are, what's in the sales pipeline, what happened last with a customer or what needs doing next. The team can't share one set of records, and there's no quick way to find one.
 
 ## The product
 
-Accountable is a business management system: a sales CRM that will grow into a full Business OS, including ERP. Today it is a complete sales CRM for one salesperson, who uses it every day on their own computer. It should feel sharp, modern and professional, and be a pleasure to use. The dashboard should be visually stunning. It has a light mode and a dark mode.
+Accountable is a business management system: a sales CRM that will grow into a full Business OS, including ERP. Today it is a complete sales CRM for a small team, who share one Accountable on the web. Everyone signs in and works on the same organizations, contacts and deals, and each record shows who added it. It should feel sharp, modern and professional, and be a pleasure to use. The dashboard should be visually stunning. It has a light mode and a dark mode.
 
 It has five sections:
 
@@ -20,18 +20,22 @@ It has five sections:
 - **Deals**: the potential sales, with each one's stage, value and close date.
 - **Pipeline**: the deals as cards on a board, one column per stage.
 
-It does not have: sign-in, user accounts or several users; a record of who did what; access from another computer; a layout for phones; following the device's own dark mode setting; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data.
+A top bar on every page has a search box that finds any organization, contact or deal, and a menu under your initials for the theme and signing out.
 
-It is built for up to a few hundred records in total. No other systems are involved.
+It does not have: roles or permissions; a sign-up page, a password reset, or signing in with Google or a magic link; a history of changes, beyond who added a record and who last changed it; live updates while a page is open; a warning when two people edit the same record, where the last save wins; a layout for phones; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data, including moving an older local database to Supabase.
+
+It is built for a small team and up to a few hundred records in total. It relies on two other services: Supabase, for sign-in and the database, and Render, which runs it.
 
 ## Every record
 
-Required fields are marked with *. Text is trimmed before it is saved.
+Required fields are marked with *. Text is trimmed before it is saved. Each organization, contact, deal and activity records who added it and who last changed it ([sign-in.md](specs/sign-in.md)).
 
 ## Index
 
 | File | What is in it | IDs |
 |---|---|---|
+| [sign-in.md](specs/sign-in.md) | Signing in and out, people, who added what, the user menu | AUTH |
+| [search.md](specs/search.md) | The search box in the top bar | SRCH |
 | [organizations.md](specs/organizations.md) | Organization fields, delete rule, page, API, wording | RUL-1, DET-1 |
 | [contacts.md](specs/contacts.md) | Contact fields, delete and move rules, page, API, wording | RUL-3, RUL-9, DET-2 |
 | [deals.md](specs/deals.md) | Deal fields, stages, stage change and money rules, page, API, form | RUL-2, RUL-6 to 8, RUL-10, RUL-11, DET-3 |
@@ -39,8 +43,8 @@ Required fields are marked with *. Text is trimmed before it is saved.
 | [activities.md](specs/activities.md) | Activities, system entries, timelines and follow-ups | RUL-4, RUL-5, DET-5 to 8 |
 | [dashboard.md](specs/dashboard.md) | Figures, charts, lists, layout and wording | DSH |
 | [tables-and-pages.md](specs/tables-and-pages.md) | Search, sort and filter, the three tables, dialogs, shared wording | TBL, DET-4 |
-| [design.md](specs/design.md) | Colors, type, layout, buttons, dark mode, quality | QUA, THM |
-| [platform.md](specs/platform.md) | Running, folders, data model, shared API and frontend rules | RUN |
+| [design.md](specs/design.md) | Colors, type, layout, buttons, theme, quality | QUA, THM |
+| [platform.md](specs/platform.md) | Running, settings, data model, shared API and frontend rules, deployment | RUN |
 | [sample-data.md](specs/sample-data.md) | What the sample data holds and how it is seeded | SEED |
 | [testing.md](specs/testing.md) | Test layers, coverage, checks, hooks, agents, CI |  |
 
@@ -60,11 +64,14 @@ Text and code refer to sections by number, such as `2.6`. Each area file keeps t
 | 1.8 Sample data | [sample-data](specs/sample-data.md) |
 | 1.9 Quality | [design](specs/design.md) |
 | 1.10 Dark mode | [design](specs/design.md) |
+| 1.11 Sign-in and people | [sign-in](specs/sign-in.md) |
+| 1.12 Search | [search](specs/search.md) |
 | 2.1 Architecture | [platform](specs/platform.md) |
 | 2.2 Data model | [platform](specs/platform.md) |
-| 2.3 API | [platform](specs/platform.md), [organizations](specs/organizations.md), [contacts](specs/contacts.md), [deals](specs/deals.md), [pipeline](specs/pipeline.md), [activities](specs/activities.md), [dashboard](specs/dashboard.md) |
-| 2.4 How the rules are done | [platform](specs/platform.md), [deals](specs/deals.md), [pipeline](specs/pipeline.md), [activities](specs/activities.md), [dashboard](specs/dashboard.md), [sample-data](specs/sample-data.md) |
-| 2.5 Frontend | [platform](specs/platform.md), [deals](specs/deals.md), [pipeline](specs/pipeline.md), [activities](specs/activities.md), [design](specs/design.md) |
-| 2.6 Visual design | [design](specs/design.md), [dashboard](specs/dashboard.md), [pipeline](specs/pipeline.md), [tables-and-pages](specs/tables-and-pages.md) |
-| 2.7 Wording | [design](specs/design.md), [tables-and-pages](specs/tables-and-pages.md), [organizations](specs/organizations.md), [contacts](specs/contacts.md), [activities](specs/activities.md), [dashboard](specs/dashboard.md), [pipeline](specs/pipeline.md) |
+| 2.3 API | [platform](specs/platform.md), [sign-in](specs/sign-in.md), [search](specs/search.md), [organizations](specs/organizations.md), [contacts](specs/contacts.md), [deals](specs/deals.md), [pipeline](specs/pipeline.md), [activities](specs/activities.md), [dashboard](specs/dashboard.md) |
+| 2.4 How the rules are done | [platform](specs/platform.md), [sign-in](specs/sign-in.md), [search](specs/search.md), [deals](specs/deals.md), [pipeline](specs/pipeline.md), [activities](specs/activities.md), [dashboard](specs/dashboard.md), [sample-data](specs/sample-data.md) |
+| 2.5 Frontend | [platform](specs/platform.md), [sign-in](specs/sign-in.md), [search](specs/search.md), [deals](specs/deals.md), [pipeline](specs/pipeline.md), [activities](specs/activities.md), [design](specs/design.md) |
+| 2.6 Visual design | [design](specs/design.md), [sign-in](specs/sign-in.md), [search](specs/search.md), [dashboard](specs/dashboard.md), [pipeline](specs/pipeline.md), [tables-and-pages](specs/tables-and-pages.md) |
+| 2.7 Wording | [design](specs/design.md), [sign-in](specs/sign-in.md), [search](specs/search.md), [tables-and-pages](specs/tables-and-pages.md), [organizations](specs/organizations.md), [contacts](specs/contacts.md), [activities](specs/activities.md), [dashboard](specs/dashboard.md), [pipeline](specs/pipeline.md) |
 | 2.8 Testing | [testing](specs/testing.md) |
+| 2.9 Deployment | [platform](specs/platform.md) |

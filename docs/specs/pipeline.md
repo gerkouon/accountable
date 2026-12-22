@@ -54,7 +54,7 @@ Pipeline                          [ Open value USD 640,000 ] [ Expected revenue 
   [ card ]  [ card ] ...
 ```
 
-- The board fills the height of the window. The six columns are white with 20 px corners and share the width, each at least 232 px wide. All six fit on a 1920 px screen. On a narrower screen the window scrolls sideways, and at 1280 px about four and a half show. The title and figures scroll with it and the rail stays. Each column scrolls up and down on its own, with its header fixed.
+- The board fills the height of the window under the top bar. The six columns are white with 20 px corners and share the width, each at least 232 px wide. All six fit on a 1920 px screen. On a narrower screen the window scrolls sideways, and at 1280 px about four and a half show. The title and figures scroll with it, and the rail and the top bar stay. Each column scrolls up and down on its own, with its header fixed.
 - A column header is filled with the stage's color (the table above). It holds the stage name in 17 px semibold, a count pill, the plus button, the total in mono 20 px, and under it `Expected USD 7,045`, or `Won to date` or `Lost to date`.
 - A card is Page grey with 14 px corners. It shows the name in semibold (two lines at most), then `Organization · Contact` in muted text on one line, then value in mono beside the probability, then the close date with a small calendar icon. The probability is a number with a ring beside it, filled in Midnight as far as the percentage. A late card has its date in alert text, semibold, and a 20 px Late chip at the right. On hover a card turns white and lifts a little.
 - The two figures at the top are small tiles: Open value on Sea Green and Expected revenue on Marigold, then the primary Add deal button.
