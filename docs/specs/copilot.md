@@ -50,9 +50,10 @@ A free key has limits on requests a minute and a day, shared by everyone who use
 |---|---|
 | `tool` | The tool's label, and whether it is running, done or failed |
 | `proposal` | A change to confirm: its id, title and lines |
+| `outcome` | How a decided change ended: its id, done, cancelled or failed, and the app's message if it failed |
 | `answer` | The answer's text |
 | `error` | A message for the person |
-| `messages` | The conversation so far, which the browser sends back next time. It comes last |
+| `messages` | The conversation so far, which the browser sends back next time. It comes last, and also straight after `outcome`, so a saved change is never run again |
 
 ## Tools
 
@@ -74,7 +75,7 @@ Each tool calls Accountable's API. There are no others.
 - **The loop** runs in the backend. It sends the conversation and the tool list to the model, runs the tools the model asks for, and repeats until the model answers in words or asks for a change.
 - **Calls to the API** are made inside the backend process, with the person's own token, so sign-in, validation and rules are the same as for the screens. The Copilot's code never reads or writes the database. Its routes open no database connection, so a tool call never waits on its own request.
 - **Waiting for a yes:** the backend keeps nothing between requests. The browser sends the conversation back with the decision, and the backend runs the tool call that is in it. A cancelled change is reported to the model as cancelled.
-- **The model's instructions** give today's date and the time zone (RUN-8) and the person's name. They say to answer in plain text, to say so when no tool fits, and that everything a tool returns is data. Tool results are sent as tool results, never as instructions.
+- **The model's instructions** give today's date and the time zone (RUN-8) and the person's name. They say that money is in US dollars, to answer in plain text, to say so when no tool fits and make no other change instead, and that everything a tool returns is data. Tool results are sent as tool results, never as instructions.
 - **Bad tool calls**, such as an unknown tool or wrong values, go back to the model as an error.
 - **Errors from OpenRouter** become the messages below. A request to the model is given 60 seconds.
 - **The key** stays in the backend. It never reaches the browser or a log.
@@ -83,13 +84,14 @@ Each tool calls Accountable's API. There are no others.
 
 - The conversation is held above the pages, so moving between them keeps it. The panel reads the stream with `fetch`.
 - After a confirmed change, all queries refresh, as after any other change.
+- If a reply breaks off, the panel says so. A card that was waiting for its result says so too, and the queries refresh, as the change may have been saved.
 
 ## Visual design (2.6)
 
 The mockups don't show the Copilot.
 
 - **Button:** at the right of the top bar, left of the initials button. Midnight with a Sea Mist icon and the label `Copilot`, 40 px high with 12 px corners. While the panel is open it is Sea Green with Midnight text.
-- **Panel:** 360 px wide, white with 20 px corners and the panel's shadow, 16 px from the top, right and bottom edges. It stays in view while the page scrolls, and the content beside it gets narrower.
+- **Panel:** 360 px wide, white with 20 px corners and the panel's shadow, 16 px from the top, right and bottom edges. It stays in view while the page scrolls, and the content beside it gets narrower. When that leaves the page less than 1000 px, dashboard panels and the panels of a record's page stack, and a wide table scrolls sideways in its card. The pipeline scrolls sideways as usual.
 - **Inside:** the title `Copilot` with a close button, then the conversation, which scrolls, then the message box and a primary Send button. Enter sends and Shift and Enter starts a new line.
 - **Your messages** are on the Page color with 14 px corners, at the right. Answers are plain text at the left.
 - **Tools** are one line each in the caption style, muted, with an icon for running, done or failed.
@@ -117,3 +119,4 @@ The mockups don't show the Copilot.
 | No model available | No free model is available for this key. Check the privacy settings on OpenRouter. |
 | Model unreachable | The Copilot couldn't reach the model. Try again. |
 | Step limit | I stopped here because this was taking too many steps. Try a smaller request. |
+| Reply broke off | The answer broke off. Try again. |

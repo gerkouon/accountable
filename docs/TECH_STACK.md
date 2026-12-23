@@ -9,6 +9,8 @@ Prefer popular, well-supported libraries to custom code, such as for the data ta
 
 Supabase provides sign-in and the database. The browser signs in with `@supabase/auth-js`, and the backend checks each token with PyJWT. The app is deployed to Render as one web service, described by `render.yaml`.
 
+The Copilot's model comes from OpenRouter, with the key in `OPENROUTER_API_KEY` and the model in `COPILOT_MODEL` (default `openrouter/free`). The backend calls it with `httpx2`, which also makes the Copilot's calls to the app's own API inside the process. There is no agent framework or SDK. In test mode a scripted stand-in answers instead, so no test calls a real model.
+
 Commands are npm scripts in a `package.json` at the repo root, with `frontend/` as an npm workspace, so they work the same on Mac, Linux and Windows:
 
 - `npm run dev` starts the backend and the frontend together

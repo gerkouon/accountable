@@ -186,117 +186,121 @@ export function DataTable<T extends object>({
           </div>
         </EmptyState>
       ) : (
-        <table className="w-full border-collapse text-left text-[14px] leading-5">
-          <caption className="sr-only">
-            {plural(visible.length, noun.one, noun.many)}, sorted by {columnById.get(sort.id)?.header ?? 'name'}
-          </caption>
-          <thead>
-            {table.getHeaderGroups().map((group) => (
-              <tr key={group.id}>
-                {group.headers.map((header) => {
-                  const column = columnById.get(header.column.id)!
-                  const sorted = header.column.getIsSorted()
-                  const right = column.align === 'right'
-                  return (
-                    <th
-                      key={header.id}
-                      scope="col"
-                      aria-sort={
-                        sorted === 'asc'
-                          ? 'ascending'
-                          : sorted === 'desc'
-                            ? 'descending'
-                            : column.sortValue
-                              ? 'none'
-                              : undefined
-                      }
-                      style={{ width: column.width }}
-                      className="sticky top-0 z-10 h-9 bg-panel px-3 py-0 align-middle whitespace-nowrap shadow-[inset_0_-1px_0_var(--color-divider)] first:pl-6"
-                    >
-                      {column.sortValue ? (
-                        <button
-                          type="button"
-                          onClick={() => toggle(column.id)}
-                          className={cn(
-                            // Full width, so right-aligned columns end where their numbers end. The arrow sits on the
-                            // far side of the heading and never moves the text.
-                            'group type-th flex w-full items-center gap-1.5 rounded text-muted hover:text-ink',
-                            right && 'flex-row-reverse',
-                            sorted && 'text-ink',
-                          )}
-                        >
-                          {column.header}
-                          {sorted === 'asc' ? (
-                            <ArrowUp size={14} aria-hidden="true" />
-                          ) : sorted === 'desc' ? (
-                            <ArrowDown size={14} aria-hidden="true" />
-                          ) : (
-                            <ArrowUpDown
-                              size={14}
-                              aria-hidden="true"
-                              className="opacity-0 group-hover:opacity-70 group-focus-visible:opacity-70"
-                            />
-                          )}
-                        </button>
-                      ) : (
-                        <span className={cn('type-th text-muted', right && 'block text-right')}>{column.header}</span>
-                      )}
-                    </th>
-                  )
-                })}
-                <th
-                  scope="col"
-                  className="sticky top-0 z-10 h-9 w-[88px] bg-panel pr-6 pl-3 shadow-[inset_0_-1px_0_var(--color-divider)]"
-                >
-                  <span className="sr-only">Actions</span>
-                </th>
-              </tr>
-            ))}
-          </thead>
-          <tbody>
-            {table.getRowModel().rows.map((tableRow, index) => {
-              const row = tableRow.original
-              const label = rowLabel(row)
-              return (
-                <tr
-                  key={tableRow.id}
-                  onClick={(event) => {
-                    // The name link, the edit button and the delete button do their own thing.
-                    if ((event.target as HTMLElement).closest('a, button')) return
-                    void navigate(rowHref(row))
-                  }}
-                  className={cn(
-                    'h-[52px] cursor-pointer transition-colors duration-100 hover:bg-page',
-                    index > 0 && 'shadow-[inset_0_1px_0_var(--color-divider)]',
-                  )}
-                >
-                  {columns.map((column) => (
-                    <td
-                      key={column.id}
-                      className={cn(
-                        'px-3 py-0 align-middle first:pl-6',
-                        column.align === 'right' && 'text-right',
-                        column.nowrap && 'whitespace-nowrap',
-                      )}
-                    >
-                      {column.cell(row)}
-                    </td>
-                  ))}
-                  <td className="pr-6 pl-3 align-middle">
-                    <div className="flex justify-end gap-1">
-                      <IconButton label={`Edit ${label}`} onClick={() => onEdit(row)}>
-                        <Pencil size={16} aria-hidden="true" />
-                      </IconButton>
-                      <IconButton label={`Delete ${label}`} onClick={() => onDelete(row)}>
-                        <Trash2 size={16} aria-hidden="true" />
-                      </IconButton>
-                    </div>
-                  </td>
+        // Beside the Copilot panel a wide table scrolls sideways in its card. Only then, as a box that scrolls stops the header
+        // from staying put while the window scrolls.
+        <div className="@max-[1000px]:overflow-x-auto">
+          <table className="w-full border-collapse text-left text-[14px] leading-5">
+            <caption className="sr-only">
+              {plural(visible.length, noun.one, noun.many)}, sorted by {columnById.get(sort.id)?.header ?? 'name'}
+            </caption>
+            <thead>
+              {table.getHeaderGroups().map((group) => (
+                <tr key={group.id}>
+                  {group.headers.map((header) => {
+                    const column = columnById.get(header.column.id)!
+                    const sorted = header.column.getIsSorted()
+                    const right = column.align === 'right'
+                    return (
+                      <th
+                        key={header.id}
+                        scope="col"
+                        aria-sort={
+                          sorted === 'asc'
+                            ? 'ascending'
+                            : sorted === 'desc'
+                              ? 'descending'
+                              : column.sortValue
+                                ? 'none'
+                                : undefined
+                        }
+                        style={{ width: column.width }}
+                        className="sticky top-0 z-10 h-9 bg-panel px-3 py-0 align-middle whitespace-nowrap shadow-[inset_0_-1px_0_var(--color-divider)] first:pl-6 @max-[1000px]:px-1.5 @max-[1000px]:first:pl-4"
+                      >
+                        {column.sortValue ? (
+                          <button
+                            type="button"
+                            onClick={() => toggle(column.id)}
+                            className={cn(
+                              // Full width, so right-aligned columns end where their numbers end. The arrow sits on the
+                              // far side of the heading and never moves the text.
+                              'group type-th flex w-full items-center gap-1.5 rounded text-muted hover:text-ink',
+                              right && 'flex-row-reverse',
+                              sorted && 'text-ink',
+                            )}
+                          >
+                            {column.header}
+                            {sorted === 'asc' ? (
+                              <ArrowUp size={14} aria-hidden="true" />
+                            ) : sorted === 'desc' ? (
+                              <ArrowDown size={14} aria-hidden="true" />
+                            ) : (
+                              <ArrowUpDown
+                                size={14}
+                                aria-hidden="true"
+                                className="opacity-0 group-hover:opacity-70 group-focus-visible:opacity-70"
+                              />
+                            )}
+                          </button>
+                        ) : (
+                          <span className={cn('type-th text-muted', right && 'block text-right')}>{column.header}</span>
+                        )}
+                      </th>
+                    )
+                  })}
+                  <th
+                    scope="col"
+                    className="sticky top-0 z-10 h-9 w-[88px] bg-panel pr-6 pl-3 @max-[1000px]:w-[72px] @max-[1000px]:pr-2 @max-[1000px]:pl-1 shadow-[inset_0_-1px_0_var(--color-divider)]"
+                  >
+                    <span className="sr-only">Actions</span>
+                  </th>
                 </tr>
-              )
-            })}
-          </tbody>
-        </table>
+              ))}
+            </thead>
+            <tbody>
+              {table.getRowModel().rows.map((tableRow, index) => {
+                const row = tableRow.original
+                const label = rowLabel(row)
+                return (
+                  <tr
+                    key={tableRow.id}
+                    onClick={(event) => {
+                      // The name link, the edit button and the delete button do their own thing.
+                      if ((event.target as HTMLElement).closest('a, button')) return
+                      void navigate(rowHref(row))
+                    }}
+                    className={cn(
+                      'h-[52px] cursor-pointer transition-colors duration-100 hover:bg-page',
+                      index > 0 && 'shadow-[inset_0_1px_0_var(--color-divider)]',
+                    )}
+                  >
+                    {columns.map((column) => (
+                      <td
+                        key={column.id}
+                        className={cn(
+                          'px-3 py-0 align-middle first:pl-6 @max-[1000px]:px-1.5 @max-[1000px]:first:pl-4',
+                          column.align === 'right' && 'text-right',
+                          column.nowrap && 'whitespace-nowrap',
+                        )}
+                      >
+                        {column.cell(row)}
+                      </td>
+                    ))}
+                    <td className="pr-6 pl-3 align-middle @max-[1000px]:pr-2 @max-[1000px]:pl-1">
+                      <div className="flex justify-end gap-1">
+                        <IconButton label={`Edit ${label}`} onClick={() => onEdit(row)}>
+                          <Pencil size={16} aria-hidden="true" />
+                        </IconButton>
+                        <IconButton label={`Delete ${label}`} onClick={() => onDelete(row)}>
+                          <Trash2 size={16} aria-hidden="true" />
+                        </IconButton>
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
     </Panel>
   )

@@ -63,7 +63,7 @@ function DealView({ deal }: { deal: Deal }) {
         }
       />
       <div className="grid grid-cols-12 gap-5">
-        <Panel className="col-span-4 self-start" aria-labelledby="details-title">
+        <Panel className="col-span-4 @max-[1000px]:col-span-12 self-start" aria-labelledby="details-title">
           <h2 id="details-title" className="type-panel-title mb-4">
             Details
           </h2>
@@ -93,7 +93,10 @@ function DealView({ deal }: { deal: Deal }) {
           </dl>
           <AddedBy record={deal} className="mt-4" />
         </Panel>
-        <TimelinePanel about={{ type: 'deal', id: deal.id }} className="col-span-8 self-start" />
+        <TimelinePanel
+          about={{ type: 'deal', id: deal.id }}
+          className="col-span-8 @max-[1000px]:col-span-12 self-start"
+        />
       </div>
       <DealForm open={editing} onOpenChange={setEditing} deal={deal} />
       <DeleteDeal

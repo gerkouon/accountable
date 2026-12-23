@@ -249,6 +249,28 @@ def test_run5_test_mode_ignores_the_env_file_and_the_database_and_sign_in_settin
     assert settings.supabase_url is None and settings.supabase_publishable_key is None
 
 
+COPILOT = {"OPENROUTER_API_KEY": "sk-or-secret", "COPILOT_MODEL": "some/model:free"}
+
+
+def test_cpl14_the_copilot_settings_come_from_the_env_file_and_have_a_default(tmp_path: Path):
+    settings = load_settings({}, write_env_file(tmp_path, COPILOT))
+    assert settings.openrouter_api_key == "sk-or-secret"
+    assert settings.copilot_model == "some/model:free"
+    assert "sk-or-secret" not in repr(settings)
+    unset = load_settings({}, tmp_path / "missing.env")
+    assert unset.openrouter_api_key is None and unset.copilot_model == "openrouter/free"
+
+
+def test_cpl14_test_mode_ignores_a_real_key(tmp_path: Path):
+    environment = {
+        "ACCOUNTABLE_TEST_MODE": "1",
+        "ACCOUNTABLE_DB": str(tmp_path / "a.db"),
+        **COPILOT,
+    }
+    settings = load_settings(environment, write_env_file(tmp_path, COPILOT))
+    assert settings.openrouter_api_key is None and settings.copilot_model == "openrouter/free"
+
+
 def test_run1_a_normal_start_without_the_sign_in_settings_names_them_and_changes_nothing(
     tmp_path: Path,
 ):

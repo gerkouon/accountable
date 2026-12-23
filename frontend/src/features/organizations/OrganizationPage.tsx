@@ -70,7 +70,7 @@ function OrganizationView({ organization }: { organization: OrganizationDetail }
         }
       />
       <div className="grid grid-cols-12 gap-5">
-        <Panel className="col-span-4 self-start" aria-labelledby="details-title">
+        <Panel className="col-span-4 @max-[1000px]:col-span-12 self-start" aria-labelledby="details-title">
           <h2 id="details-title" className="type-panel-title mb-4">
             Details
           </h2>
@@ -85,7 +85,7 @@ function OrganizationView({ organization }: { organization: OrganizationDetail }
           </dl>
           <AddedBy record={organization} className="mt-4" />
         </Panel>
-        <div className="col-span-8 grid gap-5">
+        <div className="col-span-8 @max-[1000px]:col-span-12 grid gap-5">
           <Panel aria-labelledby="contacts-title">
             <div className="mb-3 flex items-start justify-between gap-4">
               <div>

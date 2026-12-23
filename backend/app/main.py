@@ -22,6 +22,9 @@ from app.auth.router import router as auth_router
 from app.auth.tokens import TokenChecker, supabase_checker
 from app.config import ConfigError, Settings, load_settings
 from app.contacts.router import router as contacts_router
+from app.copilot.model import Model, OpenRouter
+from app.copilot.router import router as copilot_router
+from app.copilot.standin import StandinModel
 from app.dashboard.router import router as dashboard_router
 from app.db import engine_for, make_engine, transaction
 from app.deals.router import router as deals_router
@@ -44,6 +47,7 @@ API_ROUTERS = (
     activities_router,
     dashboard_router,
     search_router,
+    copilot_router,
 )
 
 
@@ -102,6 +106,15 @@ def _token_checker(settings: Settings) -> TokenChecker:
     return supabase_checker(settings.supabase_url)
 
 
+def _copilot_model(settings: Settings) -> Model | None:
+    """None without a key, so the panel can say so (CPL-14)."""
+    if settings.test_mode:
+        return StandinModel()
+    if settings.openrouter_api_key is None:
+        return None
+    return OpenRouter(settings.openrouter_api_key, settings.copilot_model)
+
+
 def _add_web_app(app: FastAPI, folder: Path) -> None:
     """Serve the built web app, so one address does everything (RUN-10). It holds no data."""
     folder = folder.resolve()
@@ -134,6 +147,7 @@ def create_app(settings: Settings | None = None, *, web_app: Path | None = None)
     app.state.settings = settings
     app.state.engine = engine
     app.state.token_checker = token_checker
+    app.state.copilot_model = _copilot_model(settings)
     hosts = ALLOWED_HOSTS + ([settings.render_host] if settings.render_host else [])
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts)
 

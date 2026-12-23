@@ -58,7 +58,7 @@ async function bearerToken(): Promise<string | undefined> {
   }
 }
 
-async function send(method: string, path: string, body?: unknown): Promise<Response> {
+async function send(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<Response> {
   const headers: Record<string, string> = {}
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   const token = await bearerToken()
@@ -68,42 +68,54 @@ async function send(method: string, path: string, body?: unknown): Promise<Respo
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
+      signal,
     })
   } catch {
     throw new ApiError(0, UNREACHABLE_MESSAGE)
   }
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+/** Sends a call, and ends the sign-in if the server refuses it. */
+async function sendSignedIn(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<Response> {
   const signIn = currentSignIn()
-  const response = await send(method, path, body)
+  const response = await send(method, path, body, signal)
   if (response.status === 401) await endSession(signIn)
+  return response
+}
 
+async function parsedBody(response: Response): Promise<unknown> {
   const text = await response.text()
-  let parsed: unknown = null
-  if (text) {
-    try {
-      parsed = JSON.parse(text)
-    } catch {
-      parsed = text
-    }
+  if (!text) return null
+  try {
+    return JSON.parse(text)
+  } catch {
+    return text
   }
-  if (!response.ok) {
-    // A proxy with no server behind it answers 502 or 504 with plain text.
-    if (response.status === 502 || response.status === 503 || response.status === 504) {
-      throw new ApiError(0, UNREACHABLE_MESSAGE, parsed)
-    }
-    const detail = (parsed as { detail?: unknown } | null)?.detail
-    throw new ApiError(
-      response.status,
-      typeof detail === 'string' ? detail : `The request failed (${response.status}).`,
-      parsed,
-    )
-  }
+}
+
+function failure(status: number, body: unknown): ApiError {
+  // A proxy with no server behind it answers 502 or 504 with plain text.
+  if (status === 502 || status === 503 || status === 504) return new ApiError(0, UNREACHABLE_MESSAGE, body)
+  const detail = (body as { detail?: unknown } | null)?.detail
+  return new ApiError(status, typeof detail === 'string' ? detail : `The request failed (${status}).`, body)
+}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const response = await sendSignedIn(method, path, body)
+  const parsed = await parsedBody(response)
+  if (!response.ok) throw failure(response.status, parsed)
   return parsed as T
 }
 
+/** A call whose answer is read as it arrives. The same sign-in and errors as every other call. */
+async function stream(path: string, body: unknown, signal: AbortSignal): Promise<Response> {
+  const response = await sendSignedIn('POST', path, body, signal)
+  if (!response.ok) throw failure(response.status, await parsedBody(response))
+  return response
+}
+
 export const api = {
+  stream,
   get: <T>(path: string) => request<T>('GET', path),
   post: <T>(path: string, body?: unknown) => request<T>('POST', path, body ?? {}),
   patch: <T>(path: string, body: unknown) => request<T>('PATCH', path, body),

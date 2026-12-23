@@ -66,7 +66,7 @@ function ContactView({ contact }: { contact: ContactDetail }) {
         }
       />
       <div className="grid grid-cols-12 gap-5">
-        <Panel className="col-span-4 self-start" aria-labelledby="details-title">
+        <Panel className="col-span-4 @max-[1000px]:col-span-12 self-start" aria-labelledby="details-title">
           <h2 id="details-title" className="type-panel-title mb-4">
             Details
           </h2>
@@ -95,7 +95,7 @@ function ContactView({ contact }: { contact: ContactDetail }) {
           </dl>
           <AddedBy record={contact} className="mt-4" />
         </Panel>
-        <div className="col-span-8 grid gap-5">
+        <div className="col-span-8 @max-[1000px]:col-span-12 grid gap-5">
           <Panel aria-labelledby="deals-title">
             <h2 id="deals-title" className="type-panel-title mb-1">
               Deals

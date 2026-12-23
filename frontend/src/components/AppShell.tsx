@@ -71,10 +71,12 @@ type TopBarProps = {
   search?: ReactNode
   /** The button for the person signed in, at the right. */
   account?: ReactNode
+  /** The Copilot's button, left of the account. */
+  assistant?: ReactNode
 }
 
 /** On the page background, with no fill and no line. It scrolls up with the page. */
-function TopBar({ search, account, full }: TopBarProps & { full: boolean }) {
+function TopBar({ search, account, assistant, full }: TopBarProps & { full: boolean }) {
   return (
     <header
       className={cn(
@@ -84,12 +86,20 @@ function TopBar({ search, account, full }: TopBarProps & { full: boolean }) {
       )}
     >
       {search}
-      <div className="ml-auto">{account}</div>
+      <div className="ml-auto flex items-center gap-3">
+        {assistant}
+        {account}
+      </div>
     </header>
   )
 }
 
-export function AppShell({ search, account }: TopBarProps) {
+type Props = TopBarProps & {
+  /** The panel beside the page. */
+  aside?: ReactNode
+}
+
+export function AppShell({ search, account, assistant, aside }: Props) {
   const meta = useMetaQuery()
   const { pathname } = useLocation()
   // The pipeline uses the full width. Every other page is centred at 1440 px.
@@ -101,7 +111,7 @@ export function AppShell({ search, account }: TopBarProps) {
       <main className="@container min-w-0 flex-1 px-8 pt-4 pb-12">
         {/* On the pipeline this is as wide as the board, which gives the top bar something to stay put in. */}
         <div className={cn('mx-auto', full ? 'w-fit min-w-full' : 'w-full max-w-[1440px]')}>
-          <TopBar search={search} account={account} full={full} />
+          <TopBar search={search} account={account} assistant={assistant} full={full} />
           {/* Once loaded, the page stays. A later request that fails must not take away a half-filled form. */}
           {meta.data ? (
             <MetaProvider meta={meta.data}>
@@ -114,6 +124,7 @@ export function AppShell({ search, account }: TopBarProps) {
           )}
         </div>
       </main>
+      {aside}
     </div>
   )
 }

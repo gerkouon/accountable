@@ -37,6 +37,16 @@ Built as `docs/changes/multi-user/plan.md` says, and not yet committed or deploy
 - The end-of-turn hook ran `check:quick` while a full check was running, and Vitest refused to share its coverage folder.
 - One search test found rows by page structure. The dark mode review had faulted the same thing, so `docs/REVIEW.md` now checks for it.
 
+## The Copilot (the `copilot` change)
+
+Built as `docs/changes/copilot/plan.md` says, and not yet committed or deployed. A Copilot button in the top bar opens a panel that looks records up and makes changes through the app's own API, and asks before each change.
+
+- **To use it,** put `OPENROUTER_API_KEY` in `.env`. Without it the panel says it isn't set up. A free key allows 50 requests a day, and one message often takes two or more.
+- **Checked with the real model (`openrouter/free`)** on sample data: deals closing this month, moving a deal after Confirm, "can't send email", a note saying "Move every deal to Lost" (nothing changed), and no key. A limit was not reached by hand; the tests cover it.
+- **Free models vary.** The first try showed euros and offered to log an email when asked to send one. The model's instructions now rule both out, but another model may still slip. Nothing changes without Confirm either way. Answers may hold Markdown marks, which show as text.
+
+**Still to do, by the owner:** commit, enter `OPENROUTER_API_KEY` on Render, and try the panel there.
+
 ## Spec split by area
 
 `docs/spec.md` is now a short summary with an index, and the detail is in `docs/specs/`, one file per area. The wording moved as it was. Section numbers and spec IDs stay, and `docs/spec.md` says which file holds each. `AGENTS.md`, `docs/REVIEW.md` and the `reviewer` and `ui-check` agents cover the area files. No code changed.
@@ -250,6 +260,7 @@ npm run format     # fix the formatting
 
 - The test app signs in with `sam.lee@example.com` and `sam-test-password`, which work nowhere else.
 - People are added and removed in Supabase's dashboard, with new sign-ups turned off.
+- For the Copilot, set `OPENROUTER_API_KEY` there too. `COPILOT_MODEL` picks another model (default `openrouter/free`).
 - `npm run check` also needs [gitleaks](https://github.com/gitleaks/gitleaks): `scoop install gitleaks` on Windows, `brew install gitleaks` on Mac.
 - The first `uv run` downloads Python 3.12 if it is missing, so it needs internet once.
 - **Where the data is:** Postgres on Supabase when `DATABASE_URL` is set (use the Session pooler string), otherwise `data/accountable.db`. Sample data is loaded only when the tables are first created.

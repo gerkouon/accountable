@@ -51,7 +51,21 @@ async function open(route = '/contacts/5') {
   const { AuthGate } = await import('./AuthGate')
   const { signOut } = await import('./session')
   const { api } = await import('../../api/client')
+  const { CopilotProvider } = await import('../copilot/CopilotProvider')
+  const { useCopilot } = await import('../copilot/useCopilot')
   const client = createQueryClient()
+
+  function Said() {
+    const { items, say } = useCopilot()
+    return (
+      <>
+        <p>{items.map((item) => (item.kind === 'you' ? item.text : ''))}</p>
+        <button type="button" onClick={() => say('About Acme')}>
+          Ask the Copilot
+        </button>
+      </>
+    )
+  }
 
   function Page() {
     const { pathname } = useLocation()
@@ -70,7 +84,10 @@ async function open(route = '/contacts/5') {
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[route]}>
         <AuthGate>
-          <Page />
+          <CopilotProvider>
+            <Page />
+            <Said />
+          </CopilotProvider>
         </AuthGate>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -210,6 +227,23 @@ describe('signing out', () => {
     expect(localStorage.getItem(THEME_KEY)).toBe('dark')
     // This browser only: the person's other devices stay signed in.
     expect(sent.some((call) => call.url.includes('/logout?scope=local'))).toBe(true)
+  })
+
+  it('CPL-2 and AUTH-6 forgets the Copilot conversation', async () => {
+    storeSession()
+    serve()
+    const { user } = await open()
+    await user.click(await screen.findByRole('button', { name: 'Ask the Copilot' }))
+    expect(screen.getByText('About Acme')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Sign out' }))
+    await signInScreen()
+    await user.type(screen.getByLabelText('Email'), 'kim.ode@example.com')
+    await user.type(screen.getByLabelText('Password'), TEST_PASSWORD)
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+
+    await screen.findByRole('button', { name: 'Ask the Copilot' })
+    expect(screen.queryByText('About Acme')).not.toBeInTheDocument()
   })
 
   it('AUTH-6 works when the sign-in service cannot be reached', async () => {

@@ -35,7 +35,7 @@ export function Toaster() {
           ) : null}
         </Toast.Root>
       ))}
-      <Toast.Viewport className="fixed right-6 bottom-6 z-80 m-0 flex list-none flex-col items-end gap-2 p-0 outline-none" />
+      <Toast.Viewport className="fixed right-[calc(1.5rem+var(--aside))] bottom-6 z-80 m-0 flex list-none flex-col items-end gap-2 p-0 outline-none" />
     </Toast.Provider>
   )
 }

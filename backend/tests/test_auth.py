@@ -69,7 +69,8 @@ def stranger(seeded_client: TestClient) -> Iterator[TestClient]:
 @pytest.mark.parametrize("kind", BAD_TOKENS)
 def test_auth1_every_route_refuses_a_call_without_a_valid_sign_in(stranger: TestClient, kind: str):
     routes = api_routes(stranger)
-    assert len(routes) >= 27 and ("GET", "/api/me") in routes and ("GET", "/api/meta") in routes
+    assert len(routes) >= 29 and ("GET", "/api/me") in routes and ("GET", "/api/meta") in routes
+    assert ("GET", "/api/copilot") in routes and ("POST", "/api/copilot/chat") in routes
     for method, path in routes:
         response = call(stranger, method, path, BAD_TOKENS[kind]())
         assert response.status_code == 401, f"{method} {path} with {kind}: {response.status_code}"

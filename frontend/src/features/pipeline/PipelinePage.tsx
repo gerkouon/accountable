@@ -78,8 +78,9 @@ export function PipelinePage() {
           }
           onDragEnd={onDragEnd}
         >
-          {/* The right padding is the page's own margin. It is inside the board, so it still shows at the end of a sideways scroll. */}
-          <div className="-mr-8 flex min-h-0 w-max min-w-[calc(100%+2rem)] flex-1 gap-3.5 pr-8 pb-2">
+          {/* The right padding is the page's own margin, and the room the Copilot panel covers. It is inside the board, so it still shows at
+              the end of a sideways scroll. */}
+          <div className="-mr-8 flex min-h-0 w-max min-w-[calc(100%+2rem+var(--aside))] flex-1 gap-3.5 pr-[calc(2rem+var(--aside))] pb-2">
             {STAGES.map((stage) => (
               <StageColumn
                 key={stage.key}

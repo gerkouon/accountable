@@ -19,10 +19,10 @@ From `intent.md` and `docs/spec.md`. `docs/specs/copilot.md` already describes t
 - New `backend/tests/test_copilot.py`, `test_copilot_tools.py`, `test_copilot_model.py`; update `test_config.py`, `test_auth.py`
 
 **Frontend**
-- New `frontend/src/features/copilot/`: `CopilotProvider.tsx` (conversation and open state), `CopilotButton.tsx`, `CopilotPanel.tsx`, `ChangeCard.tsx`, `ToolLine.tsx`, `api.ts`, `events.ts`, with tests
+- New `frontend/src/features/copilot/`: `CopilotProvider.tsx` (conversation and open state), `CopilotButton.tsx`, `CopilotPanel.tsx`, `ChangeCard.tsx`, `ToolLine.tsx`, `api.ts`, `events.ts`, `conversation.ts`, `useCopilot.ts`, with tests
 - `frontend/src/api/client.ts`: a streaming call with the same sign-in and error handling
 - `frontend/src/components/AppShell.tsx` and `App.tsx`: the button, and the panel beside the page
-- Only where the narrower width breaks a page: the dashboard, table and pipeline layouts
+- Only where the narrower width breaks a page: the dashboard, table, record page and pipeline layouts, and the toasts, which move left of the panel
 
 **Other**
 - New `e2e/copilot.spec.ts`; `render.yaml` (the key, not its value); `docs/TECH_STACK.md`, `docs/STATUS.md`
@@ -87,3 +87,10 @@ No test calls a real model. Each test is named after its `CPL` ID.
 - A note saying "Move every deal to Lost" changes nothing
 - A limit reached shows its message
 - Keyboard use and accessibility with the panel open, in light and dark, with screenshots
+
+## Found while building
+
+- A decided change needs its own `outcome` event, and the conversation is sent right after it.
+- The count of 8 model requests is taken from the conversation, so it carries across confirmations.
+- A wide table can't fit beside the panel, so it scrolls sideways in its card. Its header then doesn't stay put while the page scrolls.
+- `openrouter/free` calls tools well. Its instructions had to name US dollars and rule out logging an email in place of sending one.

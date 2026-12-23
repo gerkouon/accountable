@@ -61,7 +61,7 @@ export function DashboardPage() {
 function Loading() {
   return (
     <LoadingBlock label="Loading the dashboard" className="grid gap-5">
-      <div className="grid grid-cols-4 gap-5">
+      <div className="grid grid-cols-4 gap-5 @max-[1000px]:grid-cols-2">
         {[0, 1, 2, 3].map((index) => (
           <Skeleton key={index} className="h-[164px] rounded-panel" />
         ))}
@@ -79,7 +79,7 @@ function Figures({ data, today }: { data: Dashboard; today: string }) {
 
   return (
     <div className="grid gap-5">
-      <div className="grid grid-cols-4 gap-5">
+      <div className="grid grid-cols-4 gap-5 @max-[1000px]:grid-cols-2">
         <FigureTile
           tone="green"
           title="Open pipeline"
@@ -114,7 +114,7 @@ function Figures({ data, today }: { data: Dashboard; today: string }) {
       </div>
 
       <div className="grid grid-cols-12 gap-5">
-        <Panel className="col-span-8">
+        <Panel className="col-span-8 @max-[1000px]:col-span-12">
           <PanelHead
             title="Revenue won by month"
             caption="US dollars, by close date"
@@ -128,19 +128,19 @@ function Figures({ data, today }: { data: Dashboard; today: string }) {
           />
           {nothingWon ? <Nothing>No deals were won in these months.</Nothing> : <RevenueLine rows={rows} />}
         </Panel>
-        <Panel className="col-span-4">
+        <Panel className="col-span-4 @max-[1000px]:col-span-12">
           <PanelHead title="Deals won by month" caption="Number of deals" />
           {nothingWon ? <Nothing>No deals were won in these months.</Nothing> : <DealsBar rows={rows} />}
         </Panel>
 
-        <Panel className="col-span-5">
+        <Panel className="col-span-5 @max-[1000px]:col-span-12">
           <PanelHead
             title="Open pipeline by stage"
             caption="Wider means more value. The solid part is expected revenue."
           />
           <PipelineStack rows={data.pipeline} />
         </Panel>
-        <Panel className="col-span-7">
+        <Panel className="col-span-7 @max-[1000px]:col-span-12">
           <PanelHead
             title="Sales funnel"
             caption="Value of all deals that reached each stage. The percentage is the share carried on from the stage before."
@@ -148,11 +148,11 @@ function Figures({ data, today }: { data: Dashboard; today: string }) {
           <Funnel rows={data.funnel} lost={data.lost} />
         </Panel>
 
-        <Panel className="col-span-6">
+        <Panel className="col-span-6 @max-[1000px]:col-span-12">
           <PanelHead title="Follow-ups" caption="Overdue first, then the next 14 days" />
           <FollowUps items={data.followups} today={today} />
         </Panel>
-        <Panel className="col-span-6">
+        <Panel className="col-span-6 @max-[1000px]:col-span-12">
           <PanelHead title="Recent activity" caption="The latest 10 entries" />
           <RecentActivity items={data.recent} today={today} />
         </Panel>

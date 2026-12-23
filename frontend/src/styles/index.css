@@ -98,6 +98,14 @@
   --opacity-count: 0.8; /* at 0.7 it is too faint on Sea Mist, the chosen option */
 }
 
+/* How much of the window the Copilot panel covers at the right. */
+:root {
+  --aside: 0px;
+}
+:root:has([data-aside]) {
+  --aside: 376px;
+}
+
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;

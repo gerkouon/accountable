@@ -18,6 +18,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DB_PATH = REPO_ROOT / "data" / "accountable.db"
 ENV_FILE = REPO_ROOT / ".env"
 DEFAULT_TIME_ZONE = "Europe/Berlin"
+DEFAULT_COPILOT_MODEL = "openrouter/free"
 BERLIN = ZoneInfo(DEFAULT_TIME_ZONE)
 
 
@@ -40,6 +41,8 @@ class Settings:
     supabase_url: str | None = None
     supabase_publishable_key: str | None = None
     render_host: str | None = None  # the onrender.com name, set by Render
+    openrouter_api_key: str | None = field(default=None, repr=False)
+    copilot_model: str = DEFAULT_COPILOT_MODEL
 
     def today(self) -> date:
         """Today's date in the team time zone (RUN-8). The browser reads it from /api/meta."""
@@ -100,7 +103,7 @@ def load_settings(
     """Read the settings. With no arguments they come from the environment and the repo's `.env`.
 
     A value in the environment wins over one in the file. Test mode never reads the file, and never
-    uses the database or sign-in settings, so a test can't reach Supabase (RUN-5).
+    uses the database, sign-in or Copilot settings, so a test can't reach Supabase or a model (RUN-5).
     """
     if environ is None:
         environ, env_file = os.environ, ENV_FILE
@@ -129,6 +132,8 @@ def load_settings(
         supabase_url=supabase_url.rstrip("/") if supabase_url else None,
         supabase_publishable_key=None if test_mode else _text(env, "SUPABASE_PUBLISHABLE_KEY"),
         render_host=_text(env, "RENDER_EXTERNAL_HOSTNAME"),
+        openrouter_api_key=None if test_mode else _text(env, "OPENROUTER_API_KEY"),
+        copilot_model=(None if test_mode else _text(env, "COPILOT_MODEL")) or DEFAULT_COPILOT_MODEL,
     )
 
 
