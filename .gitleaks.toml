@@ -12,3 +12,7 @@ paths = ['''^test-results(/|$)''']
 [[allowlists]]
 description = "Installed packages, which are not part of the repo"
 paths = ['''(^|/)(node_modules|\.venv)(/|$)''']
+
+[[allowlists]]
+description = "The git-ignored frontend build. It holds Supabase's publishable key, which is public"
+paths = ['''(^|/)frontend/dist(/|$)''']
