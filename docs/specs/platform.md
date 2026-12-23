@@ -4,13 +4,13 @@ Running the app, and the architecture, data, API and frontend that every area us
 
 ## Running and data (1.1)
 
-- **RUN-1** `npm run dev` starts the backend and the frontend together. The app opens at `http://localhost:5173` and shows the sign-in screen, then the dashboard. It works the same on Mac, Linux and Windows. It needs an internet connection, for Supabase. Without `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` it stops with a message that names what is missing.
+- **RUN-1** `npm run dev` starts the backend and the frontend together. The app opens at `http://localhost:5173` and shows the sign-in screen, then the dashboard. It works the same on Mac, Linux and Windows. It needs an internet connection, for Supabase and the Copilot. Without `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` it stops with a message that names what is missing.
 - **RUN-2** The app loads the sample data only when it first creates the tables. In Supabase that is when the database has none of the app's tables: they are created and filled in one transaction, so an interrupted start is tried again next time, and tables that exist but are empty are left empty. A local SQLite database is new when there is no file. It is built as `accountable.db.new` and renamed when it is full.
 - **RUN-3** Every change is saved at once to the database: Postgres on Supabase when `DATABASE_URL` is set, otherwise the SQLite file `data/accountable.db`. It survives a browser refresh and a restart.
 - **RUN-4** `npm run seed` replaces all data in the local SQLite file with the sample data. It never touches Supabase: when `DATABASE_URL` is set it says so and changes nothing. It works whether the app is running or not. It first copies the current database to `data/accountable.backup.db`, replacing any older copy. In a terminal it asks for a yes before it goes on. `npm run seed -- --yes` skips the question, and so does running with no terminal. It ends by printing what it loaded.
 - **RUN-5** `npm test` runs every test and fails if any fails. The tests use their own SQLite databases. They never touch `data/accountable.db` or Supabase, with or without the settings in `.env`, and they need no internet connection and no secrets.
 - **RUN-6** `docs/STATUS.md` documents these commands, with the address of the app.
-- **RUN-7** The settings `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` are read from the environment and from `.env` at the repo root, which git ignores.
+- **RUN-7** The settings `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, and the Copilot's `OPENROUTER_API_KEY` and `COPILOT_MODEL`, are read from the environment and from `.env` at the repo root, which git ignores.
 - **RUN-8** The whole team shares one time zone, `Europe/Berlin` unless the setting says otherwise. It decides what today is, so everyone sees the same late deals and overdue follow-ups. Every date and time is shown and entered in it, whatever the computer's own clock or zone.
 - **RUN-9** Database migrations run when the app starts. They create the tables and bring an existing database up to date without losing data, on Postgres and SQLite alike. Records from before sign-in show `Sample data` as who added them.
 
@@ -20,7 +20,7 @@ Running the app, and the architecture, data, API and frontend that every area us
 Browser (React)  ---- sign in ---->  Supabase Auth
    |  /api/*  with the person's token
    |          (in development, Vite on port 5173 passes it to 127.0.0.1:8000)
-FastAPI  (also serves the built frontend)
+FastAPI  (also serves the built frontend)  ---- Copilot ---->  OpenRouter
    |  SQLAlchemy Core
 Postgres on Supabase   (a SQLite file when DATABASE_URL is not set, and in the tests)
 ```
@@ -38,14 +38,14 @@ Folders:
 ```
 backend/app/        main.py, serve.py, config.py, db.py, migrate.py, tables.py, errors.py,
                     meta.py, testing.py, validation.py, timestamps.py, formatting.py, seed/,
-                    auth/, search/,
+                    auth/, search/, copilot/,
                     and one folder for each business area: organizations/, contacts/,
                     deals/, activities/, dashboard/ (router.py, schemas.py, service.py)
 backend/migrations/ the database migrations
 backend/tests/      pytest
 frontend/src/       api/, components/, lib/, styles/, test/,
-                    and features/ with one folder for each business area, pipeline/, auth/
-                    and search/ included
+                    and features/ with one folder for each business area, pipeline/, auth/,
+                    search/ and copilot/ included
 e2e/                Playwright Test, helpers, fixtures
 scripts/            test-all.mjs, check.mjs, run-all.mjs, dev-test.mjs, check-on-stop.mjs,
                     protect-env.mjs, review-readonly.mjs
@@ -54,7 +54,7 @@ data/               the database and its backup (ignored by git)
 
 - Each business area is one folder on each side. Adding one, such as invoices, means adding a folder to the backend and one to the frontend, plus a router line, a route and a rail item.
 - Backend routers are thin: validate, call the service, return. Services are plain functions that take a database connection. There are no base classes, repository classes or event systems.
-- Dependencies run one way: organizations, the dashboard and search, then deals, then contacts, then activities. An area may call one later in that list, never one earlier. To read another area's table, a service goes to `tables.py`.
+- Dependencies run one way: organizations, the dashboard and search, then deals, then contacts, then activities. An area may call one later in that list, never one earlier. To read another area's table, a service goes to `tables.py`. The Copilot is outside this order: it imports no area's service and reaches them only through the API ([copilot.md](copilot.md)).
 - Code that needs no database, such as `deals/stages.py` and `dashboard/periods.py`, sits in its own file so it is tested on its own.
 - On the frontend, `components/` and `lib/` hold what has no business knowledge and never import from `features/`.
 - `create_app()` reads the environment when it is called, so importing a module never opens a database.
@@ -66,10 +66,12 @@ Environment variables. A normal run needs the two Supabase sign-in settings, and
 | `DATABASE_URL` | The Postgres database on Supabase. When it is empty, the app uses the SQLite file |
 | `SUPABASE_URL` | The Supabase project, for sign-in |
 | `SUPABASE_PUBLISHABLE_KEY` | The project's publishable key. It is the only key the app uses |
+| `OPENROUTER_API_KEY` | The Copilot's OpenRouter key. Without it the Copilot says it isn't set up, and the rest of the app works |
+| `COPILOT_MODEL` | The OpenRouter model the Copilot uses. Default `openrouter/free` |
 | `ACCOUNTABLE_TIME_ZONE` | The team's time zone. Default `Europe/Berlin` |
 | `ACCOUNTABLE_DB` | Path of the SQLite file. A relative path counts from the repo root. Default `data/accountable.db` in the repo |
 | `ACCOUNTABLE_API_URL` | Where the web server sends `/api` calls. Default `http://127.0.0.1:8000` |
-| `ACCOUNTABLE_TEST_MODE` | `1` adds the test routes and the stand-in sign-in ([testing.md](testing.md)). In test mode the app ignores `DATABASE_URL` and the Supabase settings, refuses to open `data/accountable.db` and answers only to `localhost` and `127.0.0.1` |
+| `ACCOUNTABLE_TEST_MODE` | `1` adds the test routes and the stand-in sign-in ([testing.md](testing.md)). In test mode the app ignores `DATABASE_URL`, the Supabase settings and the OpenRouter key, uses a stand-in model, refuses to open `data/accountable.db` and answers only to `localhost` and `127.0.0.1` |
 | `ACCOUNTABLE_TODAY` | A fixed date such as `2026-06-15`. Read only in test mode |
 
 ## Data model (2.2)
@@ -120,6 +122,8 @@ JSON under `/api`, with keys in snake_case, integer ids, dates as `YYYY-MM-DD` a
   - Tailwind CSS, with the brand set up once as theme values (2.6).
   - Fontsource packages for Instrument Sans, Instrument Serif and JetBrains Mono. Nothing loads from the internet.
 
+- **The backend calls** OpenRouter, and its own API for the Copilot's tools, with `httpx2`.
+
 - **Shared pieces** live in `components/`, such as `DataTable`, `Panel`, `FigureTile`, `SegmentedControl`, `Chip`, `Money`, `PageHeader`, `FormDialog` and `ConfirmDelete`. The pieces that know about a business area live in its folder in `features/`: `StageChip` and `LateChip` in deals, `StatusChip` in contacts, and `Timeline` in activities. Each area's folder also holds its data hooks, form schema, pages and form.
 - **Formatting** lives in `lib/format.ts`:
   - Every amount shows its currency code, as `USD 48,000`. Chart axes use compact numbers (`50K`) to stay readable.
@@ -131,6 +135,6 @@ JSON under `/api`, with keys in snake_case, integer ids, dates as `YYYY-MM-DD` a
 ## Deployment (2.9)
 
 - **RUN-10** `npm run build` builds the web app, and `npm start` then serves it and the API from one address, `http://localhost:8000`, the way Render runs it. Reloading any page works. `npm start` refuses to start without `DATABASE_URL`, so a deployed app never keeps data in a file that Render would wipe.
-- **RUN-11** The app runs on Render as one web service on the free plan, described by `render.yaml`, and answers at its `onrender.com` address. The build makes the web app, and the start runs the migrations and then FastAPI. `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` are entered in Render, not written in the file.
+- **RUN-11** The app runs on Render as one web service on the free plan, described by `render.yaml`, and answers at its `onrender.com` address. The build makes the web app, and the start runs the migrations and then FastAPI. `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` are entered in Render, not written in the file, and so is `OPENROUTER_API_KEY`, which turns the Copilot on. `COPILOT_MODEL` is set there only to change the model.
 - `DATABASE_URL` is the Supabase project's Session pooler connection string, because Render can't reach Supabase's direct connection, which uses IPv6.
 - On the free plans, Render puts the app to sleep when nobody is using it, so the first page after a quiet spell is slow. Supabase pauses a project that has had very little use for a week, and someone has to resume it in its dashboard.
