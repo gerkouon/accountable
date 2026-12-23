@@ -32,7 +32,7 @@ Update `docs/STATUS.md` when you finish a piece of work
 ## Hooks
 
 - git: `lefthook.yml` formats the staged files, then runs ESLint, ruff, tsc, ty and gitleaks before each commit. No tests. `npm install` sets it up.
-- Claude Code: `scripts/protect-env.mjs` blocks edits to `.env`, and `scripts/check-on-stop.mjs` runs `npm run check:quick` when a turn ends. A failure comes back once to be fixed.
+- Claude Code: `scripts/protect-env.mjs` blocks edits to `.env`, and `scripts/check-on-stop.mjs` runs `npm run check:quick` when a turn ends. A failure comes back once to be fixed. While `npm run check` is running, it starts nothing and says to wait.
 
 ## Tests
 

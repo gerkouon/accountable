@@ -1,7 +1,9 @@
 // `npm run check` runs every check. `npm run check:quick` (--quick) leaves out the end-to-end tests.
+import { markFullCheck } from './full-check-lock.mjs'
 import { runAll } from './run-all.mjs'
 
 const quick = process.argv.includes('--quick')
+if (!quick) markFullCheck()
 
 const allTests = [['Tests with coverage', 'npm test']]
 const unitTests = [

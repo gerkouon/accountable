@@ -4,11 +4,17 @@ import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { stripVTControlCharacters } from 'node:util'
+import { isFullCheckRunning } from './full-check-lock.mjs'
 
 const REPORT_LENGTH = 8000 // Claude Code cuts off longer hook output
 
 const { stop_hook_active: alreadyBlocked } = JSON.parse(readFileSync(0, 'utf8'))
 if (alreadyBlocked) process.exit(0)
+
+if (isFullCheckRunning()) {
+  console.error('A full check is still running. Wait for it to finish, then run npm run check:quick if you changed anything since it began.')
+  process.exit(2)
+}
 
 const check = spawnSync('npm run check:quick 2>&1', {
   cwd: fileURLToPath(new URL('..', import.meta.url)),

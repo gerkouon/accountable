@@ -13,7 +13,7 @@ services:
     envVars:
       - key: NODE_VERSION
         value: 26.15.1
-      # Entered in Render's dashboard, never written here. The build reads the last two into the web app.
+      # Entered in Render's dashboard, never written here. The build reads the SUPABASE_ ones into the web app.
       - key: DATABASE_URL
         sync: false
       - key: SUPABASE_URL

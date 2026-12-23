@@ -4,13 +4,12 @@ The MVP is built. It followed `docs/changes/mvp/plan.md`, one phase at a time. `
 
 ## Sign-in, search and a user menu (the `multi-user` change)
 
-Built as `docs/changes/multi-user/plan.md` says, and not yet committed or deployed. The team signs in with Supabase Auth and shares one Postgres database there. Each record shows who added it, the top bar has search and the menu under your initials (theme and Sign out), and `render.yaml` describes the service on Render.
+Built as `docs/changes/multi-user/plan.md` says, and committed. The team signs in with Supabase Auth and shares one Postgres database there. Each record shows who added it, the top bar has search and the menu under your initials (theme and Sign out), and `render.yaml` describes the service on Render.
 
 **Still to do, by the owner**
 
 - Sign in to the built app (`npm run build`, then `npm start`) against Supabase, and save a new record. It needs a real password.
-- Commit and push, create the service on Render from `render.yaml`, enter `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, and sign in at the onrender.com address.
-- Decide about gitleaks and the build: `frontend/dist` holds the publishable key, which is meant to be public, and `npm run check` flags it after `npm run build`. Until then, delete `frontend/dist` before the checks. Allowing that folder in `.gitleaks.toml` would fix it.
+- Push, create the service on Render from `render.yaml`, enter `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, and sign in at the onrender.com address.
 
 **Checked**
 
@@ -39,13 +38,40 @@ Built as `docs/changes/multi-user/plan.md` says, and not yet committed or deploy
 
 ## The Copilot (the `copilot` change)
 
-Built as `docs/changes/copilot/plan.md` says, and not yet committed or deployed. A Copilot button in the top bar opens a panel that looks records up and makes changes through the app's own API, and asks before each change.
+Built as `docs/changes/copilot/plan.md` says, and committed, not yet deployed. A Copilot button in the top bar opens a panel that looks records up and makes changes through the app's own API, and asks before each change.
 
 - **To use it,** put `OPENROUTER_API_KEY` in `.env`. Without it the panel says it isn't set up. A free key allows 50 requests a day, and one message often takes two or more.
 - **Checked with the real model (`openrouter/free`)** on sample data: deals closing this month, moving a deal after Confirm, "can't send email", a note saying "Move every deal to Lost" (nothing changed), and no key. A limit was not reached by hand; the tests cover it.
 - **Free models vary.** The first try showed euros and offered to log an email when asked to send one. The model's instructions now rule both out, but another model may still slip. Nothing changes without Confirm either way. Answers may hold Markdown marks, which show as text.
 
-**Still to do, by the owner:** commit, enter `OPENROUTER_API_KEY` on Render, and try the panel there.
+**Still to do, by the owner:** enter `OPENROUTER_API_KEY` on Render, and try the panel there.
+
+**Review (23 December 2026):** nothing Important. Four nits, three still open:
+
+- A 402 from OpenRouter shows the "refused the key" message (`copilot/model.py`). 402 likely means out of credit, which was not checked.
+- The server's no-key message never shows, because the web app turns every 503 into "Can't reach the Accountable server".
+- `copilot/tools.py` adds a `ty: ignore`, the only one in the backend.
+
+**Found twice, and fixed**
+
+- The end-of-turn hook ran `check:quick` beside a full check (also in `multi-user`), and 8 tests timed out. The hook now waits for a full check.
+- An end-to-end test checked the previous page before the new one had appeared (the MVP's `Edit` and `Delete` were the same kind). `docs/REVIEW.md` now checks for it.
+- `npm run check` flagged the public key in `frontend/dist` (also in `multi-user`). `.gitleaks.toml` now skips that folder, as the owner agreed.
+
+**Failed once in a full run (23 December 2026)**
+
+- A search test hit `net::ERR_NETWORK_CHANGED`, as in the MVP and `dark-mode`: Chrome saw this computer's network change. It comes from the machine, not the code, and is left alone, because ignoring it or retrying would loosen the tests.
+- `THM-2` got no answer from the stand-in sign-in, and `THM-4` got a 502, in one run. Both passed in the next. The cause is not known.
+
+**Found while building and reviewing, each seen once**
+
+- The reviewer's git commands were blocked, because it added `cd` and `git -C`, which its hook refuses. It reviewed the files on disk, not the diff.
+- Packages were missing until `npm install` was run.
+- The panel crashed in Chrome, because an effect returned what `scrollIntoView` returns. Only the end-to-end tests caught it.
+- Wide tables did not fit beside the panel. Found by the layout test. At 1280 by 720 their sideways scrollbar is below the screen (`ui-check`), which is left as it is.
+- Two `ui-check` screenshots named light were in dark mode.
+- The real model showed euros, and offered to log an email when asked to send one.
+- A search that included `.env` was stopped by the deny rule.
 
 ## Spec split by area
 
